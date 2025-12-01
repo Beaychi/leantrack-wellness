@@ -1,0 +1,144 @@
+import { useEffect, useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Calendar, Flame, Droplets, TrendingUp } from "lucide-react";
+import { MealCard } from "@/components/MealCard";
+import { getCurrentDayNumber, getStoredData } from "@/lib/storage";
+import { getTodaysMeals, getDayPlan } from "@/lib/dietPlan";
+
+export default function Home() {
+  const [dayNumber, setDayNumber] = useState(1);
+  const [todaysMeals, setTodaysMeals] = useState(getTodaysMeals(1));
+  const [streak, setStreak] = useState(0);
+
+  useEffect(() => {
+    const data = getStoredData();
+    if (data) {
+      const currentDay = getCurrentDayNumber(data.startDate);
+      setDayNumber(currentDay);
+      setTodaysMeals(getTodaysMeals(currentDay));
+      setStreak(data.streakDays || 0);
+    }
+  }, []);
+
+  const dayPlan = getDayPlan(dayNumber);
+  const motivationalQuotes = [
+    "Every meal is a step closer to your goal! 💪",
+    "You're doing amazing! Keep it up! ✨",
+    "Small progress is still progress! 🌟",
+    "Believe in yourself! You've got this! 🎯",
+    "Your body is a temple. Fuel it right! 🍃",
+  ];
+
+  const randomQuote = motivationalQuotes[Math.floor(Math.random() * motivationalQuotes.length)];
+
+  return (
+    <div className="min-h-screen pb-20 md:pb-8">
+      {/* Hero Section */}
+      <div className="bg-gradient-to-br from-primary via-primary to-accent text-white p-6 rounded-b-3xl mb-6">
+        <div className="max-w-4xl mx-auto">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h1 className="text-3xl font-bold mb-1">LeanTrack</h1>
+              <p className="text-white/90 text-sm">Your wellness journey</p>
+            </div>
+            <div className="text-right">
+              <div className="text-2xl font-bold">Day {dayNumber}</div>
+              <div className="text-white/90 text-sm">of 7</div>
+            </div>
+          </div>
+
+          <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 mt-4">
+            <p className="text-center font-medium">{randomQuote}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-4xl mx-auto px-4 space-y-6">
+        {/* Stats Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <Card>
+            <CardContent className="p-4 text-center">
+              <Calendar className="h-6 w-6 mx-auto mb-2 text-primary" />
+              <div className="text-2xl font-bold">{dayNumber}</div>
+              <div className="text-xs text-muted-foreground">Current Day</div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-4 text-center">
+              <Flame className="h-6 w-6 mx-auto mb-2 text-secondary" />
+              <div className="text-2xl font-bold">{streak}</div>
+              <div className="text-xs text-muted-foreground">Day Streak</div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-4 text-center">
+              <Droplets className="h-6 w-6 mx-auto mb-2 text-accent" />
+              <div className="text-2xl font-bold">{dayPlan.waterIntake}</div>
+              <div className="text-xs text-muted-foreground">Water Goal</div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-4 text-center">
+              <TrendingUp className="h-6 w-6 mx-auto mb-2 text-success" />
+              <div className="text-2xl font-bold">{todaysMeals.length}</div>
+              <div className="text-xs text-muted-foreground">Meals Today</div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Today's Note */}
+        {dayPlan.notes && (
+          <Card className="bg-gradient-to-r from-muted/50 to-muted/30">
+            <CardContent className="p-4">
+              <p className="text-sm font-medium text-center">{dayPlan.notes}</p>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Today's Meals */}
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-bold">Today's Meals</h2>
+            <Button variant="link" size="sm" onClick={() => window.location.href = '/meals'}>
+              View All Days
+            </Button>
+          </div>
+          <div className="space-y-3">
+            {todaysMeals.map((meal) => (
+              <MealCard key={meal.id} meal={meal} />
+            ))}
+          </div>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-2 gap-3">
+          <Button
+            variant="outline"
+            className="h-20"
+            onClick={() => (window.location.href = '/exercises')}
+          >
+            <div className="text-center">
+              <div className="text-2xl mb-1">💪</div>
+              <div className="text-sm font-medium">Exercises</div>
+            </div>
+          </Button>
+
+          <Button
+            variant="outline"
+            className="h-20"
+            onClick={() => (window.location.href = '/progress')}
+          >
+            <div className="text-center">
+              <div className="text-2xl mb-1">📊</div>
+              <div className="text-sm font-medium">Progress</div>
+            </div>
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

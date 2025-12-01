@@ -1,0 +1,241 @@
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+import { 
+  RotateCcw, 
+  Bell, 
+  Moon, 
+  Clock,
+  AlertCircle,
+  Settings as SettingsIcon
+} from "lucide-react";
+import { getStoredData, saveStoredData, resetCycle, getDefaultData } from "@/lib/storage";
+import { toast } from "sonner";
+
+export default function Settings() {
+  const [settings, setSettings] = useState(getStoredData() || getDefaultData());
+
+  useEffect(() => {
+    const data = getStoredData();
+    if (data) setSettings(data);
+  }, []);
+
+  const handleResetCycle = () => {
+    if (confirm("Are you sure you want to restart the 7-day cycle? This will reset your progress.")) {
+      resetCycle();
+      toast.success("7-day cycle has been reset!");
+      window.location.href = "/";
+    }
+  };
+
+  const handleResetOnboarding = () => {
+    if (confirm("Reset onboarding? You'll see the intro screens again next time.")) {
+      saveStoredData({ onboardingCompleted: false });
+      toast.success("Onboarding reset! Refresh to see it again.");
+    }
+  };
+
+  const handleToggleNotifications = (enabled: boolean) => {
+    saveStoredData({ notificationsEnabled: enabled });
+    setSettings({ ...settings, notificationsEnabled: enabled });
+    
+    if (enabled && "Notification" in window) {
+      Notification.requestPermission().then((permission) => {
+        if (permission === "granted") {
+          toast.success("Notifications enabled!");
+        } else {
+          toast.error("Please enable notifications in your browser settings.");
+        }
+      });
+    } else {
+      toast.success("Notifications disabled");
+    }
+  };
+
+  const handleBedtimeChange = (time: string) => {
+    saveStoredData({ bedtime: time });
+    setSettings({ ...settings, bedtime: time });
+    toast.success("Bedtime updated!");
+  };
+
+  const handleMealTimeChange = (meal: 'breakfast' | 'lunch' | 'dinner', time: string) => {
+    const newReminders = { ...settings.mealReminders, [meal]: time };
+    saveStoredData({ mealReminders: newReminders });
+    setSettings({ ...settings, mealReminders: newReminders });
+    toast.success(`${meal.charAt(0).toUpperCase() + meal.slice(1)} time updated!`);
+  };
+
+  return (
+    <div className="min-h-screen pb-20 md:pb-8">
+      <div className="bg-gradient-to-br from-accent via-primary to-secondary text-white p-6 rounded-b-3xl mb-6">
+        <div className="max-w-4xl mx-auto">
+          <h1 className="text-3xl font-bold mb-2 flex items-center gap-2">
+            <SettingsIcon className="h-8 w-8" />
+            Settings
+          </h1>
+          <p className="text-white/90">Customize your LeanTrack experience</p>
+        </div>
+      </div>
+
+      <div className="max-w-4xl mx-auto px-4 space-y-6">
+        {/* Notifications */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Bell className="h-5 w-5" />
+              Notifications
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <Label htmlFor="notifications">Enable Notifications</Label>
+                <p className="text-sm text-muted-foreground">Get reminders for meals and activities</p>
+              </div>
+              <Switch
+                id="notifications"
+                checked={settings.notificationsEnabled}
+                onCheckedChange={handleToggleNotifications}
+              />
+            </div>
+
+            {settings.notificationsEnabled && (
+              <>
+                <Separator />
+                
+                <div className="space-y-3">
+                  <div>
+                    <Label htmlFor="breakfast-time">Breakfast Time</Label>
+                    <Input
+                      id="breakfast-time"
+                      type="time"
+                      value={settings.mealReminders.breakfast}
+                      onChange={(e) => handleMealTimeChange('breakfast', e.target.value)}
+                      className="mt-1"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="lunch-time">Lunch Time</Label>
+                    <Input
+                      id="lunch-time"
+                      type="time"
+                      value={settings.mealReminders.lunch}
+                      onChange={(e) => handleMealTimeChange('lunch', e.target.value)}
+                      className="mt-1"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="dinner-time">Dinner Time</Label>
+                    <Input
+                      id="dinner-time"
+                      type="time"
+                      value={settings.mealReminders.dinner}
+                      onChange={(e) => handleMealTimeChange('dinner', e.target.value)}
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Bedtime */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Moon className="h-5 w-5" />
+              Bedtime
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Label htmlFor="bedtime">Set Your Bedtime</Label>
+            <p className="text-sm text-muted-foreground mb-3">We'll remind you to wind down</p>
+            <Input
+              id="bedtime"
+              type="time"
+              value={settings.bedtime}
+              onChange={(e) => handleBedtimeChange(e.target.value)}
+            />
+          </CardContent>
+        </Card>
+
+        {/* Cycle Management */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Clock className="h-5 w-5" />
+              Cycle Management
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="bg-muted/50 p-3 rounded-lg">
+              <p className="text-sm text-muted-foreground">
+                Started on: <span className="font-medium text-foreground">
+                  {new Date(settings.startDate).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                  })}
+                </span>
+              </p>
+            </div>
+
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={handleResetCycle}
+            >
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Restart 7-Day Cycle
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* App Settings */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <AlertCircle className="h-5 w-5" />
+              App Settings
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={handleResetOnboarding}
+            >
+              Reset Onboarding
+            </Button>
+
+            <div className="bg-muted/30 p-4 rounded-lg text-center">
+              <p className="text-sm text-muted-foreground">
+                LeanTrack v1.0 • Made with ❤️
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Tips Card */}
+        <Card className="bg-gradient-to-r from-primary/20 to-accent/20 border-primary/50">
+          <CardContent className="p-6 text-center">
+            <div className="text-3xl mb-3">💡</div>
+            <h3 className="font-bold mb-2">Pro Tips</h3>
+            <ul className="text-sm text-left space-y-2">
+              <li>• Set meal reminders 10-15 minutes before your usual eating time</li>
+              <li>• Enable bedtime alerts to maintain a consistent sleep schedule</li>
+              <li>• Reset the cycle only if you need to start fresh with Day 1</li>
+            </ul>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

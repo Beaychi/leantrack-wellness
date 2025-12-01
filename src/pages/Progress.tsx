@@ -1,0 +1,171 @@
+import { useEffect, useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getStoredData, getCurrentDayNumber } from "@/lib/storage";
+import { CheckCircle2, Calendar, Flame, TrendingUp, Award } from "lucide-react";
+
+export default function Progress() {
+  const [stats, setStats] = useState({
+    currentDay: 1,
+    streakDays: 0,
+    completedMealsToday: 0,
+    totalMealsToday: 4,
+    startDate: "",
+  });
+
+  useEffect(() => {
+    const data = getStoredData();
+    if (data) {
+      const today = new Date().toISOString().split("T")[0];
+      const mealsToday = data.completedMeals[today]?.length || 0;
+      
+      setStats({
+        currentDay: getCurrentDayNumber(data.startDate),
+        streakDays: data.streakDays || 0,
+        completedMealsToday: mealsToday,
+        totalMealsToday: 4,
+        startDate: data.startDate,
+      });
+    }
+  }, []);
+
+  const completionPercentage = Math.round((stats.completedMealsToday / stats.totalMealsToday) * 100);
+  
+  const milestones = [
+    { day: 7, achieved: stats.streakDays >= 7, icon: "🌟", title: "First Week" },
+    { day: 14, achieved: stats.streakDays >= 14, icon: "🔥", title: "Two Weeks Strong" },
+    { day: 21, achieved: stats.streakDays >= 21, icon: "💪", title: "Habit Formed" },
+    { day: 30, achieved: stats.streakDays >= 30, icon: "🏆", title: "One Month!" },
+  ];
+
+  return (
+    <div className="min-h-screen pb-20 md:pb-8">
+      <div className="bg-gradient-to-br from-primary via-success to-accent text-white p-6 rounded-b-3xl mb-6">
+        <div className="max-w-4xl mx-auto">
+          <h1 className="text-3xl font-bold mb-2">Progress</h1>
+          <p className="text-white/90">Track your wellness journey</p>
+        </div>
+      </div>
+
+      <div className="max-w-4xl mx-auto px-4 space-y-6">
+        {/* Today's Progress */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-success" />
+              Today's Progress
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div>
+                <div className="flex justify-between mb-2">
+                  <span className="text-sm font-medium">Meals Completed</span>
+                  <span className="text-sm font-bold">{stats.completedMealsToday}/{stats.totalMealsToday}</span>
+                </div>
+                <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
+                  <div
+                    className="bg-gradient-to-r from-success to-primary h-full transition-all duration-500"
+                    style={{ width: `${completionPercentage}%` }}
+                  />
+                </div>
+              </div>
+              
+              {completionPercentage === 100 && (
+                <div className="bg-success/10 border border-success/30 rounded-lg p-3 text-center">
+                  <p className="text-sm font-medium text-success">🎉 All meals completed today! Amazing work!</p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Stats Grid */}
+        <div className="grid md:grid-cols-3 gap-4">
+          <Card>
+            <CardContent className="p-6 text-center">
+              <Calendar className="h-8 w-8 mx-auto mb-3 text-primary" />
+              <div className="text-3xl font-bold mb-1">Day {stats.currentDay}</div>
+              <div className="text-sm text-muted-foreground">Current Day</div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6 text-center">
+              <Flame className="h-8 w-8 mx-auto mb-3 text-secondary" />
+              <div className="text-3xl font-bold mb-1">{stats.streakDays}</div>
+              <div className="text-sm text-muted-foreground">Day Streak</div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6 text-center">
+              <TrendingUp className="h-8 w-8 mx-auto mb-3 text-success" />
+              <div className="text-3xl font-bold mb-1">{completionPercentage}%</div>
+              <div className="text-sm text-muted-foreground">Today's Rate</div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Milestones */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Award className="h-5 w-5 text-accent" />
+              Milestones
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid md:grid-cols-2 gap-4">
+              {milestones.map((milestone) => (
+                <div
+                  key={milestone.day}
+                  className={`p-4 rounded-lg border-2 transition-all ${
+                    milestone.achieved
+                      ? "border-success bg-success/10"
+                      : "border-muted bg-muted/30"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="text-3xl">{milestone.icon}</div>
+                    <div className="flex-1">
+                      <h4 className="font-semibold">{milestone.title}</h4>
+                      <p className="text-sm text-muted-foreground">{milestone.day} days</p>
+                    </div>
+                    {milestone.achieved && (
+                      <CheckCircle2 className="h-6 w-6 text-success" />
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Journey Started */}
+        <Card className="bg-gradient-to-r from-muted/50 to-muted/30">
+          <CardContent className="p-6 text-center">
+            <p className="text-sm text-muted-foreground mb-2">Journey started on</p>
+            <p className="text-xl font-bold">
+              {stats.startDate ? new Date(stats.startDate).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+              }) : "Just now"}
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Motivation */}
+        <Card className="bg-gradient-to-br from-primary/20 to-accent/20 border-primary/50">
+          <CardContent className="p-6 text-center">
+            <div className="text-4xl mb-3">⭐</div>
+            <h3 className="font-bold text-lg mb-2">Keep Going!</h3>
+            <p className="text-sm text-muted-foreground">
+              You're building healthy habits one day at a time. Every small step counts!
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
