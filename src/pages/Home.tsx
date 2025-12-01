@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar, Flame, Droplets, TrendingUp } from "lucide-react";
 import { MealCard } from "@/components/MealCard";
+import { NotificationPrompt } from "@/components/NotificationPrompt";
 import { getCurrentDayNumber, getStoredData } from "@/lib/storage";
 import { getTodaysMeals, getDayPlan } from "@/lib/dietPlan";
 
@@ -10,6 +11,7 @@ export default function Home() {
   const [dayNumber, setDayNumber] = useState(1);
   const [todaysMeals, setTodaysMeals] = useState(getTodaysMeals(1));
   const [streak, setStreak] = useState(0);
+  const [showNotificationPrompt, setShowNotificationPrompt] = useState(false);
 
   useEffect(() => {
     const data = getStoredData();
@@ -18,6 +20,11 @@ export default function Home() {
       setDayNumber(currentDay);
       setTodaysMeals(getTodaysMeals(currentDay));
       setStreak(data.streakDays || 0);
+      
+      // Show notification prompt if not enabled and onboarding completed
+      if (data.onboardingCompleted && !data.notificationsEnabled) {
+        setShowNotificationPrompt(true);
+      }
     }
   }, []);
 
@@ -55,6 +62,11 @@ export default function Home() {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 space-y-6">
+        {/* Notification Prompt */}
+        {showNotificationPrompt && (
+          <NotificationPrompt onDismiss={() => setShowNotificationPrompt(false)} />
+        )}
+
         {/* Stats Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Card>
