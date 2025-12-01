@@ -15,6 +15,12 @@ import {
 } from "lucide-react";
 import { getStoredData, saveStoredData, resetCycle, getDefaultData } from "@/lib/storage";
 import { toast } from "sonner";
+import { 
+  requestNotificationPermission, 
+  startNotificationService, 
+  stopNotificationService,
+  sendTestNotification 
+} from "@/lib/notifications";
 
 export default function Settings() {
   const [settings, setSettings] = useState(getStoredData() || getDefaultData());
@@ -39,19 +45,33 @@ export default function Settings() {
     }
   };
 
-  const handleToggleNotifications = (enabled: boolean) => {
-    saveStoredData({ notificationsEnabled: enabled });
-    setSettings({ ...settings, notificationsEnabled: enabled });
-    
-    if (enabled && "Notification" in window) {
-      Notification.requestPermission().then((permission) => {
-        if (permission === "granted") {
-          toast.success("Notifications enabled!");
-        } else {
-          toast.error("Please enable notifications in your browser settings.");
-        }
-      });
+  const handleToggleNotifications = async (enabled: boolean) => {
+    if (enabled) {
+      const granted = await requestNotificationPermission();
+      
+      if (granted) {
+        saveStoredData({ notificationsEnabled: true });
+        setSettings({ ...settings, notificationsEnabled: true });
+        
+        // Start the notification service
+        startNotificationService({
+          breakfast: settings.mealReminders.breakfast,
+          lunch: settings.mealReminders.lunch,
+          dinner: settings.mealReminders.dinner,
+          bedtime: settings.bedtime,
+          movementInterval: 20,
+        }, settings.movementReminders);
+        
+        // Send a test notification
+        sendTestNotification();
+        toast.success("🔔 Notifications enabled! You'll get timely reminders.");
+      } else {
+        toast.error("Please enable notifications in your browser settings to continue.");
+      }
     } else {
+      saveStoredData({ notificationsEnabled: false });
+      setSettings({ ...settings, notificationsEnabled: false });
+      stopNotificationService();
       toast.success("Notifications disabled");
     }
   };
@@ -59,6 +79,18 @@ export default function Settings() {
   const handleBedtimeChange = (time: string) => {
     saveStoredData({ bedtime: time });
     setSettings({ ...settings, bedtime: time });
+    
+    // Restart notification service with new bedtime
+    if (settings.notificationsEnabled) {
+      startNotificationService({
+        breakfast: settings.mealReminders.breakfast,
+        lunch: settings.mealReminders.lunch,
+        dinner: settings.mealReminders.dinner,
+        bedtime: time,
+        movementInterval: 20,
+      }, settings.movementReminders);
+    }
+    
     toast.success("Bedtime updated!");
   };
 
@@ -66,7 +98,37 @@ export default function Settings() {
     const newReminders = { ...settings.mealReminders, [meal]: time };
     saveStoredData({ mealReminders: newReminders });
     setSettings({ ...settings, mealReminders: newReminders });
+    
+    // Restart notification service with new times
+    if (settings.notificationsEnabled) {
+      startNotificationService({
+        breakfast: meal === 'breakfast' ? time : settings.mealReminders.breakfast,
+        lunch: meal === 'lunch' ? time : settings.mealReminders.lunch,
+        dinner: meal === 'dinner' ? time : settings.mealReminders.dinner,
+        bedtime: settings.bedtime,
+        movementInterval: 20,
+      }, settings.movementReminders);
+    }
+    
     toast.success(`${meal.charAt(0).toUpperCase() + meal.slice(1)} time updated!`);
+  };
+
+  const handleToggleMovementReminders = (enabled: boolean) => {
+    saveStoredData({ movementReminders: enabled });
+    setSettings({ ...settings, movementReminders: enabled });
+    
+    // Restart notification service
+    if (settings.notificationsEnabled) {
+      startNotificationService({
+        breakfast: settings.mealReminders.breakfast,
+        lunch: settings.mealReminders.lunch,
+        dinner: settings.mealReminders.dinner,
+        bedtime: settings.bedtime,
+        movementInterval: 20,
+      }, enabled);
+    }
+    
+    toast.success(enabled ? "Movement reminders enabled!" : "Movement reminders disabled");
   };
 
   return (
@@ -140,6 +202,20 @@ export default function Settings() {
                       className="mt-1"
                     />
                   </div>
+                </div>
+
+                <Separator />
+
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label htmlFor="movement-reminders">Movement Reminders</Label>
+                    <p className="text-sm text-muted-foreground">Get reminded to move every 20 minutes (9 AM - 6 PM)</p>
+                  </div>
+                  <Switch
+                    id="movement-reminders"
+                    checked={settings.movementReminders}
+                    onCheckedChange={handleToggleMovementReminders}
+                  />
                 </div>
               </>
             )}

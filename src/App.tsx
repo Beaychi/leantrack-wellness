@@ -13,6 +13,7 @@ import NotFound from "./pages/NotFound";
 import { Onboarding } from "./components/Onboarding";
 import { BottomNav } from "./components/BottomNav";
 import { getStoredData, getDefaultData, saveStoredData } from "./lib/storage";
+import { startNotificationService, initializeNotificationTracking } from "./lib/notifications";
 
 const queryClient = new QueryClient();
 
@@ -27,6 +28,20 @@ const App = () => {
       setShowOnboarding(true);
     } else if (!data.onboardingCompleted) {
       setShowOnboarding(true);
+    }
+
+    // Initialize notification tracking (midnight reset)
+    initializeNotificationTracking();
+
+    // Start notification service if enabled
+    if (data?.notificationsEnabled) {
+      startNotificationService({
+        breakfast: data.mealReminders.breakfast,
+        lunch: data.mealReminders.lunch,
+        dinner: data.mealReminders.dinner,
+        bedtime: data.bedtime,
+        movementInterval: 20,
+      }, data.movementReminders);
     }
   }, []);
 

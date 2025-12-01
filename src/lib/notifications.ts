@@ -1,0 +1,200 @@
+// Browser Push Notifications Service
+
+export interface NotificationSchedule {
+  breakfast: string;
+  lunch: string;
+  dinner: string;
+  bedtime: string;
+  movementInterval: number; // in minutes
+}
+
+let notificationCheckInterval: number | null = null;
+
+export const requestNotificationPermission = async (): Promise<boolean> => {
+  if (!("Notification" in window)) {
+    console.error("This browser does not support notifications");
+    return false;
+  }
+
+  if (Notification.permission === "granted") {
+    return true;
+  }
+
+  if (Notification.permission !== "denied") {
+    const permission = await Notification.requestPermission();
+    return permission === "granted";
+  }
+
+  return false;
+};
+
+export const sendNotification = (title: string, body: string, icon?: string) => {
+  if (Notification.permission === "granted") {
+    new Notification(title, {
+      body,
+      icon: icon || "/favicon.ico",
+      badge: "/favicon.ico",
+      tag: "leantrack-notification",
+      requireInteraction: false,
+    });
+  }
+};
+
+const getTimeInMinutes = (timeString: string): number => {
+  const [hours, minutes] = timeString.split(":").map(Number);
+  return hours * 60 + minutes;
+};
+
+const getCurrentTimeInMinutes = (): number => {
+  const now = new Date();
+  return now.getHours() * 60 + now.getMinutes();
+};
+
+const hasNotificationBeenSentToday = (key: string): boolean => {
+  const today = new Date().toISOString().split("T")[0];
+  const lastSent = localStorage.getItem(`notification_${key}`);
+  return lastSent === today;
+};
+
+const markNotificationAsSent = (key: string) => {
+  const today = new Date().toISOString().split("T")[0];
+  localStorage.setItem(`notification_${key}`, today);
+};
+
+export const checkAndSendScheduledNotifications = (schedule: NotificationSchedule) => {
+  const currentTime = getCurrentTimeInMinutes();
+  const currentTimeString = new Date().toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+
+  // Breakfast notification
+  const breakfastTime = getTimeInMinutes(schedule.breakfast);
+  if (
+    Math.abs(currentTime - breakfastTime) <= 1 &&
+    !hasNotificationBeenSentToday("breakfast")
+  ) {
+    sendNotification(
+      "🌅 Breakfast Time!",
+      "Time for your healthy breakfast. Check your meal plan in LeanTrack!",
+    );
+    markNotificationAsSent("breakfast");
+  }
+
+  // Lunch notification
+  const lunchTime = getTimeInMinutes(schedule.lunch);
+  if (
+    Math.abs(currentTime - lunchTime) <= 1 &&
+    !hasNotificationBeenSentToday("lunch")
+  ) {
+    sendNotification(
+      "☀️ Lunch Time!",
+      "Time to refuel with your healthy lunch. Stay on track!",
+    );
+    markNotificationAsSent("lunch");
+  }
+
+  // Dinner notification
+  const dinnerTime = getTimeInMinutes(schedule.dinner);
+  if (
+    Math.abs(currentTime - dinnerTime) <= 1 &&
+    !hasNotificationBeenSentToday("dinner")
+  ) {
+    sendNotification(
+      "🌙 Dinner Time!",
+      "Your evening meal is ready. Keep up the great work!",
+    );
+    markNotificationAsSent("dinner");
+  }
+
+  // Bedtime notification
+  const bedTime = getTimeInMinutes(schedule.bedtime);
+  if (
+    Math.abs(currentTime - bedTime) <= 1 &&
+    !hasNotificationBeenSentToday("bedtime")
+  ) {
+    sendNotification(
+      "😴 Bedtime Reminder",
+      "Time to wind down for a good night's rest. Sleep is essential for weight loss!",
+    );
+    markNotificationAsSent("bedtime");
+  }
+};
+
+let lastMovementNotification = 0;
+
+export const checkMovementReminder = (intervalMinutes: number = 20) => {
+  const now = Date.now();
+  const intervalMs = intervalMinutes * 60 * 1000;
+
+  if (now - lastMovementNotification >= intervalMs) {
+    // Only send during work hours (9 AM - 6 PM)
+    const currentHour = new Date().getHours();
+    if (currentHour >= 9 && currentHour < 18) {
+      sendNotification(
+        "💪 Move Your Body!",
+        "Time for a 2-minute movement break. Stand up, stretch, or walk around!",
+      );
+      lastMovementNotification = now;
+    }
+  }
+};
+
+export const startNotificationService = (schedule: NotificationSchedule, enableMovement: boolean = true) => {
+  // Clear any existing interval
+  if (notificationCheckInterval) {
+    window.clearInterval(notificationCheckInterval);
+  }
+
+  // Check every minute for scheduled notifications
+  notificationCheckInterval = window.setInterval(() => {
+    checkAndSendScheduledNotifications(schedule);
+    
+    if (enableMovement) {
+      checkMovementReminder(20); // Check every 20 minutes
+    }
+  }, 60000); // Check every 60 seconds
+
+  // Also check immediately
+  checkAndSendScheduledNotifications(schedule);
+};
+
+export const stopNotificationService = () => {
+  if (notificationCheckInterval) {
+    window.clearInterval(notificationCheckInterval);
+    notificationCheckInterval = null;
+  }
+};
+
+// Send a test notification
+export const sendTestNotification = () => {
+  sendNotification(
+    "✅ Notifications Enabled!",
+    "You'll receive reminders for meals, movement, and bedtime. Let's do this!",
+  );
+};
+
+// Initialize notification tracking on page load
+export const initializeNotificationTracking = () => {
+  // Reset notification tracking at midnight
+  const now = new Date();
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(0, 0, 0, 0);
+  
+  const msUntilMidnight = tomorrow.getTime() - now.getTime();
+  
+  setTimeout(() => {
+    // Clear all notification flags
+    const keys = Object.keys(localStorage);
+    keys.forEach(key => {
+      if (key.startsWith('notification_')) {
+        localStorage.removeItem(key);
+      }
+    });
+    
+    // Set up next midnight reset
+    initializeNotificationTracking();
+  }, msUntilMidnight);
+};
