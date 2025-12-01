@@ -1,0 +1,92 @@
+// Local storage utilities for LeanTrack app
+
+export interface UserProgress {
+  startDate: string;
+  completedMeals: Record<string, string[]>; // date -> meal ids
+  bedtime: string;
+  notificationsEnabled: boolean;
+  mealReminders: { breakfast: string; lunch: string; dinner: string };
+  movementReminders: boolean;
+  onboardingCompleted: boolean;
+  streakDays: number;
+  lastActiveDate: string;
+}
+
+const STORAGE_KEY = 'leantrack_data';
+
+export const getStoredData = (): UserProgress | null => {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY);
+    return data ? JSON.parse(data) : null;
+  } catch (error) {
+    console.error('Error reading from localStorage:', error);
+    return null;
+  }
+};
+
+export const saveStoredData = (data: Partial<UserProgress>) => {
+  try {
+    const existing = getStoredData() || getDefaultData();
+    const updated = { ...existing, ...data };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  } catch (error) {
+    console.error('Error saving to localStorage:', error);
+  }
+};
+
+export const getDefaultData = (): UserProgress => ({
+  startDate: new Date().toISOString().split('T')[0],
+  completedMeals: {},
+  bedtime: '22:00',
+  notificationsEnabled: false,
+  mealReminders: {
+    breakfast: '08:00',
+    lunch: '13:00',
+    dinner: '19:00',
+  },
+  movementReminders: true,
+  onboardingCompleted: false,
+  streakDays: 0,
+  lastActiveDate: new Date().toISOString().split('T')[0],
+});
+
+export const getCurrentDayNumber = (startDate: string): number => {
+  const start = new Date(startDate);
+  const today = new Date();
+  const diffTime = Math.abs(today.getTime() - start.getTime());
+  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+  return (diffDays % 7) + 1; // Returns 1-7
+};
+
+export const resetCycle = () => {
+  const data = getStoredData() || getDefaultData();
+  saveStoredData({
+    ...data,
+    startDate: new Date().toISOString().split('T')[0],
+    completedMeals: {},
+    streakDays: 0,
+  });
+};
+
+export const markMealComplete = (mealId: string) => {
+  const data = getStoredData() || getDefaultData();
+  const today = new Date().toISOString().split('T')[0];
+  
+  if (!data.completedMeals[today]) {
+    data.completedMeals[today] = [];
+  }
+  
+  if (!data.completedMeals[today].includes(mealId)) {
+    data.completedMeals[today].push(mealId);
+  }
+  
+  saveStoredData(data);
+};
+
+export const isMealComplete = (mealId: string): boolean => {
+  const data = getStoredData();
+  if (!data) return false;
+  
+  const today = new Date().toISOString().split('T')[0];
+  return data.completedMeals[today]?.includes(mealId) || false;
+};
