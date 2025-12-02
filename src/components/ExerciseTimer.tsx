@@ -1,0 +1,149 @@
+import { useState, useEffect, useRef } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Timer, Play, Pause, RotateCcw } from "lucide-react";
+import { sendNotification } from "@/lib/notifications";
+import { toast } from "sonner";
+
+interface ExerciseTimerProps {
+  exerciseName: string;
+  defaultDuration: number; // in minutes
+}
+
+export const ExerciseTimer = ({ exerciseName, defaultDuration }: ExerciseTimerProps) => {
+  const [open, setOpen] = useState(false);
+  const [isRunning, setIsRunning] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(defaultDuration * 60); // convert to seconds
+  const intervalRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (isRunning && timeLeft > 0) {
+      intervalRef.current = window.setInterval(() => {
+        setTimeLeft(prev => {
+          if (prev <= 1) {
+            handleTimerComplete();
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    } else {
+      if (intervalRef.current) {
+        window.clearInterval(intervalRef.current);
+      }
+    }
+
+    return () => {
+      if (intervalRef.current) {
+        window.clearInterval(intervalRef.current);
+      }
+    };
+  }, [isRunning, timeLeft]);
+
+  const handleTimerComplete = () => {
+    setIsRunning(false);
+    sendNotification(
+      "🎉 Exercise Complete!",
+      `Great job! You completed ${exerciseName}. Keep it up!`
+    );
+    toast.success(`${exerciseName} complete! 💪`);
+  };
+
+  const handleStartPause = () => {
+    setIsRunning(!isRunning);
+  };
+
+  const handleReset = () => {
+    setIsRunning(false);
+    setTimeLeft(defaultDuration * 60);
+  };
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const progress = ((defaultDuration * 60 - timeLeft) / (defaultDuration * 60)) * 100;
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" className="w-full">
+          <Timer className="h-4 w-4 mr-2" />
+          Start Timer
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>{exerciseName}</DialogTitle>
+        </DialogHeader>
+        
+        <div className="py-8 space-y-6">
+          {/* Circular Progress */}
+          <div className="relative w-48 h-48 mx-auto">
+            <svg className="w-48 h-48 transform -rotate-90">
+              <circle
+                cx="96"
+                cy="96"
+                r="88"
+                stroke="currentColor"
+                strokeWidth="8"
+                fill="none"
+                className="text-muted"
+              />
+              <circle
+                cx="96"
+                cy="96"
+                r="88"
+                stroke="currentColor"
+                strokeWidth="8"
+                fill="none"
+                strokeDasharray={`${2 * Math.PI * 88}`}
+                strokeDashoffset={`${2 * Math.PI * 88 * (1 - progress / 100)}`}
+                className="text-primary transition-all duration-1000"
+                strokeLinecap="round"
+              />
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="text-center">
+                <p className="text-5xl font-bold">{formatTime(timeLeft)}</p>
+                <p className="text-sm text-muted-foreground mt-2">
+                  {timeLeft === 0 ? "Complete!" : "remaining"}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Controls */}
+          <div className="flex gap-3 justify-center">
+            <Button
+              onClick={handleStartPause}
+              size="lg"
+              className="px-8"
+            >
+              {isRunning ? (
+                <>
+                  <Pause className="h-5 w-5 mr-2" />
+                  Pause
+                </>
+              ) : (
+                <>
+                  <Play className="h-5 w-5 mr-2" />
+                  Start
+                </>
+              )}
+            </Button>
+            <Button
+              onClick={handleReset}
+              size="lg"
+              variant="outline"
+            >
+              <RotateCcw className="h-5 w-5" />
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};

@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Check, Clock } from "lucide-react";
+import { Check, Clock, ChefHat } from "lucide-react";
 import { Meal } from "@/lib/dietPlan";
 import { markMealComplete, isMealComplete } from "@/lib/storage";
+import { MealLogDialog } from "./MealLogDialog";
 import { toast } from "sonner";
 
 interface MealCardProps {
@@ -11,6 +13,7 @@ interface MealCardProps {
 }
 
 export const MealCard = ({ meal }: MealCardProps) => {
+  const navigate = useNavigate();
   const [completed, setCompleted] = useState(isMealComplete(meal.id));
 
   const handleComplete = () => {
@@ -23,14 +26,10 @@ export const MealCard = ({ meal }: MealCardProps) => {
 
   const getMealIcon = (type: string) => {
     switch (type) {
-      case 'breakfast':
-        return '🌅';
-      case 'lunch':
+      case 'meal1':
         return '☀️';
-      case 'dinner':
+      case 'meal2':
         return '🌙';
-      case 'snack':
-        return '🥜';
       default:
         return '🍽️';
     }
@@ -60,17 +59,31 @@ export const MealCard = ({ meal }: MealCardProps) => {
 
         <p className="text-sm text-muted-foreground mb-3">{meal.description}</p>
 
-        {!completed && (
+        <div className="space-y-2">
           <Button
-            onClick={handleComplete}
+            onClick={() => navigate(`/recipe/${meal.id}`)}
             size="sm"
-            className="w-full"
             variant="outline"
+            className="w-full"
           >
-            <Check className="h-4 w-4 mr-2" />
-            Mark Complete
+            <ChefHat className="h-4 w-4 mr-2" />
+            View Recipe
           </Button>
-        )}
+
+          {!completed && (
+            <>
+              <Button
+                onClick={handleComplete}
+                size="sm"
+                className="w-full"
+              >
+                <Check className="h-4 w-4 mr-2" />
+                Mark Complete
+              </Button>
+              <MealLogDialog mealId={meal.id} />
+            </>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

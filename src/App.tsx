@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { useState, useEffect } from "react";
 import Home from "./pages/Home";
 import Meals from "./pages/Meals";
+import RecipeDetails from "./pages/RecipeDetails";
 import Exercises from "./pages/Exercises";
 import Progress from "./pages/Progress";
 import Settings from "./pages/Settings";
@@ -56,14 +57,15 @@ const App = () => {
             <Onboarding onComplete={() => setShowOnboarding(false)} />
           )}
           <div className={showOnboarding ? "hidden" : ""}>
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/meals" element={<Meals />} />
-              <Route path="/exercises" element={<Exercises />} />
-              <Route path="/progress" element={<Progress />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/meals" element={<Meals />} />
+            <Route path="/recipe/:mealId" element={<RecipeDetails />} />
+            <Route path="/exercises" element={<Exercises />} />
+            <Route path="/progress" element={<Progress />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
             <BottomNav />
           </div>
         </BrowserRouter>

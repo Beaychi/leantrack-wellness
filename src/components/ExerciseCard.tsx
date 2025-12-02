@@ -2,6 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Clock, Repeat } from "lucide-react";
 import { Exercise } from "@/lib/exercises";
+import { ExerciseTimer } from "./ExerciseTimer";
 
 interface ExerciseCardProps {
   exercise: Exercise;
@@ -67,6 +68,13 @@ export const ExerciseCard = ({ exercise }: ExerciseCardProps) => {
             <p className="text-xs font-medium text-foreground mb-0.5">Safety Note:</p>
             <p className="text-xs text-muted-foreground">{exercise.safetyNotes}</p>
           </div>
+        </div>
+
+        <div className="mt-4">
+          <ExerciseTimer 
+            exerciseName={exercise.name} 
+            defaultDuration={exercise.durationMinutes} 
+          />
         </div>
       </CardContent>
     </Card>
