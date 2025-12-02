@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calendar, Flame, Droplets, TrendingUp } from "lucide-react";
+import { Calendar, Flame, Droplets, TrendingUp, Dumbbell } from "lucide-react";
 import { MealCard } from "@/components/MealCard";
 import { NotificationPrompt } from "@/components/NotificationPrompt";
+import { CheatLogDialog } from "@/components/CheatLogDialog";
 import { getCurrentDayNumber, getStoredData } from "@/lib/storage";
 import { getTodaysMeals, getDayPlan } from "@/lib/dietPlan";
 
@@ -152,6 +153,9 @@ export default function Home() {
             </div>
           </Button>
         </div>
+
+        {/* Cheat Log Button */}
+        <CheatLogDialog />
       </div>
     </div>
   );

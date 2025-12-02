@@ -1,11 +1,19 @@
-// 7-Day Nigerian Diet Plan Data
+// 7-Day Nigerian Diet Plan Data (2 Meals per Day)
 
 export interface Meal {
   id: string;
-  type: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+  type: 'meal1' | 'meal2';
   name: string;
   description: string;
   time: string;
+  ingredients: string[];
+  instructions: string[];
+  nutritionalInfo: {
+    calories: number;
+    protein: string;
+    carbs: string;
+    fats: string;
+  };
 }
 
 export interface DayPlan {
@@ -20,247 +28,414 @@ export const dietPlan: DayPlan[] = [
     day: 1,
     meals: [
       {
-        id: 'd1-breakfast',
-        type: 'breakfast',
-        name: 'Oatmeal with Fruits',
-        description: 'A bowl of oatmeal topped with banana slices, berries, and a drizzle of honey',
-        time: '08:00',
+        id: 'd1-meal1',
+        type: 'meal1',
+        name: 'Rice with Chicken & Vegetables',
+        description: 'Small plate rice, 1 small chicken, cabbage + carrots',
+        time: '12:00',
+        ingredients: [
+          '1 small plate rice (150g)',
+          '1 small chicken piece',
+          '1 cup cabbage (shredded)',
+          '1 medium carrot (sliced)',
+          '1 tbsp vegetable oil',
+          'Salt and pepper to taste'
+        ],
+        instructions: [
+          'Cook rice with minimal oil',
+          'Grill or boil chicken piece',
+          'Steam cabbage and carrots lightly',
+          'Serve rice with chicken on top',
+          'Add vegetables on the side'
+        ],
+        nutritionalInfo: {
+          calories: 420,
+          protein: '28g',
+          carbs: '52g',
+          fats: '10g'
+        }
       },
       {
-        id: 'd1-lunch',
-        type: 'lunch',
-        name: 'Grilled Fish with Vegetable Salad',
-        description: 'Grilled tilapia or mackerel with mixed greens, tomatoes, cucumber, and olive oil dressing',
-        time: '13:00',
-      },
-      {
-        id: 'd1-snack',
-        type: 'snack',
-        name: 'Coconut Chunks',
-        description: 'Fresh coconut pieces for healthy fats',
-        time: '16:00',
-      },
-      {
-        id: 'd1-dinner',
-        type: 'dinner',
-        name: 'Vegetable Soup with Wheat',
-        description: 'Nigerian vegetable soup (Efo riro) with wheat swallow (moderate portion)',
-        time: '19:00',
-      },
+        id: 'd1-meal2',
+        type: 'meal2',
+        name: 'Boiled Eggs with Sweet Potato',
+        description: '2 boiled eggs, 1–2 sweet potatoes, cucumber',
+        time: '18:00',
+        ingredients: [
+          '2 eggs',
+          '1-2 small sweet potatoes',
+          '1 cucumber (sliced)'
+        ],
+        instructions: [
+          'Boil eggs for 10 minutes',
+          'Boil sweet potatoes until tender',
+          'Slice cucumber',
+          'Serve all together'
+        ],
+        nutritionalInfo: {
+          calories: 350,
+          protein: '16g',
+          carbs: '48g',
+          fats: '10g'
+        }
+      }
     ],
     waterIntake: '2-3 liters',
-    notes: 'Start your journey strong! Focus on portion control.',
+    notes: 'Start strong! Keep oil low and eat slowly.'
   },
   {
     day: 2,
     meals: [
       {
-        id: 'd2-breakfast',
-        type: 'breakfast',
-        name: 'Boiled Yam with Eggs',
-        description: 'Small portion of boiled yam with scrambled or boiled eggs',
-        time: '08:00',
+        id: 'd2-meal1',
+        type: 'meal1',
+        name: 'Beans with Plantain',
+        description: 'Small portion beans, 1 small plantain',
+        time: '12:00',
+        ingredients: [
+          '1 cup cooked beans',
+          '1 small ripe plantain',
+          '1 tsp palm oil',
+          'Onions and pepper'
+        ],
+        instructions: [
+          'Cook beans until soft',
+          'Boil or fry plantain with minimal oil',
+          'Season beans with onions and pepper',
+          'Serve together'
+        ],
+        nutritionalInfo: {
+          calories: 380,
+          protein: '18g',
+          carbs: '62g',
+          fats: '6g'
+        }
       },
       {
-        id: 'd2-lunch',
-        type: 'lunch',
-        name: 'Beans Porridge',
-        description: 'Nigerian beans porridge with vegetables and minimal palm oil',
-        time: '13:00',
-      },
-      {
-        id: 'd2-snack',
-        type: 'snack',
-        name: 'Garden Egg with Groundnut',
-        description: 'Fresh garden eggs with roasted groundnut paste',
-        time: '16:00',
-      },
-      {
-        id: 'd2-dinner',
-        type: 'dinner',
-        name: 'Pepper Soup with Fish',
-        description: 'Light Nigerian pepper soup with catfish or tilapia',
-        time: '19:00',
-      },
+        id: 'd2-meal2',
+        type: 'meal2',
+        name: 'Spaghetti with Vegetables',
+        description: 'Small portion spaghetti, veggie mix',
+        time: '18:00',
+        ingredients: [
+          '100g spaghetti',
+          'Mixed vegetables (carrots, green beans, bell pepper)',
+          '2 tbsp tomato sauce',
+          'Garlic and onions'
+        ],
+        instructions: [
+          'Cook spaghetti according to package',
+          'Sauté vegetables with garlic and onions',
+          'Mix with tomato sauce',
+          'Combine with spaghetti'
+        ],
+        nutritionalInfo: {
+          calories: 320,
+          protein: '12g',
+          carbs: '58g',
+          fats: '4g'
+        }
+      }
     ],
     waterIntake: '2-3 liters',
-    notes: 'Great protein day! Stay hydrated.',
+    notes: 'Great protein day! Add vegetables to everything.'
   },
   {
     day: 3,
     meals: [
       {
-        id: 'd3-breakfast',
-        type: 'breakfast',
-        name: 'Moi Moi',
-        description: 'Steamed bean pudding with vegetables',
-        time: '08:00',
+        id: 'd3-meal1',
+        type: 'meal1',
+        name: 'Jollof Rice with Meat',
+        description: 'Small Jollof rice, 1 meat piece',
+        time: '12:00',
+        ingredients: [
+          '1 small plate rice (150g)',
+          '1 piece of beef or chicken',
+          'Tomato paste (2 tbsp)',
+          'Onions, pepper, curry, thyme',
+          'Minimal vegetable oil'
+        ],
+        instructions: [
+          'Prepare jollof rice with minimal oil',
+          'Grill or boil meat separately',
+          'Use plenty of vegetables in the rice',
+          'Keep portion small',
+          'Serve meat on the side'
+        ],
+        nutritionalInfo: {
+          calories: 440,
+          protein: '26g',
+          carbs: '56g',
+          fats: '12g'
+        }
       },
       {
-        id: 'd3-lunch',
-        type: 'lunch',
-        name: 'Jollof Rice (Brown) with Grilled Chicken',
-        description: 'Brown rice jollof with skinless grilled chicken breast and side salad',
-        time: '13:00',
-      },
-      {
-        id: 'd3-snack',
-        type: 'snack',
-        name: 'Carrots and Cucumber',
-        description: 'Fresh cut vegetables for snacking',
-        time: '16:00',
-      },
-      {
-        id: 'd3-dinner',
-        type: 'dinner',
-        name: 'Okro Soup with Wheat',
-        description: 'Fresh okra soup with small portion of wheat',
-        time: '19:00',
-      },
+        id: 'd3-meal2',
+        type: 'meal2',
+        name: 'Eggs with Salad & Sweet Potato',
+        description: '2 eggs, tomato + cucumber salad, 1 small sweet potato',
+        time: '18:00',
+        ingredients: [
+          '2 eggs',
+          '1 tomato (diced)',
+          '1 cucumber (sliced)',
+          '1 small sweet potato',
+          'Lemon juice for dressing'
+        ],
+        instructions: [
+          'Boil or scramble eggs',
+          'Boil sweet potato',
+          'Mix tomato and cucumber',
+          'Add lemon juice to salad',
+          'Serve together'
+        ],
+        nutritionalInfo: {
+          calories: 340,
+          protein: '16g',
+          carbs: '44g',
+          fats: '10g'
+        }
+      }
     ],
     waterIntake: '2-3 liters',
-    notes: 'Midweek energy boost! Keep moving.',
+    notes: 'Midweek energy! Stay consistent.'
   },
   {
     day: 4,
     meals: [
       {
-        id: 'd4-breakfast',
-        type: 'breakfast',
-        name: 'Plantain Porridge',
-        description: 'Unripe plantain porridge with vegetables and minimal oil',
-        time: '08:00',
+        id: 'd4-meal1',
+        type: 'meal1',
+        name: 'Semo with Okra Soup',
+        description: 'Small semo, okra soup (low oil)',
+        time: '12:00',
+        ingredients: [
+          'Small portion of semo',
+          'Fresh okra (chopped)',
+          'Fish or meat (small)',
+          'Minimal palm oil',
+          'Pepper, onions, seasoning'
+        ],
+        instructions: [
+          'Prepare semo (keep portion small)',
+          'Cook okra soup with minimal oil',
+          'Add fish or meat',
+          'Season lightly',
+          'Serve soup with semo'
+        ],
+        nutritionalInfo: {
+          calories: 400,
+          protein: '22g',
+          carbs: '54g',
+          fats: '10g'
+        }
       },
       {
-        id: 'd4-lunch',
-        type: 'lunch',
-        name: 'Grilled Turkey with Mixed Vegetables',
-        description: 'Grilled turkey breast with steamed vegetables',
-        time: '13:00',
-      },
-      {
-        id: 'd4-snack',
-        type: 'snack',
-        name: 'Tiger Nuts',
-        description: 'Handful of tiger nuts for healthy snacking',
-        time: '16:00',
-      },
-      {
-        id: 'd4-dinner',
-        type: 'dinner',
-        name: 'Bitterleaf Soup with Wheat',
-        description: 'Nigerian bitterleaf soup with moderate wheat portion',
-        time: '19:00',
-      },
+        id: 'd4-meal2',
+        type: 'meal2',
+        name: 'Beans with Vegetables & Egg',
+        description: 'Beans + vegetables, 1 egg',
+        time: '18:00',
+        ingredients: [
+          '1 cup cooked beans',
+          'Mixed vegetables (spinach, carrots)',
+          '1 boiled egg',
+          'Onions and pepper'
+        ],
+        instructions: [
+          'Cook beans until tender',
+          'Steam vegetables',
+          'Boil egg',
+          'Mix beans with vegetables',
+          'Serve with egg'
+        ],
+        nutritionalInfo: {
+          calories: 360,
+          protein: '24g',
+          carbs: '48g',
+          fats: '8g'
+        }
+      }
     ],
     waterIntake: '2-3 liters',
-    notes: 'You\'re doing amazing! Keep the momentum.',
+    notes: 'Great progress! Keep oil low.'
   },
   {
     day: 5,
     meals: [
       {
-        id: 'd5-breakfast',
-        type: 'breakfast',
-        name: 'Akamu with Moi Moi',
-        description: 'Nigerian pap (akamu) with steamed moi moi',
-        time: '08:00',
+        id: 'd5-meal1',
+        type: 'meal1',
+        name: 'Rice with Egg Stew',
+        description: 'Rice, egg stew (1–2 eggs)',
+        time: '12:00',
+        ingredients: [
+          '1 small plate rice (150g)',
+          '1-2 eggs',
+          'Tomato sauce (2 tbsp)',
+          'Onions, pepper',
+          'Minimal oil'
+        ],
+        instructions: [
+          'Cook rice',
+          'Prepare egg stew with tomatoes, onions',
+          'Use minimal oil',
+          'Pour stew over rice'
+        ],
+        nutritionalInfo: {
+          calories: 410,
+          protein: '18g',
+          carbs: '54g',
+          fats: '12g'
+        }
       },
       {
-        id: 'd5-lunch',
-        type: 'lunch',
-        name: 'Ofada Rice with Grilled Fish',
-        description: 'Local ofada rice (moderate portion) with grilled fish and vegetable sauce',
-        time: '13:00',
-      },
-      {
-        id: 'd5-snack',
-        type: 'snack',
-        name: 'Watermelon',
-        description: 'Fresh watermelon slices',
-        time: '16:00',
-      },
-      {
-        id: 'd5-dinner',
-        type: 'dinner',
-        name: 'Egusi Soup with Wheat',
-        description: 'Nigerian egusi soup with wheat swallow',
-        time: '19:00',
-      },
+        id: 'd5-meal2',
+        type: 'meal2',
+        name: 'Boiled Yam with Veggie Sauce',
+        description: 'Small boiled yam, veggie sauce',
+        time: '18:00',
+        ingredients: [
+          '1 small yam portion',
+          'Mixed vegetables (spinach, tomatoes)',
+          'Onions and pepper',
+          'Minimal palm oil'
+        ],
+        instructions: [
+          'Boil yam until soft',
+          'Prepare veggie sauce with minimal oil',
+          'Add plenty of vegetables',
+          'Serve yam with sauce'
+        ],
+        nutritionalInfo: {
+          calories: 330,
+          protein: '8g',
+          carbs: '62g',
+          fats: '6g'
+        }
+      }
     ],
     waterIntake: '2-3 liters',
-    notes: 'Almost there! Stay consistent.',
+    notes: 'Almost there! Stay hydrated.'
   },
   {
     day: 6,
     meals: [
       {
-        id: 'd6-breakfast',
-        type: 'breakfast',
-        name: 'Whole Grain Bread with Avocado',
-        description: 'Whole grain bread slices with mashed avocado and boiled eggs',
-        time: '08:00',
+        id: 'd6-meal1',
+        type: 'meal1',
+        name: 'Beans & Rice Combo',
+        description: 'Small beans & rice combo',
+        time: '12:00',
+        ingredients: [
+          '1/2 cup cooked beans',
+          '1/2 cup rice',
+          'Tomato stew (light)',
+          'Onions and pepper'
+        ],
+        instructions: [
+          'Cook beans and rice separately',
+          'Mix together',
+          'Prepare light tomato stew',
+          'Serve stew on the side or mixed in'
+        ],
+        nutritionalInfo: {
+          calories: 390,
+          protein: '16g',
+          carbs: '64g',
+          fats: '6g'
+        }
       },
       {
-        id: 'd6-lunch',
-        type: 'lunch',
-        name: 'White Soup with Wheat',
-        description: 'Nigerian white soup (Ofe Nsala) with moderate wheat',
-        time: '13:00',
-      },
-      {
-        id: 'd6-snack',
-        type: 'snack',
-        name: 'Groundnuts',
-        description: 'Roasted groundnuts (small portion)',
-        time: '16:00',
-      },
-      {
-        id: 'd6-dinner',
-        type: 'dinner',
-        name: 'Vegetable Stir-fry with Plantain',
-        description: 'Mixed vegetable stir-fry with small portion of boiled plantain',
-        time: '19:00',
-      },
+        id: 'd6-meal2',
+        type: 'meal2',
+        name: 'Sweet Potato with Salad & Egg',
+        description: 'Sweet potato, salad, 1 egg',
+        time: '18:00',
+        ingredients: [
+          '1 medium sweet potato',
+          'Mixed salad greens',
+          '1 tomato',
+          '1 cucumber',
+          '1 boiled egg'
+        ],
+        instructions: [
+          'Boil sweet potato',
+          'Prepare fresh salad',
+          'Boil egg',
+          'Serve together with light dressing'
+        ],
+        nutritionalInfo: {
+          calories: 320,
+          protein: '12g',
+          carbs: '52g',
+          fats: '6g'
+        }
+      }
     ],
     waterIntake: '2-3 liters',
-    notes: 'Weekend vibes! Stay disciplined.',
+    notes: 'Weekend discipline! You\'re doing great.'
   },
   {
     day: 7,
     meals: [
       {
-        id: 'd7-breakfast',
-        type: 'breakfast',
-        name: 'Smoothie Bowl',
-        description: 'Banana, spinach, and yogurt smoothie bowl topped with nuts',
-        time: '08:00',
+        id: 'd7-meal1',
+        type: 'meal1',
+        name: 'Okra with Semo',
+        description: 'Okra soup, small semo',
+        time: '12:00',
+        ingredients: [
+          'Fresh okra (chopped)',
+          'Small semo portion',
+          'Fish or lean meat',
+          'Minimal palm oil',
+          'Pepper and seasoning'
+        ],
+        instructions: [
+          'Prepare semo (small portion)',
+          'Cook okra soup with minimal oil',
+          'Add protein',
+          'Season lightly',
+          'Serve together'
+        ],
+        nutritionalInfo: {
+          calories: 400,
+          protein: '24g',
+          carbs: '52g',
+          fats: '10g'
+        }
       },
       {
-        id: 'd7-lunch',
-        type: 'lunch',
-        name: 'Efo Riro with Wheat',
-        description: 'Nigerian spinach stew (Efo riro) with wheat swallow',
-        time: '13:00',
-      },
-      {
-        id: 'd7-snack',
-        type: 'snack',
-        name: 'Fruit Salad',
-        description: 'Mixed fruit salad with pineapple, orange, and apple',
-        time: '16:00',
-      },
-      {
-        id: 'd7-dinner',
-        type: 'dinner',
-        name: 'Grilled Chicken with Salad',
-        description: 'Grilled chicken breast with large mixed vegetable salad',
-        time: '19:00',
-      },
+        id: 'd7-meal2',
+        type: 'meal2',
+        name: 'Rice & Beans with Vegetables',
+        description: 'Small rice + beans, vegetables',
+        time: '18:00',
+        ingredients: [
+          '1/2 cup rice',
+          '1/2 cup beans',
+          'Mixed vegetables (plenty)',
+          'Light seasoning'
+        ],
+        instructions: [
+          'Cook rice and beans together or separately',
+          'Steam vegetables',
+          'Mix everything',
+          'Season lightly'
+        ],
+        nutritionalInfo: {
+          calories: 380,
+          protein: '18g',
+          carbs: '62g',
+          fats: '6g'
+        }
+      }
     ],
     waterIntake: '2-3 liters',
-    notes: 'Week complete! Ready to restart the cycle.',
-  },
+    notes: 'Week complete! Ready to restart the cycle.'
+  }
 ];
 
 export const getDayPlan = (dayNumber: number): DayPlan => {

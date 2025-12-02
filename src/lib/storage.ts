@@ -1,8 +1,28 @@
 // Local storage utilities for LeanTrack app
 
+export interface AlternativeMeal {
+  mealId: string;
+  foodName: string;
+  foodType: string;
+  portion?: string;
+  calories?: number;
+  notes?: string;
+  timestamp: string;
+}
+
+export interface CheatLog {
+  cheatType: string;
+  description: string;
+  notes?: string;
+  timestamp: string;
+  resetStreak: boolean;
+}
+
 export interface UserProgress {
   startDate: string;
   completedMeals: Record<string, string[]>; // date -> meal ids
+  alternativeMeals: Record<string, AlternativeMeal[]>; // date -> alternative meals
+  cheatLogs: CheatLog[];
   bedtime: string;
   wakeupTime: string;
   notificationsEnabled: boolean;
@@ -38,6 +58,8 @@ export const saveStoredData = (data: Partial<UserProgress>) => {
 export const getDefaultData = (): UserProgress => ({
   startDate: new Date().toISOString().split('T')[0],
   completedMeals: {},
+  alternativeMeals: {},
+  cheatLogs: [],
   bedtime: '22:00',
   wakeupTime: '06:00',
   notificationsEnabled: false,
@@ -113,4 +135,44 @@ export const isMealComplete = (mealId: string): boolean => {
   
   const today = new Date().toISOString().split('T')[0];
   return data.completedMeals[today]?.includes(mealId) || false;
+};
+
+export const logAlternativeMeal = (meal: AlternativeMeal) => {
+  const data = getStoredData() || getDefaultData();
+  const today = new Date().toISOString().split('T')[0];
+  
+  if (!data.alternativeMeals[today]) {
+    data.alternativeMeals[today] = [];
+  }
+  
+  data.alternativeMeals[today].push(meal);
+  saveStoredData(data);
+};
+
+const STREAK_RESET_VIOLATIONS = [
+  'sugary-drink',
+  'alcohol',
+  'bread',
+  'peanuts'
+];
+
+export const logCheat = (cheat: Omit<CheatLog, 'resetStreak'>): boolean => {
+  const data = getStoredData() || getDefaultData();
+  const shouldReset = STREAK_RESET_VIOLATIONS.includes(cheat.cheatType);
+  
+  const cheatLog: CheatLog = {
+    ...cheat,
+    resetStreak: shouldReset
+  };
+
+  data.cheatLogs.push(cheatLog);
+
+  if (shouldReset) {
+    data.streakDays = 0;
+    data.startDate = new Date().toISOString().split('T')[0];
+    data.completedMeals = {};
+  }
+
+  saveStoredData(data);
+  return shouldReset;
 };
