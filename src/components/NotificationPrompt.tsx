@@ -27,6 +27,7 @@ export const NotificationPrompt = ({ onDismiss }: NotificationPromptProps) => {
           lunch: data.mealReminders.lunch,
           dinner: data.mealReminders.dinner,
           bedtime: data.bedtime,
+          wakeupTime: data.wakeupTime || '06:00',
           movementInterval: 20,
         }, data.movementReminders);
         

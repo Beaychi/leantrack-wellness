@@ -59,6 +59,7 @@ export default function Settings() {
           lunch: settings.mealReminders.lunch,
           dinner: settings.mealReminders.dinner,
           bedtime: settings.bedtime,
+          wakeupTime: settings.wakeupTime,
           movementInterval: 20,
         }, settings.movementReminders);
         
@@ -87,11 +88,31 @@ export default function Settings() {
         lunch: settings.mealReminders.lunch,
         dinner: settings.mealReminders.dinner,
         bedtime: time,
+        wakeupTime: settings.wakeupTime,
         movementInterval: 20,
       }, settings.movementReminders);
     }
     
     toast.success("Bedtime updated!");
+  };
+
+  const handleWakeupTimeChange = (time: string) => {
+    saveStoredData({ wakeupTime: time });
+    setSettings({ ...settings, wakeupTime: time });
+    
+    // Restart notification service with new wake-up time
+    if (settings.notificationsEnabled) {
+      startNotificationService({
+        breakfast: settings.mealReminders.breakfast,
+        lunch: settings.mealReminders.lunch,
+        dinner: settings.mealReminders.dinner,
+        bedtime: settings.bedtime,
+        wakeupTime: time,
+        movementInterval: 20,
+      }, settings.movementReminders);
+    }
+    
+    toast.success("Wake-up time updated!");
   };
 
   const handleMealTimeChange = (meal: 'breakfast' | 'lunch' | 'dinner', time: string) => {
@@ -106,6 +127,7 @@ export default function Settings() {
         lunch: meal === 'lunch' ? time : settings.mealReminders.lunch,
         dinner: meal === 'dinner' ? time : settings.mealReminders.dinner,
         bedtime: settings.bedtime,
+        wakeupTime: settings.wakeupTime,
         movementInterval: 20,
       }, settings.movementReminders);
     }
@@ -124,6 +146,7 @@ export default function Settings() {
         lunch: settings.mealReminders.lunch,
         dinner: settings.mealReminders.dinner,
         bedtime: settings.bedtime,
+        wakeupTime: settings.wakeupTime,
         movementInterval: 20,
       }, enabled);
     }
@@ -222,23 +245,36 @@ export default function Settings() {
           </CardContent>
         </Card>
 
-        {/* Bedtime */}
+        {/* Sleep Schedule */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Moon className="h-5 w-5" />
-              Bedtime
+              Sleep Schedule
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <Label htmlFor="bedtime">Set Your Bedtime</Label>
-            <p className="text-sm text-muted-foreground mb-3">We'll remind you to wind down</p>
-            <Input
-              id="bedtime"
-              type="time"
-              value={settings.bedtime}
-              onChange={(e) => handleBedtimeChange(e.target.value)}
-            />
+          <CardContent className="space-y-4">
+            <div>
+              <Label htmlFor="wakeup">Wake-up Time</Label>
+              <p className="text-sm text-muted-foreground mb-2">Start your day right</p>
+              <Input
+                id="wakeup"
+                type="time"
+                value={settings.wakeupTime}
+                onChange={(e) => handleWakeupTimeChange(e.target.value)}
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="bedtime">Bedtime</Label>
+              <p className="text-sm text-muted-foreground mb-2">We'll remind you to wind down</p>
+              <Input
+                id="bedtime"
+                type="time"
+                value={settings.bedtime}
+                onChange={(e) => handleBedtimeChange(e.target.value)}
+              />
+            </div>
           </CardContent>
         </Card>
 

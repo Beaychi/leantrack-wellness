@@ -96,8 +96,10 @@ export default function Home() {
           <Card>
             <CardContent className="p-4 text-center">
               <TrendingUp className="h-6 w-6 mx-auto mb-2 text-success" />
-              <div className="text-2xl font-bold">{todaysMeals.length}</div>
-              <div className="text-xs text-muted-foreground">Meals Today</div>
+              <div className="text-2xl font-bold">
+                {getStoredData()?.completedMeals[new Date().toISOString().split('T')[0]]?.length || 0}/{todaysMeals.length}
+              </div>
+              <div className="text-xs text-muted-foreground">Meals Done</div>
             </CardContent>
           </Card>
         </div>

@@ -4,6 +4,7 @@ export interface UserProgress {
   startDate: string;
   completedMeals: Record<string, string[]>; // date -> meal ids
   bedtime: string;
+  wakeupTime: string;
   notificationsEnabled: boolean;
   mealReminders: { breakfast: string; lunch: string; dinner: string };
   movementReminders: boolean;
@@ -38,6 +39,7 @@ export const getDefaultData = (): UserProgress => ({
   startDate: new Date().toISOString().split('T')[0],
   completedMeals: {},
   bedtime: '22:00',
+  wakeupTime: '06:00',
   notificationsEnabled: false,
   mealReminders: {
     breakfast: '08:00',
@@ -51,9 +53,15 @@ export const getDefaultData = (): UserProgress => ({
 });
 
 export const getCurrentDayNumber = (startDate: string): number => {
-  const start = new Date(startDate);
+  // Get dates in user's timezone (or Nigerian time by default)
+  const start = new Date(startDate + 'T00:00:00');
   const today = new Date();
-  const diffTime = Math.abs(today.getTime() - start.getTime());
+  
+  // Reset both to midnight for accurate day calculation
+  start.setHours(0, 0, 0, 0);
+  today.setHours(0, 0, 0, 0);
+  
+  const diffTime = today.getTime() - start.getTime();
   const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
   return (diffDays % 7) + 1; // Returns 1-7
 };
@@ -78,6 +86,22 @@ export const markMealComplete = (mealId: string) => {
   
   if (!data.completedMeals[today].includes(mealId)) {
     data.completedMeals[today].push(mealId);
+  }
+  
+  // Update streak if this is a new day
+  if (data.lastActiveDate !== today) {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = yesterday.toISOString().split('T')[0];
+    
+    // Increment streak if yesterday was also active, otherwise reset
+    if (data.lastActiveDate === yesterdayStr) {
+      data.streakDays += 1;
+    } else {
+      data.streakDays = 1;
+    }
+    
+    data.lastActiveDate = today;
   }
   
   saveStoredData(data);

@@ -5,6 +5,7 @@ export interface NotificationSchedule {
   lunch: string;
   dinner: string;
   bedtime: string;
+  wakeupTime: string;
   movementInterval: number; // in minutes
 }
 
@@ -63,16 +64,24 @@ const markNotificationAsSent = (key: string) => {
 
 export const checkAndSendScheduledNotifications = (schedule: NotificationSchedule) => {
   const currentTime = getCurrentTimeInMinutes();
-  const currentTimeString = new Date().toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
+
+  // Wake-up notification
+  const wakeupTime = getTimeInMinutes(schedule.wakeupTime);
+  if (
+    Math.abs(currentTime - wakeupTime) <= 2 &&
+    !hasNotificationBeenSentToday("wakeup")
+  ) {
+    sendNotification(
+      "☀️ Good Morning!",
+      "Time to wake up and start your day right! Remember to hydrate.",
+    );
+    markNotificationAsSent("wakeup");
+  }
 
   // Breakfast notification
   const breakfastTime = getTimeInMinutes(schedule.breakfast);
   if (
-    Math.abs(currentTime - breakfastTime) <= 1 &&
+    Math.abs(currentTime - breakfastTime) <= 2 &&
     !hasNotificationBeenSentToday("breakfast")
   ) {
     sendNotification(
@@ -85,7 +94,7 @@ export const checkAndSendScheduledNotifications = (schedule: NotificationSchedul
   // Lunch notification
   const lunchTime = getTimeInMinutes(schedule.lunch);
   if (
-    Math.abs(currentTime - lunchTime) <= 1 &&
+    Math.abs(currentTime - lunchTime) <= 2 &&
     !hasNotificationBeenSentToday("lunch")
   ) {
     sendNotification(
@@ -98,7 +107,7 @@ export const checkAndSendScheduledNotifications = (schedule: NotificationSchedul
   // Dinner notification
   const dinnerTime = getTimeInMinutes(schedule.dinner);
   if (
-    Math.abs(currentTime - dinnerTime) <= 1 &&
+    Math.abs(currentTime - dinnerTime) <= 2 &&
     !hasNotificationBeenSentToday("dinner")
   ) {
     sendNotification(
@@ -111,7 +120,7 @@ export const checkAndSendScheduledNotifications = (schedule: NotificationSchedul
   // Bedtime notification
   const bedTime = getTimeInMinutes(schedule.bedtime);
   if (
-    Math.abs(currentTime - bedTime) <= 1 &&
+    Math.abs(currentTime - bedTime) <= 2 &&
     !hasNotificationBeenSentToday("bedtime")
   ) {
     sendNotification(
