@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar, Flame, Droplets, TrendingUp, Dumbbell } from "lucide-react";
@@ -9,6 +10,7 @@ import { getCurrentDayNumber, getStoredData } from "@/lib/storage";
 import { getTodaysMeals, getDayPlan } from "@/lib/dietPlan";
 
 export default function Home() {
+  const navigate = useNavigate();
   const [dayNumber, setDayNumber] = useState(1);
   const [todaysMeals, setTodaysMeals] = useState(getTodaysMeals(1));
   const [streak, setStreak] = useState(0);
@@ -118,7 +120,7 @@ export default function Home() {
         <div>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold">Today's Meals</h2>
-            <Button variant="link" size="sm" onClick={() => window.location.href = '/meals'}>
+            <Button variant="link" size="sm" onClick={() => navigate('/meals')}>
               View All Days
             </Button>
           </div>
@@ -134,7 +136,7 @@ export default function Home() {
           <Button
             variant="outline"
             className="h-20"
-            onClick={() => (window.location.href = '/exercises')}
+            onClick={() => navigate('/exercises')}
           >
             <div className="text-center">
               <div className="text-2xl mb-1">💪</div>
@@ -145,7 +147,7 @@ export default function Home() {
           <Button
             variant="outline"
             className="h-20"
-            onClick={() => (window.location.href = '/progress')}
+            onClick={() => navigate('/progress')}
           >
             <div className="text-center">
               <div className="text-2xl mb-1">📊</div>

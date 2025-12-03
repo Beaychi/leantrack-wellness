@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +24,7 @@ import {
 } from "@/lib/notifications";
 
 export default function Settings() {
+  const navigate = useNavigate();
   const [settings, setSettings] = useState(getStoredData() || getDefaultData());
 
   useEffect(() => {
@@ -34,7 +36,7 @@ export default function Settings() {
     if (confirm("Are you sure you want to restart the 7-day cycle? This will reset your progress.")) {
       resetCycle();
       toast.success("7-day cycle has been reset!");
-      window.location.href = "/";
+      navigate("/");
     }
   };
 
