@@ -6,14 +6,15 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus } from "lucide-react";
-import { logAlternativeMeal } from "@/lib/storage";
+import { logAlternativeMeal, markMealComplete } from "@/lib/storage";
 import { toast } from "sonner";
 
 interface MealLogDialogProps {
   mealId: string;
+  onAlternativeLogged?: () => void;
 }
 
-export const MealLogDialog = ({ mealId }: MealLogDialogProps) => {
+export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProps) => {
   const [open, setOpen] = useState(false);
   const [foodName, setFoodName] = useState("");
   const [foodType, setFoodType] = useState("");
@@ -37,7 +38,10 @@ export const MealLogDialog = ({ mealId }: MealLogDialogProps) => {
       timestamp: new Date().toISOString()
     });
 
-    toast.success("Alternative meal logged! 📝");
+    // Also mark the meal as complete
+    markMealComplete(mealId);
+
+    toast.success("Alternative meal logged and marked complete! 📝");
     
     // Reset form
     setFoodName("");
@@ -46,6 +50,9 @@ export const MealLogDialog = ({ mealId }: MealLogDialogProps) => {
     setCalories("");
     setNotes("");
     setOpen(false);
+    
+    // Notify parent component
+    onAlternativeLogged?.();
   };
 
   return (

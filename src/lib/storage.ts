@@ -195,8 +195,21 @@ export const logAlternativeMeal = (meal: AlternativeMeal) => {
     data.alternativeMeals[today] = [];
   }
   
+  // Remove any existing alternative for this meal today (replace it)
+  data.alternativeMeals[today] = data.alternativeMeals[today].filter(m => m.mealId !== meal.mealId);
   data.alternativeMeals[today].push(meal);
   saveStoredData(data);
+};
+
+export const getAlternativeMealForToday = (mealId: string): AlternativeMeal | null => {
+  const data = getStoredData();
+  if (!data) return null;
+  
+  const today = new Date().toISOString().split('T')[0];
+  const todayMeals = data.alternativeMeals[today];
+  if (!todayMeals) return null;
+  
+  return todayMeals.find(m => m.mealId === mealId) || null;
 };
 
 const STREAK_RESET_VIOLATIONS = [
