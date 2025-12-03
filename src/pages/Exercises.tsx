@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { ExerciseCard } from "@/components/ExerciseCard";
+import { ExerciseStatsDialog } from "@/components/ExerciseStatsDialog";
 import { exercises, officeMovementTips, exercisesToAvoid } from "@/lib/exercises";
 import * as LucideIcons from "lucide-react";
 
@@ -23,6 +24,9 @@ export default function Exercises() {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 space-y-6">
+        {/* Exercise Stats Dashboard */}
+        <ExerciseStatsDialog />
+
         {/* Category Filter */}
         <Tabs value={selectedCategory} onValueChange={(v) => setSelectedCategory(v as any)}>
           <TabsList className="w-full grid grid-cols-4">

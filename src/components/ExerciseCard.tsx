@@ -72,6 +72,7 @@ export const ExerciseCard = ({ exercise }: ExerciseCardProps) => {
 
         <div className="mt-4">
           <ExerciseTimer 
+            exerciseId={exercise.id}
             exerciseName={exercise.name} 
             defaultDuration={exercise.durationMinutes} 
           />

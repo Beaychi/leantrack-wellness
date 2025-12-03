@@ -1,14 +1,23 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
+import { Search, Lock } from "lucide-react";
 import { MealCard } from "@/components/MealCard";
 import { dietPlan } from "@/lib/dietPlan";
+import { getStoredData, getCurrentDayNumber, getDefaultData } from "@/lib/storage";
 
 export default function Meals() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDay, setSelectedDay] = useState("1");
+  const [currentDay, setCurrentDay] = useState(1);
+
+  useEffect(() => {
+    const data = getStoredData() || getDefaultData();
+    const dayNum = getCurrentDayNumber(data.startDate);
+    setCurrentDay(dayNum);
+    setSelectedDay(dayNum.toString());
+  }, []);
 
   const filteredMeals = dietPlan
     .find((d) => d.day === parseInt(selectedDay))
@@ -18,6 +27,14 @@ export default function Meals() {
     );
 
   const currentDayPlan = dietPlan.find((d) => d.day === parseInt(selectedDay));
+  const isDayLocked = (day: number) => day > currentDay;
+
+  const handleDaySelect = (day: string) => {
+    const dayNum = parseInt(day);
+    if (!isDayLocked(dayNum)) {
+      setSelectedDay(day);
+    }
+  };
 
   return (
     <div className="min-h-screen pb-20 md:pb-8">
@@ -41,13 +58,25 @@ export default function Meals() {
         </div>
 
         {/* Day Tabs */}
-        <Tabs value={selectedDay} onValueChange={setSelectedDay}>
+        <Tabs value={selectedDay} onValueChange={handleDaySelect}>
           <TabsList className="w-full grid grid-cols-7 mb-6">
-            {dietPlan.map((day) => (
-              <TabsTrigger key={day.day} value={day.day.toString()}>
-                D{day.day}
-              </TabsTrigger>
-            ))}
+            {dietPlan.map((day) => {
+              const locked = isDayLocked(day.day);
+              return (
+                <TabsTrigger 
+                  key={day.day} 
+                  value={day.day.toString()}
+                  disabled={locked}
+                  className={locked ? "opacity-50 cursor-not-allowed" : ""}
+                >
+                  {locked ? (
+                    <Lock className="h-3 w-3" />
+                  ) : (
+                    `D${day.day}`
+                  )}
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
 
           {dietPlan.map((day) => (
@@ -57,7 +86,14 @@ export default function Meals() {
                 <Card className="bg-gradient-to-r from-muted/50 to-muted/30">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-2">
-                      <h3 className="font-semibold text-lg">Day {day.day}</h3>
+                      <h3 className="font-semibold text-lg">
+                        Day {day.day}
+                        {day.day === currentDay && (
+                          <span className="ml-2 text-xs bg-primary text-primary-foreground px-2 py-1 rounded-full">
+                            Today
+                          </span>
+                        )}
+                      </h3>
                       <div className="text-sm text-muted-foreground flex items-center gap-2">
                         💧 {day.waterIntake}
                       </div>
