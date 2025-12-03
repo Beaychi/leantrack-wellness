@@ -83,18 +83,6 @@ export const exercises: Exercise[] = [
     safetyNotes: 'Keep back straight. Don\'t hold breath.',
   },
   {
-    id: 'mountain-climbers',
-    name: 'Mountain Climbers',
-    category: 'strength',
-    description: 'Dynamic movement for cardio and core. Great fat burner.',
-    duration: '30-45 sec',
-    durationMinutes: 1,
-    reps: '3 sets',
-    gifUrl: 'https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExcGlwZjJjZHl6dDkxOGNzZTdvODZ6NmxmN3BnemE3ODZycXhubjZkbSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/28aDPrLB9XyPwZX2x3/giphy.gif',
-    benefits: ['Full body', 'Core strength', 'Cardio', 'Coordination'],
-    safetyNotes: 'Engage core. Keep hips level.',
-  },
-  {
     id: 'bodyweight-squats',
     name: 'Bodyweight Squats',
     category: 'strength',
