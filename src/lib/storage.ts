@@ -18,11 +18,19 @@ export interface CheatLog {
   resetStreak: boolean;
 }
 
+export interface ExerciseLog {
+  exerciseId: string;
+  exerciseName: string;
+  durationMinutes: number;
+  completedAt: string;
+}
+
 export interface UserProgress {
   startDate: string;
   completedMeals: Record<string, string[]>; // date -> meal ids
   alternativeMeals: Record<string, AlternativeMeal[]>; // date -> alternative meals
   cheatLogs: CheatLog[];
+  exerciseLogs: ExerciseLog[];
   bedtime: string;
   wakeupTime: string;
   notificationsEnabled: boolean;
@@ -60,6 +68,7 @@ export const getDefaultData = (): UserProgress => ({
   completedMeals: {},
   alternativeMeals: {},
   cheatLogs: [],
+  exerciseLogs: [],
   bedtime: '22:00',
   wakeupTime: '06:00',
   notificationsEnabled: false,
@@ -73,6 +82,47 @@ export const getDefaultData = (): UserProgress => ({
   streakDays: 0,
   lastActiveDate: new Date().toISOString().split('T')[0],
 });
+
+export const logExerciseCompletion = (exerciseId: string, exerciseName: string, durationMinutes: number) => {
+  const data = getStoredData() || getDefaultData();
+  
+  const exerciseLog: ExerciseLog = {
+    exerciseId,
+    exerciseName,
+    durationMinutes,
+    completedAt: new Date().toISOString(),
+  };
+  
+  data.exerciseLogs.push(exerciseLog);
+  saveStoredData(data);
+};
+
+export const getExerciseStats = () => {
+  const data = getStoredData();
+  if (!data || !data.exerciseLogs) return { totalExercises: 0, totalMinutes: 0, exerciseBreakdown: [] };
+  
+  const exerciseBreakdown = data.exerciseLogs.reduce((acc, log) => {
+    const existing = acc.find(e => e.exerciseId === log.exerciseId);
+    if (existing) {
+      existing.count += 1;
+      existing.totalMinutes += log.durationMinutes;
+    } else {
+      acc.push({
+        exerciseId: log.exerciseId,
+        exerciseName: log.exerciseName,
+        count: 1,
+        totalMinutes: log.durationMinutes,
+      });
+    }
+    return acc;
+  }, [] as { exerciseId: string; exerciseName: string; count: number; totalMinutes: number }[]);
+  
+  return {
+    totalExercises: data.exerciseLogs.length,
+    totalMinutes: data.exerciseLogs.reduce((sum, log) => sum + log.durationMinutes, 0),
+    exerciseBreakdown,
+  };
+};
 
 export const getCurrentDayNumber = (startDate: string): number => {
   // Get dates in user's timezone (or Nigerian time by default)
