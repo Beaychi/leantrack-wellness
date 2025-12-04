@@ -26,7 +26,7 @@ export const ExerciseCard = ({ exercise }: ExerciseCardProps) => {
     <Card className="overflow-hidden hover:shadow-md transition-shadow">
       <div className="aspect-video bg-muted relative">
         <img
-          src={exercise.gifUrl}
+          src={exercise.imageUrl}
           alt={exercise.name}
           className="w-full h-full object-cover"
         />

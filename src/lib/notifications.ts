@@ -1,4 +1,4 @@
-// Browser Push Notifications Service
+// Browser Push Notifications Service with Alarm Sound
 
 export interface NotificationSchedule {
   breakfast: string;
@@ -10,6 +10,47 @@ export interface NotificationSchedule {
 }
 
 let notificationCheckInterval: number | null = null;
+let audioContext: AudioContext | null = null;
+
+// Create alarm sound using Web Audio API
+const playAlarmSound = async () => {
+  try {
+    // Initialize AudioContext on first use
+    if (!audioContext) {
+      audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+    }
+
+    // Resume context if suspended (required for mobile)
+    if (audioContext.state === 'suspended') {
+      await audioContext.resume();
+    }
+
+    const duration = 0.5;
+    const frequency = 800;
+    const volume = 0.5;
+
+    // Play a sequence of beeps for alarm effect
+    for (let i = 0; i < 3; i++) {
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency + (i * 100), audioContext.currentTime);
+
+      gainNode.gain.setValueAtTime(volume, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+
+      const startTime = audioContext.currentTime + (i * 0.3);
+      oscillator.start(startTime);
+      oscillator.stop(startTime + duration);
+    }
+  } catch (error) {
+    console.log('Could not play alarm sound:', error);
+  }
+};
 
 export const requestNotificationPermission = async (): Promise<boolean> => {
   if (!("Notification" in window)) {
@@ -29,14 +70,19 @@ export const requestNotificationPermission = async (): Promise<boolean> => {
   return false;
 };
 
-export const sendNotification = (title: string, body: string, icon?: string) => {
+export const sendNotification = async (title: string, body: string, icon?: string, withSound: boolean = true) => {
   if (Notification.permission === "granted") {
+    // Play alarm sound
+    if (withSound) {
+      await playAlarmSound();
+    }
+
     new Notification(title, {
       body,
       icon: icon || "/favicon.ico",
       badge: "/favicon.ico",
       tag: "leantrack-notification",
-      requireInteraction: false,
+      requireInteraction: true, // Keep notification visible until user interacts
     });
   }
 };
@@ -176,7 +222,7 @@ export const stopNotificationService = () => {
   }
 };
 
-// Send a test notification
+// Send a test notification with sound
 export const sendTestNotification = () => {
   sendNotification(
     "✅ Notifications Enabled!",
@@ -206,4 +252,11 @@ export const initializeNotificationTracking = () => {
     // Set up next midnight reset
     initializeNotificationTracking();
   }, msUntilMidnight);
+};
+
+// Initialize audio context on user interaction (required for mobile)
+export const initializeAudioContext = () => {
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+  }
 };
