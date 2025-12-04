@@ -203,7 +203,7 @@ export const logAlternativeMeal = (meal: AlternativeMeal) => {
 
 export const getAlternativeMealForToday = (mealId: string): AlternativeMeal | null => {
   const data = getStoredData();
-  if (!data) return null;
+  if (!data || !data.alternativeMeals) return null;
   
   const today = new Date().toISOString().split('T')[0];
   const todayMeals = data.alternativeMeals[today];
