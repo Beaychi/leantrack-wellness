@@ -8,7 +8,7 @@ export default function Progress() {
     currentDay: 1,
     streakDays: 0,
     completedMealsToday: 0,
-    totalMealsToday: 4,
+    totalMealsToday: 2,
     startDate: "",
   });
 
@@ -22,7 +22,7 @@ export default function Progress() {
         currentDay: getCurrentDayNumber(data.startDate),
         streakDays: data.streakDays || 0,
         completedMealsToday: mealsToday,
-        totalMealsToday: 4,
+        totalMealsToday: 2,
         startDate: data.startDate,
       });
     }

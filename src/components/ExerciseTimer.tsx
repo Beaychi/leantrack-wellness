@@ -6,6 +6,7 @@ import { Timer, Play, Pause, RotateCcw, Trophy, ArrowRight } from "lucide-react"
 import { sendNotification } from "@/lib/notifications";
 import { toast } from "sonner";
 import { logExerciseCompletion } from "@/lib/storage";
+import confetti from "canvas-confetti";
 
 interface ExerciseTimerProps {
   exerciseId: string;
@@ -55,6 +56,46 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
     };
   }, [isRunning, timeLeft]);
 
+  const triggerConfetti = () => {
+    // Fire confetti from both sides
+    const count = 200;
+    const defaults = {
+      origin: { y: 0.7 },
+      zIndex: 9999,
+    };
+
+    function fire(particleRatio: number, opts: confetti.Options) {
+      confetti({
+        ...defaults,
+        ...opts,
+        particleCount: Math.floor(count * particleRatio),
+      });
+    }
+
+    fire(0.25, {
+      spread: 26,
+      startVelocity: 55,
+    });
+    fire(0.2, {
+      spread: 60,
+    });
+    fire(0.35, {
+      spread: 100,
+      decay: 0.91,
+      scalar: 0.8,
+    });
+    fire(0.1, {
+      spread: 120,
+      startVelocity: 25,
+      decay: 0.92,
+      scalar: 1.2,
+    });
+    fire(0.1, {
+      spread: 120,
+      startVelocity: 45,
+    });
+  };
+
   const handleTimerComplete = () => {
     setIsRunning(false);
     
@@ -64,6 +105,11 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
     // Show completion screen
     setMotivationalMessage(motivationalMessages[Math.floor(Math.random() * motivationalMessages.length)]);
     setShowComplete(true);
+    
+    // Trigger confetti animation
+    setTimeout(() => {
+      triggerConfetti();
+    }, 100);
     
     sendNotification(
       "🎉 Exercise Complete!",
@@ -99,12 +145,14 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
 
   return (
     <Dialog open={open} onOpenChange={(newOpen) => {
-      setOpen(newOpen);
-      if (!newOpen) {
-        setShowComplete(false);
+      if (!newOpen && !showComplete) {
+        setOpen(newOpen);
         setTimeLeft(defaultDuration * 60);
         setIsRunning(false);
+      } else if (newOpen) {
+        setOpen(newOpen);
       }
+      // Don't close if showComplete is true - user must click Continue
     }}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="w-full">
@@ -112,7 +160,11 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
           Start Timer
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-sm" onInteractOutside={(e) => {
+        if (showComplete) {
+          e.preventDefault();
+        }
+      }}>
         {showComplete ? (
           // Completion Screen
           <div className="py-8 space-y-6 text-center">

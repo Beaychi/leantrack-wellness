@@ -8,7 +8,7 @@ export interface Exercise {
   duration: string; // Display duration
   durationMinutes: number; // For timer (in minutes)
   reps?: string;
-  gifUrl: string;
+  imageUrl: string;
   benefits: string[];
   safetyNotes: string;
 }
@@ -21,7 +21,7 @@ export const exercises: Exercise[] = [
     description: 'Brisk walking for fat burning without bulk. Start with 20-30 minutes daily.',
     duration: '20-30 min',
     durationMinutes: 25,
-    gifUrl: 'https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExNjh5aXgzbWxvdGtlcHQ2MWY0ZHRqdzg5Y2JvYmVsbnA1Y2Z4ZWs4OCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/l0HlHFRbmaZtBRhXG/giphy.gif',
+    imageUrl: 'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=400&h=300&fit=crop',
     benefits: ['Burns calories', 'Tones legs', 'Low impact', 'Reduces thigh fat'],
     safetyNotes: 'Wear comfortable shoes. Stay hydrated.',
   },
@@ -32,7 +32,7 @@ export const exercises: Exercise[] = [
     description: 'Light jogging or slow running. Great for overall fat loss.',
     duration: '15-20 min',
     durationMinutes: 17,
-    gifUrl: 'https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExM2V5ZDZkYzR6MXVtdGNmZDFqNDF4YnhxY2JvZTFrZjdwZjg2OTBjdSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/Lp3u7Y6F0LtjLlP5mr/giphy.gif',
+    imageUrl: 'https://images.unsplash.com/photo-1571008887538-b36bb32f4571?w=400&h=300&fit=crop',
     benefits: ['High calorie burn', 'Cardiovascular health', 'Leg toning'],
     safetyNotes: 'Start slow. Gradually increase pace and duration.',
   },
@@ -44,7 +44,7 @@ export const exercises: Exercise[] = [
     duration: '10-15 min',
     durationMinutes: 12,
     reps: '3 sets',
-    gifUrl: 'https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExcWNqaG0ya2s2eGx5OG5reGVjaHhyMmRlNGd6dDZsbnE0MHh2b2s3bSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/xT0xeLSIBSkoGMXhfi/giphy.gif',
+    imageUrl: 'https://images.unsplash.com/photo-1434596922112-19c563067271?w=400&h=300&fit=crop',
     benefits: ['Full body workout', 'Coordination', 'Calf toning', 'Fat burning'],
     safetyNotes: 'Land softly. Take breaks between sets.',
   },
@@ -55,7 +55,7 @@ export const exercises: Exercise[] = [
     description: 'Climb stairs for targeted leg workout. Can be done at home or office.',
     duration: '10-15 min',
     durationMinutes: 12,
-    gifUrl: 'https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExM2J6OTdpcjZsMzh4eGxqZmRqeTI0ZDhzODh1YmZrb3RzY3N4YXpkdyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/l0Iyoy00MYEbZCo9O/giphy.gif',
+    imageUrl: 'https://images.unsplash.com/photo-1553484771-371a605b060b?w=400&h=300&fit=crop',
     benefits: ['Tones legs', 'Burns calories', 'Strengthens glutes', 'Improves stamina'],
     safetyNotes: 'Use handrail if needed. Go at your own pace.',
   },
@@ -66,7 +66,7 @@ export const exercises: Exercise[] = [
     description: 'Stationary or outdoor cycling. Excellent low-impact cardio.',
     duration: '20-30 min',
     durationMinutes: 25,
-    gifUrl: 'https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExcmRneGUzOTJ4N2l6M2Z5bmRsbjN3OGE5ZzM0OHE3M2Jka2p2MWtzbyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3oriO7A7bt1wsEP4cw/giphy.gif',
+    imageUrl: 'https://images.unsplash.com/photo-1517649763962-0c623066013b?w=400&h=300&fit=crop',
     benefits: ['Low impact', 'Leg toning', 'Cardio health', 'Joint-friendly'],
     safetyNotes: 'Adjust seat properly. Maintain good posture.',
   },
@@ -78,7 +78,7 @@ export const exercises: Exercise[] = [
     duration: '30-60 sec',
     durationMinutes: 1,
     reps: '3 sets',
-    gifUrl: 'https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExNnF3c2swY3RhcWxqdm5obTRsbGtqajN2dmNqaGhzNG5tc2Z5bGViZCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/UQPXwv9RJ7encjWVQZ/giphy.gif',
+    imageUrl: 'https://images.unsplash.com/photo-1566241142559-40e1dab266c6?w=400&h=300&fit=crop',
     benefits: ['Core strength', 'Posture', 'Stability', 'Full body engagement'],
     safetyNotes: 'Keep back straight. Don\'t hold breath.',
   },
@@ -90,7 +90,7 @@ export const exercises: Exercise[] = [
     duration: '1-2 min',
     durationMinutes: 2,
     reps: '20-30 reps x 3 sets',
-    gifUrl: 'https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExM3J0c2k1OXNybnpvOWI1eTFhOGllN3VqZzBsamhtY2x5aXQ0aWVnOCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/1qfDmQQGIDIGNAdoZO/giphy.gif',
+    imageUrl: 'https://images.unsplash.com/photo-1574680096145-d05b474e2155?w=400&h=300&fit=crop',
     benefits: ['Leg toning', 'Glute activation', 'Functional strength'],
     safetyNotes: 'Keep knees behind toes. No added weight.',
   },
@@ -102,7 +102,7 @@ export const exercises: Exercise[] = [
     duration: '2-3 min',
     durationMinutes: 3,
     reps: '15 reps each leg x 2 sets',
-    gifUrl: 'https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExaG96ODJlM21xMGgxM3U1eGFsMGxpaXdhdDR4aWd1b2Zxd3Q2N2JpaiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/l3q2XhfQ8oCkm1Ts4/giphy.gif',
+    imageUrl: 'https://images.unsplash.com/photo-1434608519344-49d77a699e1d?w=400&h=300&fit=crop',
     benefits: ['Leg definition', 'Balance', 'Glute toning', 'Hip flexibility'],
     safetyNotes: 'Control descent. Keep torso upright.',
   },
@@ -113,7 +113,7 @@ export const exercises: Exercise[] = [
     description: 'Simple stretches you can do at your desk without drawing attention.',
     duration: '2-3 min',
     durationMinutes: 2,
-    gifUrl: 'https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExOW5vaWZvNmM0MWt2bWo5ZGY4NHFnZXlkbGphcjBsdGUzMmJsZjg2MSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3o7TKF1fSIs1R19B8k/giphy.gif',
+    imageUrl: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=400&h=300&fit=crop',
     benefits: ['Reduces stiffness', 'Improves circulation', 'Boosts focus'],
     safetyNotes: 'Hold each stretch for 15-30 seconds.',
   },
@@ -125,7 +125,7 @@ export const exercises: Exercise[] = [
     duration: '1 min',
     durationMinutes: 1,
     reps: 'Every 20 minutes',
-    gifUrl: 'https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExNWJqaGdyaG4yNmdzNG9qeXBzN2o2cWQxN2RqaDJqcmI5M2o1NG5sZCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/26u43hL1oD0b2MMMM/giphy.gif',
+    imageUrl: 'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?w=400&h=300&fit=crop',
     benefits: ['Breaks sitting time', 'Activates legs', 'Improves circulation'],
     safetyNotes: 'Use chair for support if needed.',
   },
