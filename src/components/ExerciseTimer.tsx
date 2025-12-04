@@ -30,86 +30,91 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
   const [timeLeft, setTimeLeft] = useState(defaultDuration * 60);
   const [showComplete, setShowComplete] = useState(false);
   const [motivationalMessage, setMotivationalMessage] = useState("");
+  const [hasCompleted, setHasCompleted] = useState(false);
+  
+  // Track actual start time for background-accurate timing
+  const startTimeRef = useRef<number | null>(null);
+  const pausedTimeLeftRef = useRef<number>(defaultDuration * 60);
   const intervalRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (isRunning && timeLeft > 0) {
+    if (isRunning) {
+      // Set start time when beginning
+      if (startTimeRef.current === null) {
+        startTimeRef.current = Date.now();
+      }
+      
       intervalRef.current = window.setInterval(() => {
-        setTimeLeft(prev => {
-          if (prev <= 1) {
+        if (startTimeRef.current !== null) {
+          const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
+          const newTimeLeft = Math.max(0, pausedTimeLeftRef.current - elapsed);
+          
+          setTimeLeft(newTimeLeft);
+          
+          if (newTimeLeft <= 0 && !hasCompleted) {
+            setHasCompleted(true);
             handleTimerComplete();
-            return 0;
           }
-          return prev - 1;
-        });
-      }, 1000);
+        }
+      }, 100); // Check more frequently for accuracy
     } else {
       if (intervalRef.current) {
         window.clearInterval(intervalRef.current);
+        intervalRef.current = null;
       }
     }
 
     return () => {
       if (intervalRef.current) {
         window.clearInterval(intervalRef.current);
+        intervalRef.current = null;
       }
     };
-  }, [isRunning, timeLeft]);
+  }, [isRunning, hasCompleted]);
 
   const triggerConfetti = () => {
-    // Fire confetti from both sides
-    const count = 200;
-    const defaults = {
-      origin: { y: 0.7 },
-      zIndex: 9999,
-    };
+    try {
+      const count = 200;
+      const defaults = {
+        origin: { y: 0.7 },
+        zIndex: 9999,
+      };
 
-    function fire(particleRatio: number, opts: confetti.Options) {
-      confetti({
-        ...defaults,
-        ...opts,
-        particleCount: Math.floor(count * particleRatio),
-      });
+      function fire(particleRatio: number, opts: confetti.Options) {
+        confetti({
+          ...defaults,
+          ...opts,
+          particleCount: Math.floor(count * particleRatio),
+        });
+      }
+
+      fire(0.25, { spread: 26, startVelocity: 55 });
+      fire(0.2, { spread: 60 });
+      fire(0.35, { spread: 100, decay: 0.91, scalar: 0.8 });
+      fire(0.1, { spread: 120, startVelocity: 25, decay: 0.92, scalar: 1.2 });
+      fire(0.1, { spread: 120, startVelocity: 45 });
+    } catch (error) {
+      console.error("Confetti error:", error);
     }
-
-    fire(0.25, {
-      spread: 26,
-      startVelocity: 55,
-    });
-    fire(0.2, {
-      spread: 60,
-    });
-    fire(0.35, {
-      spread: 100,
-      decay: 0.91,
-      scalar: 0.8,
-    });
-    fire(0.1, {
-      spread: 120,
-      startVelocity: 25,
-      decay: 0.92,
-      scalar: 1.2,
-    });
-    fire(0.1, {
-      spread: 120,
-      startVelocity: 45,
-    });
   };
 
   const handleTimerComplete = () => {
     setIsRunning(false);
+    startTimeRef.current = null;
     
     // Log the exercise completion
     logExerciseCompletion(exerciseId, exerciseName, defaultDuration);
     
-    // Show completion screen
+    // Set motivational message
     setMotivationalMessage(motivationalMessages[Math.floor(Math.random() * motivationalMessages.length)]);
+    
+    // Show completion screen
     setShowComplete(true);
     
-    // Trigger confetti animation
+    // Trigger confetti animation after a small delay
     setTimeout(() => {
       triggerConfetti();
-    }, 100);
+    }, 200);
     
     sendNotification(
       "🎉 Exercise Complete!",
@@ -119,20 +124,52 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
   };
 
   const handleStartPause = () => {
+    if (isRunning) {
+      // Pausing - save current time left
+      pausedTimeLeftRef.current = timeLeft;
+      startTimeRef.current = null;
+    } else {
+      // Starting - reset start time
+      startTimeRef.current = Date.now();
+    }
     setIsRunning(!isRunning);
   };
 
   const handleReset = () => {
     setIsRunning(false);
     setTimeLeft(defaultDuration * 60);
+    pausedTimeLeftRef.current = defaultDuration * 60;
+    startTimeRef.current = null;
     setShowComplete(false);
+    setHasCompleted(false);
   };
 
   const handleContinue = () => {
     setOpen(false);
     setShowComplete(false);
+    setHasCompleted(false);
     setTimeLeft(defaultDuration * 60);
+    pausedTimeLeftRef.current = defaultDuration * 60;
+    startTimeRef.current = null;
     navigate('/exercises');
+  };
+
+  const handleOpenChange = (newOpen: boolean) => {
+    // Only allow closing via explicit button actions
+    if (newOpen) {
+      setOpen(true);
+    }
+    // Don't allow closing by clicking outside or pressing escape when timer is running or complete
+  };
+
+  const handleCloseTimer = () => {
+    setOpen(false);
+    setIsRunning(false);
+    setShowComplete(false);
+    setHasCompleted(false);
+    setTimeLeft(defaultDuration * 60);
+    pausedTimeLeftRef.current = defaultDuration * 60;
+    startTimeRef.current = null;
   };
 
   const formatTime = (seconds: number) => {
@@ -144,27 +181,18 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
   const progress = ((defaultDuration * 60 - timeLeft) / (defaultDuration * 60)) * 100;
 
   return (
-    <Dialog open={open} onOpenChange={(newOpen) => {
-      if (!newOpen && !showComplete) {
-        setOpen(newOpen);
-        setTimeLeft(defaultDuration * 60);
-        setIsRunning(false);
-      } else if (newOpen) {
-        setOpen(newOpen);
-      }
-      // Don't close if showComplete is true - user must click Continue
-    }}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="w-full">
           <Timer className="h-4 w-4 mr-2" />
           Start Timer
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-sm" onInteractOutside={(e) => {
-        if (showComplete) {
-          e.preventDefault();
-        }
-      }}>
+      <DialogContent 
+        className="max-w-sm" 
+        onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+      >
         {showComplete ? (
           // Completion Screen
           <div className="py-8 space-y-6 text-center">
@@ -189,7 +217,12 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
           // Timer Screen
           <>
             <DialogHeader>
-              <DialogTitle>{exerciseName}</DialogTitle>
+              <DialogTitle className="flex items-center justify-between">
+                <span>{exerciseName}</span>
+                <Button variant="ghost" size="sm" onClick={handleCloseTimer}>
+                  Close
+                </Button>
+              </DialogTitle>
             </DialogHeader>
             
             <div className="py-8 space-y-6">
@@ -214,7 +247,7 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
                     fill="none"
                     strokeDasharray={`${2 * Math.PI * 88}`}
                     strokeDashoffset={`${2 * Math.PI * 88 * (1 - progress / 100)}`}
-                    className="text-primary transition-all duration-1000"
+                    className="text-primary transition-all duration-300"
                     strokeLinecap="round"
                   />
                 </svg>
