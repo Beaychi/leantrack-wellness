@@ -25,12 +25,18 @@ export interface ExerciseLog {
   completedAt: string;
 }
 
+export interface WaterLog {
+  glasses: number;
+  date: string;
+}
+
 export interface UserProgress {
   startDate: string;
   completedMeals: Record<string, string[]>; // date -> meal ids
   alternativeMeals: Record<string, AlternativeMeal[]>; // date -> alternative meals
   cheatLogs: CheatLog[];
   exerciseLogs: ExerciseLog[];
+  waterLogs: Record<string, number>; // date -> glasses count
   bedtime: string;
   wakeupTime: string;
   notificationsEnabled: boolean;
@@ -69,6 +75,7 @@ export const getDefaultData = (): UserProgress => ({
   alternativeMeals: {},
   cheatLogs: [],
   exerciseLogs: [],
+  waterLogs: {},
   bedtime: '22:00',
   wakeupTime: '06:00',
   notificationsEnabled: false,
@@ -82,6 +89,29 @@ export const getDefaultData = (): UserProgress => ({
   streakDays: 0,
   lastActiveDate: new Date().toISOString().split('T')[0],
 });
+
+// Water tracking functions
+export const getWaterIntakeToday = (): number => {
+  const data = getStoredData();
+  if (!data || !data.waterLogs) return 0;
+  const today = new Date().toISOString().split('T')[0];
+  return data.waterLogs[today] || 0;
+};
+
+export const logWaterIntake = (glasses: number) => {
+  const data = getStoredData() || getDefaultData();
+  const today = new Date().toISOString().split('T')[0];
+  
+  if (!data.waterLogs) {
+    data.waterLogs = {};
+  }
+  
+  data.waterLogs[today] = glasses;
+  saveStoredData(data);
+  
+  // Dispatch custom event for real-time updates
+  window.dispatchEvent(new CustomEvent('waterUpdated'));
+};
 
 export const logExerciseCompletion = (exerciseId: string, exerciseName: string, durationMinutes: number) => {
   const data = getStoredData() || getDefaultData();

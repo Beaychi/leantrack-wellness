@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calendar, Flame, Droplets, TrendingUp, Dumbbell } from "lucide-react";
+import { Calendar, Flame, TrendingUp, Dumbbell } from "lucide-react";
 import { MealCard } from "@/components/MealCard";
 import { NotificationPrompt } from "@/components/NotificationPrompt";
 import { CheatLogDialog } from "@/components/CheatLogDialog";
+import { WaterTracker } from "@/components/WaterTracker";
 import { getCurrentDayNumber, getStoredData } from "@/lib/storage";
 import { getTodaysMeals, getDayPlan } from "@/lib/dietPlan";
 
@@ -71,7 +72,7 @@ export default function Home() {
         )}
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           <Card>
             <CardContent className="p-4 text-center">
               <Calendar className="h-6 w-6 mx-auto mb-2 text-primary" />
@@ -90,14 +91,6 @@ export default function Home() {
 
           <Card>
             <CardContent className="p-4 text-center">
-              <Droplets className="h-6 w-6 mx-auto mb-2 text-accent" />
-              <div className="text-2xl font-bold">{dayPlan.waterIntake}</div>
-              <div className="text-xs text-muted-foreground">Water Goal</div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-4 text-center">
               <TrendingUp className="h-6 w-6 mx-auto mb-2 text-success" />
               <div className="text-2xl font-bold">
                 {getStoredData()?.completedMeals[new Date().toISOString().split('T')[0]]?.length || 0}/{todaysMeals.length}
@@ -106,6 +99,9 @@ export default function Home() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Water Tracker */}
+        <WaterTracker dailyGoal={8} />
 
         {/* Today's Note */}
         {dayPlan.notes && (
