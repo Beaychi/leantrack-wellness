@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Timer, Play, Pause, RotateCcw, Trophy, ArrowRight } from "lucide-react";
+import { Timer, Play, Pause, RotateCcw, Trophy, ArrowRight, X } from "lucide-react";
 import { sendNotification } from "@/lib/notifications";
 import { toast } from "sonner";
 import { logExerciseCompletion } from "@/lib/storage";
@@ -236,13 +236,15 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
           // Timer Screen
           <>
             <DialogHeader>
-              <DialogTitle className="flex items-center justify-between">
-                <span>{exerciseName}</span>
-                <Button variant="ghost" size="sm" onClick={handleCloseTimer}>
-                  Close
-                </Button>
-              </DialogTitle>
+              <DialogTitle>{exerciseName}</DialogTitle>
             </DialogHeader>
+            <button
+              onClick={handleCloseTimer}
+              className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+            >
+              <X className="h-4 w-4" />
+              <span className="sr-only">Close</span>
+            </button>
             
             <div className="py-8 space-y-6">
               {/* Circular Progress */}
