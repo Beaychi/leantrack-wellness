@@ -98,9 +98,23 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
     }
   };
 
+  const triggerVibration = () => {
+    try {
+      if ('vibrate' in navigator) {
+        // Vibration pattern: vibrate 200ms, pause 100ms, vibrate 200ms, pause 100ms, vibrate 200ms
+        navigator.vibrate([200, 100, 200, 100, 200]);
+      }
+    } catch (error) {
+      console.log('Vibration not supported');
+    }
+  };
+
   const handleTimerComplete = () => {
     setIsRunning(false);
     startTimeRef.current = null;
+    
+    // Trigger vibration alert
+    triggerVibration();
     
     // Log the exercise completion
     logExerciseCompletion(exerciseId, exerciseName, defaultDuration);
@@ -118,7 +132,9 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
     
     sendNotification(
       "🎉 Exercise Complete!",
-      `Great job! You completed ${exerciseName}. Keep it up!`
+      `Great job! You completed ${exerciseName}. Keep it up!`,
+      undefined,
+      true // with sound
     );
     toast.success(`${exerciseName} complete! 💪`);
   };
@@ -145,13 +161,16 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
   };
 
   const handleContinue = () => {
-    setOpen(false);
+    // Reset all state first
     setShowComplete(false);
     setHasCompleted(false);
     setTimeLeft(defaultDuration * 60);
     pausedTimeLeftRef.current = defaultDuration * 60;
     startTimeRef.current = null;
-    navigate('/exercises');
+    setIsRunning(false);
+    
+    // Close dialog last
+    setOpen(false);
   };
 
   const handleOpenChange = (newOpen: boolean) => {
