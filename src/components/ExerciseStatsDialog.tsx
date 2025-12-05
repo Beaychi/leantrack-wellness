@@ -34,6 +34,17 @@ export const ExerciseStatsDialog = () => {
     if (open) {
       loadStats();
     }
+    
+    // Listen for real-time exercise completion events
+    const handleExerciseCompleted = () => {
+      loadStats();
+    };
+    
+    window.addEventListener('exerciseCompleted', handleExerciseCompleted);
+    
+    return () => {
+      window.removeEventListener('exerciseCompleted', handleExerciseCompleted);
+    };
   }, [open]);
 
   return (
