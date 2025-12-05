@@ -21,9 +21,18 @@ export const ExerciseStatsDialog = () => {
   const [stats, setStats] = useState<ExerciseStats>({ totalExercises: 0, totalMinutes: 0, exerciseBreakdown: [] });
   const [open, setOpen] = useState(false);
 
+  // Load stats on mount and when dialog opens
   useEffect(() => {
+    const loadStats = () => {
+      const newStats = getExerciseStats();
+      setStats(newStats);
+    };
+    
+    loadStats();
+    
+    // Also reload when dialog opens
     if (open) {
-      setStats(getExerciseStats());
+      loadStats();
     }
   }, [open]);
 

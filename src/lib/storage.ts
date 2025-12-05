@@ -86,6 +86,11 @@ export const getDefaultData = (): UserProgress => ({
 export const logExerciseCompletion = (exerciseId: string, exerciseName: string, durationMinutes: number) => {
   const data = getStoredData() || getDefaultData();
   
+  // Ensure exerciseLogs array exists
+  if (!data.exerciseLogs) {
+    data.exerciseLogs = [];
+  }
+  
   const exerciseLog: ExerciseLog = {
     exerciseId,
     exerciseName,
@@ -95,6 +100,7 @@ export const logExerciseCompletion = (exerciseId: string, exerciseName: string, 
   
   data.exerciseLogs.push(exerciseLog);
   saveStoredData(data);
+  console.log('Exercise logged:', exerciseLog);
 };
 
 export const getExerciseStats = () => {
