@@ -101,6 +101,9 @@ export const logExerciseCompletion = (exerciseId: string, exerciseName: string, 
   data.exerciseLogs.push(exerciseLog);
   saveStoredData(data);
   console.log('Exercise logged:', exerciseLog);
+  
+  // Dispatch custom event for real-time updates
+  window.dispatchEvent(new CustomEvent('exerciseCompleted'));
 };
 
 export const getExerciseStats = () => {
