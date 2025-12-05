@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getStoredData, getCurrentDayNumber } from "@/lib/storage";
 import { CheckCircle2, Calendar, Flame, TrendingUp, Award } from "lucide-react";
+import confetti from "canvas-confetti";
+import { toast } from "sonner";
 
 export default function Progress() {
   const [stats, setStats] = useState({
@@ -11,31 +13,77 @@ export default function Progress() {
     totalMealsToday: 2,
     startDate: "",
   });
+  const celebratedRef = useRef(false);
+
+  const milestones = [
+    { day: 7, icon: "🌟", title: "First Week" },
+    { day: 14, icon: "🔥", title: "Two Weeks Strong" },
+    { day: 21, icon: "💪", title: "Habit Formed" },
+    { day: 30, icon: "🏆", title: "One Month!" },
+  ];
+
+  const triggerConfetti = () => {
+    confetti({
+      particleCount: 100,
+      spread: 70,
+      origin: { y: 0.6 },
+      colors: ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'],
+    });
+  };
+
+  const triggerVibration = () => {
+    if (navigator.vibrate) {
+      navigator.vibrate([200, 100, 200]);
+    }
+  };
+
+  const celebrateMilestone = (milestone: { day: number; icon: string; title: string }) => {
+    triggerConfetti();
+    triggerVibration();
+    toast.success(`${milestone.icon} ${milestone.title}`, {
+      description: `Congratulations! You've reached ${milestone.day} days!`,
+      duration: 5000,
+    });
+  };
 
   useEffect(() => {
     const data = getStoredData();
     if (data) {
       const today = new Date().toISOString().split("T")[0];
       const mealsToday = data.completedMeals[today]?.length || 0;
+      const streakDays = data.streakDays || 0;
       
       setStats({
         currentDay: getCurrentDayNumber(data.startDate),
-        streakDays: data.streakDays || 0,
+        streakDays: streakDays,
         completedMealsToday: mealsToday,
         totalMealsToday: 2,
         startDate: data.startDate,
       });
+
+      // Check for new milestones to celebrate
+      if (!celebratedRef.current) {
+        const celebratedMilestones = JSON.parse(localStorage.getItem('celebratedMilestones') || '[]');
+        
+        for (const milestone of milestones) {
+          if (streakDays >= milestone.day && !celebratedMilestones.includes(milestone.day)) {
+            setTimeout(() => celebrateMilestone(milestone), 500);
+            celebratedMilestones.push(milestone.day);
+            localStorage.setItem('celebratedMilestones', JSON.stringify(celebratedMilestones));
+            break; // Celebrate one at a time
+          }
+        }
+        celebratedRef.current = true;
+      }
     }
   }, []);
 
   const completionPercentage = Math.round((stats.completedMealsToday / stats.totalMealsToday) * 100);
   
-  const milestones = [
-    { day: 7, achieved: stats.streakDays >= 7, icon: "🌟", title: "First Week" },
-    { day: 14, achieved: stats.streakDays >= 14, icon: "🔥", title: "Two Weeks Strong" },
-    { day: 21, achieved: stats.streakDays >= 21, icon: "💪", title: "Habit Formed" },
-    { day: 30, achieved: stats.streakDays >= 30, icon: "🏆", title: "One Month!" },
-  ];
+  const milestonesWithStatus = milestones.map(m => ({
+    ...m,
+    achieved: stats.streakDays >= m.day,
+  }));
 
   return (
     <div className="min-h-screen pb-20 md:pb-8">
@@ -116,7 +164,7 @@ export default function Progress() {
           </CardHeader>
           <CardContent>
             <div className="grid md:grid-cols-2 gap-4">
-              {milestones.map((milestone) => (
+              {milestonesWithStatus.map((milestone) => (
                 <div
                   key={milestone.day}
                   className={`p-4 rounded-lg border-2 transition-all ${
