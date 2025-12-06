@@ -7,6 +7,7 @@ import { MealCard } from "@/components/MealCard";
 import { NotificationPrompt } from "@/components/NotificationPrompt";
 import { CheatLogDialog } from "@/components/CheatLogDialog";
 import { WaterTracker } from "@/components/WaterTracker";
+import { DailyHistoryDialog } from "@/components/DailyHistoryDialog";
 import { getCurrentDayNumber, getStoredData } from "@/lib/storage";
 import { getTodaysMeals, getDayPlan } from "@/lib/dietPlan";
 
@@ -100,8 +101,11 @@ export default function Home() {
           </Card>
         </div>
 
-        {/* Water Tracker */}
-        <WaterTracker dailyGoal={8} />
+        {/* Water Tracker & History */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <WaterTracker dailyGoal={8} />
+          <DailyHistoryDialog />
+        </div>
 
         {/* Today's Note */}
         {dayPlan.notes && (
