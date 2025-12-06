@@ -124,7 +124,7 @@ export const exercises: Exercise[] = [
     description: 'Stand up and sit down from your chair throughout the day.',
     duration: '1 min',
     durationMinutes: 1,
-    reps: 'Every 20 minutes',
+    reps: 'Every 45 minutes',
     imageUrl: 'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?w=400&h=300&fit=crop',
     benefits: ['Breaks sitting time', 'Activates legs', 'Improves circulation'],
     safetyNotes: 'Use chair for support if needed.',
