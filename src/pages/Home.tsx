@@ -8,6 +8,7 @@ import { NotificationPrompt } from "@/components/NotificationPrompt";
 import { CheatLogDialog } from "@/components/CheatLogDialog";
 import { WaterTracker } from "@/components/WaterTracker";
 import { DailyHistoryDialog } from "@/components/DailyHistoryDialog";
+import { InstallPrompt } from "@/components/InstallPrompt";
 import { getCurrentDayNumber, getStoredData } from "@/lib/storage";
 import { getTodaysMeals, getDayPlan } from "@/lib/dietPlan";
 
@@ -67,6 +68,9 @@ export default function Home() {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 space-y-6">
+        {/* Install PWA Prompt */}
+        <InstallPrompt />
+
         {/* Notification Prompt */}
         {showNotificationPrompt && (
           <NotificationPrompt onDismiss={() => setShowNotificationPrompt(false)} />
