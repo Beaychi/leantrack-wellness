@@ -10,6 +10,7 @@ import RecipeDetails from "./pages/RecipeDetails";
 import Exercises from "./pages/Exercises";
 import Progress from "./pages/Progress";
 import Settings from "./pages/Settings";
+import Install from "./pages/Install";
 import NotFound from "./pages/NotFound";
 import { Onboarding } from "./components/Onboarding";
 import { BottomNav } from "./components/BottomNav";
@@ -64,6 +65,7 @@ const App = () => {
             <Route path="/exercises" element={<Exercises />} />
             <Route path="/progress" element={<Progress />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/install" element={<Install />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
             <BottomNav />
