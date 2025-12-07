@@ -62,7 +62,7 @@ export default function Settings() {
           dinner: settings.mealReminders.dinner,
           bedtime: settings.bedtime,
           wakeupTime: settings.wakeupTime,
-          movementInterval: 20,
+          movementInterval: settings.movementInterval || 45,
         }, settings.movementReminders);
         
         // Send a test notification
@@ -91,7 +91,7 @@ export default function Settings() {
         dinner: settings.mealReminders.dinner,
         bedtime: time,
         wakeupTime: settings.wakeupTime,
-        movementInterval: 20,
+        movementInterval: settings.movementInterval || 45,
       }, settings.movementReminders);
     }
     
@@ -110,7 +110,7 @@ export default function Settings() {
         dinner: settings.mealReminders.dinner,
         bedtime: settings.bedtime,
         wakeupTime: time,
-        movementInterval: 20,
+        movementInterval: settings.movementInterval || 45,
       }, settings.movementReminders);
     }
     
@@ -130,7 +130,7 @@ export default function Settings() {
         dinner: meal === 'dinner' ? time : settings.mealReminders.dinner,
         bedtime: settings.bedtime,
         wakeupTime: settings.wakeupTime,
-        movementInterval: 20,
+        movementInterval: settings.movementInterval || 45,
       }, settings.movementReminders);
     }
     
@@ -149,11 +149,30 @@ export default function Settings() {
         dinner: settings.mealReminders.dinner,
         bedtime: settings.bedtime,
         wakeupTime: settings.wakeupTime,
-        movementInterval: 20,
+        movementInterval: settings.movementInterval || 45,
       }, enabled);
     }
     
     toast.success(enabled ? "Movement reminders enabled!" : "Movement reminders disabled");
+  };
+
+  const handleMovementIntervalChange = (interval: number) => {
+    saveStoredData({ movementInterval: interval });
+    setSettings({ ...settings, movementInterval: interval });
+    
+    // Restart notification service with new interval
+    if (settings.notificationsEnabled && settings.movementReminders) {
+      startNotificationService({
+        breakfast: settings.mealReminders.breakfast,
+        lunch: settings.mealReminders.lunch,
+        dinner: settings.mealReminders.dinner,
+        bedtime: settings.bedtime,
+        wakeupTime: settings.wakeupTime,
+        movementInterval: interval,
+      }, settings.movementReminders);
+    }
+    
+    toast.success(`Movement reminder set to every ${interval} minutes`);
   };
 
   return (
@@ -231,16 +250,36 @@ export default function Settings() {
 
                 <Separator />
 
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="movement-reminders">Movement Reminders</Label>
-                    <p className="text-sm text-muted-foreground">Get reminded to move every 20 minutes (9 AM - 6 PM)</p>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label htmlFor="movement-reminders">Movement Reminders</Label>
+                      <p className="text-sm text-muted-foreground">Get reminded to move during work hours (9 AM - 6 PM)</p>
+                    </div>
+                    <Switch
+                      id="movement-reminders"
+                      checked={settings.movementReminders}
+                      onCheckedChange={handleToggleMovementReminders}
+                    />
                   </div>
-                  <Switch
-                    id="movement-reminders"
-                    checked={settings.movementReminders}
-                    onCheckedChange={handleToggleMovementReminders}
-                  />
+
+                  {settings.movementReminders && (
+                    <div>
+                      <Label htmlFor="movement-interval">Reminder Interval</Label>
+                      <select
+                        id="movement-interval"
+                        value={settings.movementInterval || 45}
+                        onChange={(e) => handleMovementIntervalChange(parseInt(e.target.value))}
+                        className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      >
+                        <option value={15}>Every 15 minutes</option>
+                        <option value={20}>Every 20 minutes</option>
+                        <option value={30}>Every 30 minutes</option>
+                        <option value={45}>Every 45 minutes</option>
+                        <option value={60}>Every 60 minutes</option>
+                      </select>
+                    </div>
+                  )}
                 </div>
               </>
             )}

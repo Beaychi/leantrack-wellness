@@ -4,6 +4,7 @@ import { getStoredData, getCurrentDayNumber } from "@/lib/storage";
 import { CheckCircle2, Calendar, Flame, TrendingUp, Award } from "lucide-react";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
+import WeightTracker from "@/components/WeightTracker";
 
 export default function Progress() {
   const [stats, setStats] = useState({
@@ -202,6 +203,9 @@ export default function Progress() {
             </p>
           </CardContent>
         </Card>
+
+        {/* Weight Tracker */}
+        <WeightTracker />
 
         {/* Motivation */}
         <Card className="bg-gradient-to-br from-primary/20 to-accent/20 border-primary/50">
