@@ -30,6 +30,12 @@ export interface WaterLog {
   date: string;
 }
 
+export interface WeightLog {
+  weight: number;
+  date: string;
+  unit: 'kg' | 'lbs';
+}
+
 export interface UserProgress {
   startDate: string;
   completedMeals: Record<string, string[]>; // date -> meal ids
@@ -37,11 +43,13 @@ export interface UserProgress {
   cheatLogs: CheatLog[];
   exerciseLogs: ExerciseLog[];
   waterLogs: Record<string, number>; // date -> glasses count
+  weightLogs: WeightLog[];
   bedtime: string;
   wakeupTime: string;
   notificationsEnabled: boolean;
   mealReminders: { breakfast: string; lunch: string; dinner: string };
   movementReminders: boolean;
+  movementInterval: number; // minutes between reminders
   onboardingCompleted: boolean;
   streakDays: number;
   lastActiveDate: string;
@@ -76,6 +84,7 @@ export const getDefaultData = (): UserProgress => ({
   cheatLogs: [],
   exerciseLogs: [],
   waterLogs: {},
+  weightLogs: [],
   bedtime: '22:00',
   wakeupTime: '06:00',
   notificationsEnabled: false,
@@ -85,10 +94,35 @@ export const getDefaultData = (): UserProgress => ({
     dinner: '19:00',
   },
   movementReminders: true,
+  movementInterval: 45,
   onboardingCompleted: false,
   streakDays: 0,
   lastActiveDate: new Date().toISOString().split('T')[0],
 });
+
+// Weight tracking functions
+export const logWeight = (weight: number, unit: 'kg' | 'lbs' = 'kg') => {
+  const data = getStoredData() || getDefaultData();
+  const today = new Date().toISOString().split('T')[0];
+  
+  if (!data.weightLogs) {
+    data.weightLogs = [];
+  }
+  
+  // Remove existing entry for today if exists
+  data.weightLogs = data.weightLogs.filter(log => log.date !== today);
+  
+  data.weightLogs.push({ weight, date: today, unit });
+  data.weightLogs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  
+  saveStoredData(data);
+  window.dispatchEvent(new CustomEvent('weightUpdated'));
+};
+
+export const getWeightLogs = (): WeightLog[] => {
+  const data = getStoredData();
+  return data?.weightLogs || [];
+};
 
 // Water tracking functions
 export const getWaterIntakeToday = (): number => {
