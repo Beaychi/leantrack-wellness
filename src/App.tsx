@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { useState, useEffect } from "react";
+import { ThemeProvider } from "next-themes";
 import Home from "./pages/Home";
 import Meals from "./pages/Meals";
 import RecipeDetails from "./pages/RecipeDetails";
@@ -25,17 +26,14 @@ const App = () => {
   useEffect(() => {
     const data = getStoredData();
     if (!data) {
-      // First time user - initialize with defaults
       saveStoredData(getDefaultData());
       setShowOnboarding(true);
     } else if (!data.onboardingCompleted) {
       setShowOnboarding(true);
     }
 
-    // Initialize notification tracking (midnight reset)
     initializeNotificationTracking();
 
-    // Start notification service if enabled
     if (data?.notificationsEnabled) {
       startNotificationService({
         breakfast: data.mealReminders.breakfast,
@@ -43,36 +41,38 @@ const App = () => {
         dinner: data.mealReminders.dinner,
         bedtime: data.bedtime,
         wakeupTime: data.wakeupTime || '06:00',
-        movementInterval: 20,
+        movementInterval: data.movementInterval || 45,
       }, data.movementReminders);
     }
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          {showOnboarding && (
-            <Onboarding onComplete={() => setShowOnboarding(false)} />
-          )}
-          <div className={showOnboarding ? "hidden" : ""}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/meals" element={<Meals />} />
-            <Route path="/recipe/:mealId" element={<RecipeDetails />} />
-            <Route path="/exercises" element={<Exercises />} />
-            <Route path="/progress" element={<Progress />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/install" element={<Install />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-            <BottomNav />
-          </div>
-        </BrowserRouter>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            {showOnboarding && (
+              <Onboarding onComplete={() => setShowOnboarding(false)} />
+            )}
+            <div className={showOnboarding ? "hidden" : ""}>
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/meals" element={<Meals />} />
+                <Route path="/recipe/:mealId" element={<RecipeDetails />} />
+                <Route path="/exercises" element={<Exercises />} />
+                <Route path="/progress" element={<Progress />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="/install" element={<Install />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+              <BottomNav />
+            </div>
+          </BrowserRouter>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 };
 

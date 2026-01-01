@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTheme } from "next-themes";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,9 +11,11 @@ import {
   RotateCcw, 
   Bell, 
   Moon, 
+  Sun,
   Clock,
   AlertCircle,
-  Settings as SettingsIcon
+  Settings as SettingsIcon,
+  Palette
 } from "lucide-react";
 import { getStoredData, saveStoredData, resetCycle, getDefaultData } from "@/lib/storage";
 import { toast } from "sonner";
@@ -175,15 +178,17 @@ export default function Settings() {
     toast.success(`Movement reminder set to every ${interval} minutes`);
   };
 
+  const { theme, setTheme } = useTheme();
+
   return (
     <div className="min-h-screen pb-20 md:pb-8">
-      <div className="bg-gradient-to-br from-accent via-primary to-secondary text-white p-6 rounded-b-3xl mb-6">
+      <div className="bg-primary text-primary-foreground p-6 rounded-b-3xl mb-6">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-3xl font-bold mb-2 flex items-center gap-2">
             <SettingsIcon className="h-8 w-8" />
             Settings
           </h1>
-          <p className="text-white/90">Customize your LeanTrack experience</p>
+          <p className="text-primary-foreground/90">Customize your LeanTrack experience</p>
         </div>
       </div>
 
@@ -351,6 +356,33 @@ export default function Settings() {
           </CardContent>
         </Card>
 
+        {/* Appearance */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Palette className="h-5 w-5" />
+              Appearance
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <Label>Dark Mode</Label>
+                <p className="text-sm text-muted-foreground">Switch between light and dark theme</p>
+              </div>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                className="rounded-full"
+              >
+                <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+                <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* App Settings */}
         <Card>
           <CardHeader>
@@ -377,7 +409,7 @@ export default function Settings() {
         </Card>
 
         {/* Tips Card */}
-        <Card className="bg-gradient-to-r from-primary/20 to-accent/20 border-primary/50">
+        <Card className="bg-primary/10 border-primary/30">
           <CardContent className="p-6 text-center">
             <div className="text-3xl mb-3">💡</div>
             <h3 className="font-bold mb-2">Pro Tips</h3>
