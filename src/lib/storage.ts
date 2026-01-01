@@ -44,6 +44,8 @@ export interface UserProgress {
   exerciseLogs: ExerciseLog[];
   waterLogs: Record<string, number>; // date -> glasses count
   weightLogs: WeightLog[];
+  goalWeight: number | null;
+  goalWeightUnit: 'kg' | 'lbs';
   bedtime: string;
   wakeupTime: string;
   notificationsEnabled: boolean;
@@ -85,6 +87,8 @@ export const getDefaultData = (): UserProgress => ({
   exerciseLogs: [],
   waterLogs: {},
   weightLogs: [],
+  goalWeight: null,
+  goalWeightUnit: 'kg',
   bedtime: '22:00',
   wakeupTime: '06:00',
   notificationsEnabled: false,
@@ -99,6 +103,23 @@ export const getDefaultData = (): UserProgress => ({
   streakDays: 0,
   lastActiveDate: new Date().toISOString().split('T')[0],
 });
+
+// Goal weight functions
+export const setGoalWeight = (weight: number, unit: 'kg' | 'lbs') => {
+  const data = getStoredData() || getDefaultData();
+  data.goalWeight = weight;
+  data.goalWeightUnit = unit;
+  saveStoredData(data);
+  window.dispatchEvent(new CustomEvent('goalWeightUpdated'));
+};
+
+export const getGoalWeight = (): { weight: number | null; unit: 'kg' | 'lbs' } => {
+  const data = getStoredData();
+  return {
+    weight: data?.goalWeight ?? null,
+    unit: data?.goalWeightUnit ?? 'kg',
+  };
+};
 
 // Weight tracking functions
 export const logWeight = (weight: number, unit: 'kg' | 'lbs' = 'kg') => {

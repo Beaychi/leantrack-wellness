@@ -212,7 +212,7 @@ export function DailyHistoryDialog() {
           </TabsContent>
 
           <TabsContent value="daily" className="mt-4">
-            <ScrollArea className="max-h-[50vh]">
+            <ScrollArea className="h-[50vh]">
               <div className="space-y-2 pr-4">
                 {history.map((day) => {
                   const isToday = day.date === today;
