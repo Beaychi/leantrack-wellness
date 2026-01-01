@@ -10,9 +10,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Scale, TrendingDown, TrendingUp, Minus, Plus } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { logWeight, getWeightLogs, WeightLog } from "@/lib/storage";
+import { Scale, TrendingDown, TrendingUp, Minus, Plus, Target, Download } from "lucide-react";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
+import { logWeight, getWeightLogs, WeightLog, setGoalWeight, getGoalWeight } from "@/lib/storage";
+import { downloadCSV } from "@/lib/export-data";
 import { toast } from "sonner";
 import { format, subDays } from "date-fns";
 
@@ -20,9 +21,13 @@ export default function WeightTracker() {
   const [weight, setWeight] = useState("");
   const [unit, setUnit] = useState<"kg" | "lbs">("kg");
   const [logs, setLogs] = useState<WeightLog[]>([]);
+  const [goalWeightValue, setGoalWeightValue] = useState("");
+  const [goalWeight, setGoalWeightState] = useState<{ weight: number | null; unit: "kg" | "lbs" }>({ weight: null, unit: "kg" });
+  const [showGoalInput, setShowGoalInput] = useState(false);
 
   const loadLogs = () => {
     setLogs(getWeightLogs());
+    setGoalWeightState(getGoalWeight());
   };
 
   useEffect(() => {
@@ -30,7 +35,11 @@ export default function WeightTracker() {
 
     const handleUpdate = () => loadLogs();
     window.addEventListener("weightUpdated", handleUpdate);
-    return () => window.removeEventListener("weightUpdated", handleUpdate);
+    window.addEventListener("goalWeightUpdated", handleUpdate);
+    return () => {
+      window.removeEventListener("weightUpdated", handleUpdate);
+      window.removeEventListener("goalWeightUpdated", handleUpdate);
+    };
   }, []);
 
   const handleLogWeight = () => {
@@ -43,6 +52,24 @@ export default function WeightTracker() {
     logWeight(weightNum, unit);
     toast.success(`Weight logged: ${weightNum} ${unit}`);
     setWeight("");
+  };
+
+  const handleSetGoal = () => {
+    const goalNum = parseFloat(goalWeightValue);
+    if (isNaN(goalNum) || goalNum <= 0) {
+      toast.error("Please enter a valid goal weight");
+      return;
+    }
+
+    setGoalWeight(goalNum, unit);
+    toast.success(`Goal weight set: ${goalNum} ${unit}`);
+    setGoalWeightValue("");
+    setShowGoalInput(false);
+  };
+
+  const handleExportData = () => {
+    downloadCSV();
+    toast.success("Progress report downloaded!");
   };
 
   // Get last 30 days of data for chart
@@ -70,13 +97,50 @@ export default function WeightTracker() {
     ? (latestWeight.weight - startWeight.weight).toFixed(1)
     : null;
 
+  // Goal progress
+  const convertedGoalWeight = goalWeight.weight 
+    ? (goalWeight.unit === unit 
+        ? goalWeight.weight 
+        : unit === "kg" 
+          ? goalWeight.weight * 0.453592 
+          : goalWeight.weight * 2.20462)
+    : null;
+
+  const currentWeightInUnit = latestWeight 
+    ? (latestWeight.unit === unit 
+        ? latestWeight.weight 
+        : unit === "kg" 
+          ? latestWeight.weight * 0.453592 
+          : latestWeight.weight * 2.20462)
+    : null;
+
+  const startWeightInUnit = startWeight 
+    ? (startWeight.unit === unit 
+        ? startWeight.weight 
+        : unit === "kg" 
+          ? startWeight.weight * 0.453592 
+          : startWeight.weight * 2.20462)
+    : null;
+
+  const progressToGoal = convertedGoalWeight && currentWeightInUnit && startWeightInUnit
+    ? Math.min(100, Math.max(0, 
+        ((startWeightInUnit - currentWeightInUnit) / (startWeightInUnit - convertedGoalWeight)) * 100
+      ))
+    : null;
+
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Scale className="h-5 w-5" />
-          Weight Tracker
-        </CardTitle>
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2">
+            <Scale className="h-5 w-5" />
+            Weight Tracker
+          </CardTitle>
+          <Button variant="ghost" size="sm" onClick={handleExportData}>
+            <Download className="h-4 w-4 mr-1" />
+            Export
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Input Section */}
@@ -106,6 +170,67 @@ export default function WeightTracker() {
             <Plus className="h-4 w-4" />
           </Button>
         </div>
+
+        {/* Goal Weight Section */}
+        {goalWeight.weight ? (
+          <div className="bg-gradient-to-r from-primary/10 to-accent/10 rounded-lg p-4">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <Target className="h-4 w-4 text-primary" />
+                <span className="text-sm font-medium">Goal Weight</span>
+              </div>
+              <span className="text-lg font-bold">{convertedGoalWeight?.toFixed(1)} {unit}</span>
+            </div>
+            {progressToGoal !== null && progressToGoal >= 0 && (
+              <>
+                <div className="w-full bg-muted rounded-full h-2 mb-2">
+                  <div
+                    className="bg-gradient-to-r from-primary to-success h-full rounded-full transition-all duration-500"
+                    style={{ width: `${Math.min(100, progressToGoal)}%` }}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground text-center">
+                  {progressToGoal.toFixed(0)}% progress to goal
+                  {currentWeightInUnit && convertedGoalWeight && (
+                    <span className="ml-2">({(currentWeightInUnit - convertedGoalWeight).toFixed(1)} {unit} to go)</span>
+                  )}
+                </p>
+              </>
+            )}
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="mt-2 w-full text-xs"
+              onClick={() => setShowGoalInput(true)}
+            >
+              Update Goal
+            </Button>
+          </div>
+        ) : (
+          <Button 
+            variant="outline" 
+            className="w-full" 
+            onClick={() => setShowGoalInput(true)}
+          >
+            <Target className="h-4 w-4 mr-2" />
+            Set Goal Weight
+          </Button>
+        )}
+
+        {/* Goal Input */}
+        {showGoalInput && (
+          <div className="flex gap-2">
+            <Input
+              type="number"
+              step="0.1"
+              placeholder="Goal weight"
+              value={goalWeightValue}
+              onChange={(e) => setGoalWeightValue(e.target.value)}
+            />
+            <Button onClick={handleSetGoal}>Set</Button>
+            <Button variant="ghost" onClick={() => setShowGoalInput(false)}>Cancel</Button>
+          </div>
+        )}
 
         {/* Stats */}
         {latestWeight && (
@@ -177,6 +302,14 @@ export default function WeightTracker() {
                   }}
                   labelStyle={{ color: 'hsl(var(--foreground))' }}
                 />
+                {convertedGoalWeight && (
+                  <ReferenceLine 
+                    y={convertedGoalWeight} 
+                    stroke="hsl(var(--success))" 
+                    strokeDasharray="5 5"
+                    label={{ value: 'Goal', position: 'right', fill: 'hsl(var(--success))', fontSize: 10 }}
+                  />
+                )}
                 <Line
                   type="monotone"
                   dataKey="weight"
