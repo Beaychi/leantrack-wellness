@@ -20,19 +20,19 @@ export default function Exercises() {
 
   return (
     <div className="min-h-screen pb-20 md:pb-8">
-      <div className="bg-gradient-to-br from-accent via-accent to-secondary text-white p-6 rounded-b-3xl mb-6">
+      <div className="bg-accent text-accent-foreground p-6 rounded-b-3xl mb-6">
         <div className="max-w-4xl mx-auto">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => navigate('/')}
-            className="mb-3 text-white/90 hover:text-white hover:bg-white/10 -ml-2"
+            className="mb-3 text-accent-foreground/90 hover:text-accent-foreground hover:bg-accent-foreground/10 -ml-2"
           >
             <ArrowLeft className="h-4 w-4 mr-1" />
             Back
           </Button>
           <h1 className="text-3xl font-bold mb-2">Exercises</h1>
-          <p className="text-white/90">Targeted workouts for thigh & butt fat reduction</p>
+          <p className="text-accent-foreground/90">Targeted workouts for thigh & butt fat reduction</p>
         </div>
       </div>
 
@@ -103,7 +103,7 @@ export default function Exercises() {
         </Card>
 
         {/* Motivation Card */}
-        <Card className="bg-gradient-to-r from-success/20 to-primary/20 border-success/50">
+        <Card className="bg-success/10 border-success/30">
           <CardContent className="p-6 text-center">
             <div className="text-4xl mb-3">💪</div>
             <h3 className="font-bold text-lg mb-2">Consistency is Key!</h3>

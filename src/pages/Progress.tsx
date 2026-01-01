@@ -88,10 +88,10 @@ export default function Progress() {
 
   return (
     <div className="min-h-screen pb-20 md:pb-8">
-      <div className="bg-gradient-to-br from-primary via-success to-accent text-white p-6 rounded-b-3xl mb-6">
+      <div className="bg-success text-success-foreground p-6 rounded-b-3xl mb-6">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-3xl font-bold mb-2">Progress</h1>
-          <p className="text-white/90">Track your wellness journey</p>
+          <p className="text-success-foreground/90">Track your wellness journey</p>
         </div>
       </div>
 
@@ -111,9 +111,9 @@ export default function Progress() {
                   <span className="text-sm font-medium">Meals Completed</span>
                   <span className="text-sm font-bold">{stats.completedMealsToday}/{stats.totalMealsToday}</span>
                 </div>
-                <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
+              <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
                   <div
-                    className="bg-gradient-to-r from-success to-primary h-full transition-all duration-500"
+                    className="bg-success h-full transition-all duration-500"
                     style={{ width: `${completionPercentage}%` }}
                   />
                 </div>
@@ -191,7 +191,7 @@ export default function Progress() {
         </Card>
 
         {/* Journey Started */}
-        <Card className="bg-gradient-to-r from-muted/50 to-muted/30">
+        <Card className="bg-muted/50">
           <CardContent className="p-6 text-center">
             <p className="text-sm text-muted-foreground mb-2">Journey started on</p>
             <p className="text-xl font-bold">
@@ -208,7 +208,7 @@ export default function Progress() {
         <WeightTracker />
 
         {/* Motivation */}
-        <Card className="bg-gradient-to-br from-primary/20 to-accent/20 border-primary/50">
+        <Card className="bg-primary/10 border-primary/30">
           <CardContent className="p-6 text-center">
             <div className="text-4xl mb-3">⭐</div>
             <h3 className="font-bold text-lg mb-2">Keep Going!</h3>

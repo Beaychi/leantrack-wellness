@@ -48,20 +48,20 @@ export default function Home() {
   return (
     <div className="min-h-screen pb-20 md:pb-8">
       {/* Hero Section */}
-      <div className="bg-gradient-to-br from-primary via-primary to-accent text-white p-6 rounded-b-3xl mb-6">
+      <div className="bg-primary text-primary-foreground p-6 rounded-b-3xl mb-6">
         <div className="max-w-4xl mx-auto">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h1 className="text-3xl font-bold mb-1">LeanTrack</h1>
-              <p className="text-white/90 text-sm">Your wellness journey</p>
+              <p className="text-primary-foreground/90 text-sm">Your wellness journey</p>
             </div>
             <div className="text-right">
               <div className="text-2xl font-bold">Day {dayNumber}</div>
-              <div className="text-white/90 text-sm">of 7</div>
+              <div className="text-primary-foreground/90 text-sm">of 7</div>
             </div>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 mt-4">
+          <div className="bg-primary-foreground/10 backdrop-blur-sm rounded-2xl p-4 mt-4">
             <p className="text-center font-medium">{randomQuote}</p>
           </div>
         </div>
@@ -113,7 +113,7 @@ export default function Home() {
 
         {/* Today's Note */}
         {dayPlan.notes && (
-          <Card className="bg-gradient-to-r from-muted/50 to-muted/30">
+          <Card className="bg-muted/50">
             <CardContent className="p-4">
               <p className="text-sm font-medium text-center">{dayPlan.notes}</p>
             </CardContent>

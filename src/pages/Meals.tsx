@@ -38,10 +38,10 @@ export default function Meals() {
 
   return (
     <div className="min-h-screen pb-20 md:pb-8">
-      <div className="bg-gradient-to-br from-secondary via-secondary to-primary text-white p-6 rounded-b-3xl mb-6">
+      <div className="bg-secondary text-secondary-foreground p-6 rounded-b-3xl mb-6">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-3xl font-bold mb-2">Meal Plans</h1>
-          <p className="text-white/90">7-day rotating Nigerian diet plan</p>
+          <p className="text-secondary-foreground/90">7-day rotating Nigerian diet plan</p>
         </div>
       </div>
 
@@ -83,7 +83,7 @@ export default function Meals() {
             <TabsContent key={day.day} value={day.day.toString()}>
               <div className="space-y-6">
                 {/* Day Info Card */}
-                <Card className="bg-gradient-to-r from-muted/50 to-muted/30">
+                <Card className="bg-muted/50">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-2">
                       <h3 className="font-semibold text-lg">
@@ -122,7 +122,7 @@ export default function Meals() {
         </Tabs>
 
         {/* Water Reminder */}
-        <Card className="bg-gradient-to-br from-accent/20 to-primary/20 border-accent/50">
+        <Card className="bg-primary/10 border-primary/30">
           <CardContent className="p-4 text-center">
             <div className="text-3xl mb-2">💧</div>
             <h3 className="font-semibold mb-1">Don't Forget Water!</h3>
