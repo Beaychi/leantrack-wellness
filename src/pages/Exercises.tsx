@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -7,11 +7,10 @@ import { Button } from "@/components/ui/button";
 import { ExerciseCard } from "@/components/ExerciseCard";
 import { ExerciseStatsDialog } from "@/components/ExerciseStatsDialog";
 import { exercises, officeMovementTips, exercisesToAvoid } from "@/lib/exercises";
-import { ArrowLeft } from "lucide-react";
+import { AlertTriangle, Dumbbell } from "lucide-react";
 import * as LucideIcons from "lucide-react";
 
 export default function Exercises() {
-  const navigate = useNavigate();
   const [selectedCategory, setSelectedCategory] = useState<"all" | "cardio" | "strength" | "office">("all");
 
   const filteredExercises = selectedCategory === "all" 
@@ -22,15 +21,6 @@ export default function Exercises() {
     <div className="min-h-screen pb-20 md:pb-8">
       <div className="bg-accent text-accent-foreground p-6 rounded-b-3xl mb-6">
         <div className="max-w-4xl mx-auto">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate('/')}
-            className="mb-3 text-accent-foreground/90 hover:text-accent-foreground hover:bg-accent-foreground/10 -ml-2"
-          >
-            <ArrowLeft className="h-4 w-4 mr-1" />
-            Back
-          </Button>
           <h1 className="text-3xl font-bold mb-2">Exercises</h1>
           <p className="text-accent-foreground/90">Targeted workouts for thigh & butt fat reduction</p>
         </div>
@@ -86,7 +76,7 @@ export default function Exercises() {
         <Card className="bg-destructive/10 border-destructive/30">
           <CardContent className="p-4">
             <h3 className="font-semibold mb-2 flex items-center gap-2">
-              <span className="text-destructive">⚠️</span>
+              <AlertTriangle className="h-5 w-5 text-destructive" />
               Exercises to Avoid (for targeted fat loss)
             </h3>
             <p className="text-sm text-muted-foreground mb-3">
@@ -105,7 +95,7 @@ export default function Exercises() {
         {/* Motivation Card */}
         <Card className="bg-success/10 border-success/30">
           <CardContent className="p-6 text-center">
-            <div className="text-4xl mb-3">💪</div>
+            <Dumbbell className="h-10 w-10 mx-auto mb-3 text-success" />
             <h3 className="font-bold text-lg mb-2">Consistency is Key!</h3>
             <p className="text-sm text-muted-foreground">
               Combine these exercises with your meal plan for best results. Aim for 30 minutes of activity daily.
