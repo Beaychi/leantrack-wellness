@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Droplets, Plus, Minus } from "lucide-react";
+import { Droplets, Plus, Minus, Award } from "lucide-react";
 import { getWaterIntakeToday, logWaterIntake } from "@/lib/storage";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
@@ -28,7 +28,7 @@ export function WaterTracker({ dailyGoal = 8 }: WaterTrackerProps) {
     if (navigator.vibrate) {
       navigator.vibrate([100, 50, 100]);
     }
-    toast.success("💧 Water Goal Reached!", {
+    toast.success("Water Goal Reached!", {
       description: "Great job staying hydrated today!",
     });
   };
@@ -107,8 +107,9 @@ export function WaterTracker({ dailyGoal = 8 }: WaterTrackerProps) {
         </div>
 
         {glasses >= dailyGoal && (
-          <div className="mt-3 bg-accent/10 border border-accent/30 rounded-lg p-2 text-center">
-            <p className="text-xs font-medium text-accent">🎉 Goal reached! Stay hydrated!</p>
+          <div className="mt-3 bg-accent/10 border border-accent/30 rounded-lg p-2 text-center flex items-center justify-center gap-1">
+            <Award className="h-4 w-4 text-accent" />
+            <p className="text-xs font-medium text-accent">Goal reached! Stay hydrated!</p>
           </div>
         )}
       </CardContent>

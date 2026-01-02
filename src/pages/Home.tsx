@@ -36,11 +36,11 @@ export default function Home() {
 
   const dayPlan = getDayPlan(dayNumber);
   const motivationalQuotes = [
-    "Every meal is a step closer to your goal! 💪",
-    "You're doing amazing! Keep it up! ✨",
-    "Small progress is still progress! 🌟",
-    "Believe in yourself! You've got this! 🎯",
-    "Your body is a temple. Fuel it right! 🍃",
+    "Every meal is a step closer to your goal!",
+    "You're doing amazing! Keep it up!",
+    "Small progress is still progress!",
+    "Believe in yourself! You've got this!",
+    "Your body is a temple. Fuel it right!",
   ];
 
   const randomQuote = motivationalQuotes[Math.floor(Math.random() * motivationalQuotes.length)];
@@ -143,7 +143,7 @@ export default function Home() {
             onClick={() => navigate('/exercises')}
           >
             <div className="text-center">
-              <div className="text-2xl mb-1">💪</div>
+              <Dumbbell className="h-6 w-6 mx-auto mb-1 text-primary" />
               <div className="text-sm font-medium">Exercises</div>
             </div>
           </Button>
@@ -154,7 +154,7 @@ export default function Home() {
             onClick={() => navigate('/progress')}
           >
             <div className="text-center">
-              <div className="text-2xl mb-1">📊</div>
+              <TrendingUp className="h-6 w-6 mx-auto mb-1 text-primary" />
               <div className="text-sm font-medium">Progress</div>
             </div>
           </Button>
