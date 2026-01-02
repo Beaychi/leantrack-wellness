@@ -15,7 +15,9 @@ import {
   Clock,
   AlertCircle,
   Settings as SettingsIcon,
-  Palette
+  Palette,
+  Heart,
+  Lightbulb
 } from "lucide-react";
 import { getStoredData, saveStoredData, resetCycle, getDefaultData } from "@/lib/storage";
 import { toast } from "sonner";
@@ -44,9 +46,10 @@ export default function Settings() {
   };
 
   const handleResetOnboarding = () => {
-    if (confirm("Reset onboarding? You'll see the intro screens again next time.")) {
-      saveStoredData({ onboardingCompleted: false });
-      toast.success("Onboarding reset! Refresh to see it again.");
+    if (confirm("Reset app completely? This will clear ALL data and show the intro screens again.")) {
+      localStorage.removeItem('leantrack_data');
+      toast.success("App reset! Refreshing...");
+      setTimeout(() => window.location.reload(), 500);
     }
   };
 
@@ -70,7 +73,7 @@ export default function Settings() {
         
         // Send a test notification
         sendTestNotification();
-        toast.success("🔔 Notifications enabled! You'll get timely reminders.");
+        toast.success("Notifications enabled! You'll get timely reminders.");
       } else {
         toast.error("Please enable notifications in your browser settings to continue.");
       }
@@ -393,16 +396,17 @@ export default function Settings() {
           </CardHeader>
           <CardContent className="space-y-3">
             <Button
-              variant="outline"
+              variant="destructive"
               className="w-full"
               onClick={handleResetOnboarding}
             >
-              Reset Onboarding
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Reset App Completely
             </Button>
 
             <div className="bg-muted/30 p-4 rounded-lg text-center">
-              <p className="text-sm text-muted-foreground">
-                LeanTrack v1.0 • Made with ❤️
+              <p className="text-sm text-muted-foreground flex items-center justify-center gap-1">
+                LeanTrack v1.0 • Made with <Heart className="h-4 w-4 text-destructive" />
               </p>
             </div>
           </CardContent>
@@ -411,7 +415,7 @@ export default function Settings() {
         {/* Tips Card */}
         <Card className="bg-primary/10 border-primary/30">
           <CardContent className="p-6 text-center">
-            <div className="text-3xl mb-3">💡</div>
+            <Lightbulb className="h-8 w-8 mx-auto mb-3 text-primary" />
             <h3 className="font-bold mb-2">Pro Tips</h3>
             <ul className="text-sm text-left space-y-2">
               <li>• Set meal reminders 10-15 minutes before your usual eating time</li>

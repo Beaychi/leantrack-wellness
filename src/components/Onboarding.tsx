@@ -85,7 +85,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
           </div>
 
           <Button onClick={handleNext} className="w-full" size="lg">
-            {isLastStep ? "Let's Start! 🎉" : "Next"}
+            {isLastStep ? "Let's Start!" : "Next"}
             {!isLastStep && <ChevronRight className="ml-2 h-5 w-5" />}
           </Button>
 

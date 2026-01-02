@@ -32,7 +32,7 @@ export const NotificationPrompt = ({ onDismiss }: NotificationPromptProps) => {
         }, data.movementReminders);
         
         sendTestNotification();
-        toast.success("🔔 Notifications enabled!");
+        toast.success("Notifications enabled!");
       }
       onDismiss();
     } else {

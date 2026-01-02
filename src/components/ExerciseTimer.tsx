@@ -15,10 +15,10 @@ interface ExerciseTimerProps {
 }
 
 const motivationalMessages = [
-  "You crushed it! 💪",
+  "You crushed it!",
   "Amazing work! Keep going!",
   "One step closer to your goals!",
-  "You're unstoppable! 🔥",
+  "You're unstoppable!",
   "Champions are made of moments like this!",
   "Incredible effort! You should be proud!",
 ];
@@ -131,12 +131,12 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
     }, 200);
     
     sendNotification(
-      "🎉 Exercise Complete!",
+      "Exercise Complete!",
       `Great job! You completed ${exerciseName}. Keep it up!`,
       undefined,
       true // with sound
     );
-    toast.success(`${exerciseName} complete! 💪`);
+    toast.success(`${exerciseName} complete!`);
   };
 
   const handleStartPause = () => {

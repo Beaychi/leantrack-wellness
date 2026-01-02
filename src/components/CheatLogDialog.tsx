@@ -30,11 +30,11 @@ export const CheatLogDialog = () => {
     });
 
     if (shouldReset) {
-      toast.error("⚠️ Streak reset! Major violation detected. Let's start fresh!", {
+      toast.error("Streak reset! Major violation detected. Let's start fresh!", {
         duration: 5000
       });
     } else {
-      toast.warning("⚠️ Cheat logged. Stay strong and get back on track!", {
+      toast.warning("Cheat logged. Stay strong and get back on track!", {
         duration: 4000
       });
     }
