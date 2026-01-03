@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { 
   RotateCcw, 
   Bell, 
@@ -16,7 +17,6 @@ import {
   AlertCircle,
   Settings as SettingsIcon,
   Palette,
-  Heart,
   Lightbulb
 } from "lucide-react";
 import { getStoredData, saveStoredData, resetCycle, getDefaultData } from "@/lib/storage";
@@ -31,6 +31,8 @@ import {
 export default function Settings() {
   const navigate = useNavigate();
   const [settings, setSettings] = useState(getStoredData() || getDefaultData());
+  const [showResetCycleDialog, setShowResetCycleDialog] = useState(false);
+  const [showResetAppDialog, setShowResetAppDialog] = useState(false);
 
   useEffect(() => {
     const data = getStoredData();
@@ -38,19 +40,25 @@ export default function Settings() {
   }, []);
 
   const handleResetCycle = () => {
-    if (confirm("Are you sure you want to restart the 7-day cycle? This will reset your progress.")) {
-      resetCycle();
-      toast.success("7-day cycle has been reset!");
-      navigate("/");
-    }
+    setShowResetCycleDialog(true);
+  };
+
+  const confirmResetCycle = () => {
+    resetCycle();
+    toast.success("7-day cycle has been reset!");
+    setShowResetCycleDialog(false);
+    navigate("/");
   };
 
   const handleResetOnboarding = () => {
-    if (confirm("Reset app completely? This will clear ALL data and show the intro screens again.")) {
-      localStorage.removeItem('leantrack_data');
-      toast.success("App reset! Refreshing...");
-      setTimeout(() => window.location.reload(), 500);
-    }
+    setShowResetAppDialog(true);
+  };
+
+  const confirmResetApp = () => {
+    localStorage.removeItem('leantrack_data');
+    toast.success("App reset! Refreshing...");
+    setShowResetAppDialog(false);
+    setTimeout(() => window.location.reload(), 500);
   };
 
   const handleToggleNotifications = async (enabled: boolean) => {
@@ -406,7 +414,7 @@ export default function Settings() {
 
             <div className="bg-muted/30 p-4 rounded-lg text-center">
               <p className="text-sm text-muted-foreground flex items-center justify-center gap-1">
-                LeanTrack v1.0 • Made with <Heart className="h-4 w-4 text-destructive" />
+                LeanTrack v1.0 • Made by Beaychi
               </p>
             </div>
           </CardContent>
@@ -424,6 +432,27 @@ export default function Settings() {
             </ul>
           </CardContent>
         </Card>
+
+        {/* Confirmation Dialogs */}
+        <ConfirmDialog
+          open={showResetCycleDialog}
+          onOpenChange={setShowResetCycleDialog}
+          title="Restart 7-Day Cycle?"
+          description="This will reset your progress and start from Day 1. Your meal and exercise history will be kept."
+          confirmText="Restart Cycle"
+          onConfirm={confirmResetCycle}
+          variant="destructive"
+        />
+
+        <ConfirmDialog
+          open={showResetAppDialog}
+          onOpenChange={setShowResetAppDialog}
+          title="Reset App Completely?"
+          description="This will clear ALL your data including meal logs, exercise history, and settings. The app will restart fresh."
+          confirmText="Reset Everything"
+          onConfirm={confirmResetApp}
+          variant="destructive"
+        />
       </div>
     </div>
   );

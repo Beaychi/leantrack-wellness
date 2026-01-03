@@ -7,6 +7,7 @@ import { sendNotification } from "@/lib/notifications";
 import { toast } from "sonner";
 import { logExerciseCompletion } from "@/lib/storage";
 import confetti from "canvas-confetti";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 interface ExerciseTimerProps {
   exerciseId: string;
@@ -31,6 +32,7 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
   const [showComplete, setShowComplete] = useState(false);
   const [motivationalMessage, setMotivationalMessage] = useState("");
   const [hasCompleted, setHasCompleted] = useState(false);
+  const [showStopConfirm, setShowStopConfirm] = useState(false);
   
   // Track actual start time for background-accurate timing
   const startTimeRef = useRef<number | null>(null);
@@ -181,6 +183,16 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
     // Don't allow closing by clicking outside or pressing escape when timer is running or complete
   };
 
+  const handleCloseButtonClick = () => {
+    if (isRunning || timeLeft < defaultDuration * 60) {
+      // Show confirmation if timer is running or has been started
+      setShowStopConfirm(true);
+    } else {
+      // Just close if timer hasn't started
+      handleCloseTimer();
+    }
+  };
+
   const handleCloseTimer = () => {
     setOpen(false);
     setIsRunning(false);
@@ -189,6 +201,7 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
     setTimeLeft(defaultDuration * 60);
     pausedTimeLeftRef.current = defaultDuration * 60;
     startTimeRef.current = null;
+    setShowStopConfirm(false);
   };
 
   const formatTime = (seconds: number) => {
@@ -240,7 +253,7 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={handleCloseTimer}
+                onClick={handleCloseButtonClick}
                 className="absolute right-0 top-0 h-8 w-8 rounded-full"
               >
                 <X className="h-4 w-4" />
@@ -314,6 +327,18 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
           </>
         )}
       </DialogContent>
+
+      {/* Stop Exercise Confirmation */}
+      <ConfirmDialog
+        open={showStopConfirm}
+        onOpenChange={setShowStopConfirm}
+        title="Stop Exercise?"
+        description="Are you sure you want to stop this exercise? Your progress will not be saved."
+        confirmText="Stop Exercise"
+        cancelText="Keep Going"
+        onConfirm={handleCloseTimer}
+        variant="destructive"
+      />
     </Dialog>
   );
 };
