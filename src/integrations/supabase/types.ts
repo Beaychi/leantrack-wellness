@@ -14,7 +14,110 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      notification_settings: {
+        Row: {
+          bedtime: string
+          bedtime_sound: string
+          breakfast_sound: string
+          breakfast_time: string
+          created_at: string
+          dinner_sound: string
+          dinner_time: string
+          exercise_sound: string
+          id: string
+          lunch_sound: string
+          lunch_time: string
+          movement_enabled: boolean
+          movement_interval: number
+          movement_sound: string
+          notifications_enabled: boolean
+          subscription_id: string | null
+          updated_at: string
+          wakeup_sound: string
+          wakeup_time: string
+        }
+        Insert: {
+          bedtime?: string
+          bedtime_sound?: string
+          breakfast_sound?: string
+          breakfast_time?: string
+          created_at?: string
+          dinner_sound?: string
+          dinner_time?: string
+          exercise_sound?: string
+          id?: string
+          lunch_sound?: string
+          lunch_time?: string
+          movement_enabled?: boolean
+          movement_interval?: number
+          movement_sound?: string
+          notifications_enabled?: boolean
+          subscription_id?: string | null
+          updated_at?: string
+          wakeup_sound?: string
+          wakeup_time?: string
+        }
+        Update: {
+          bedtime?: string
+          bedtime_sound?: string
+          breakfast_sound?: string
+          breakfast_time?: string
+          created_at?: string
+          dinner_sound?: string
+          dinner_time?: string
+          exercise_sound?: string
+          id?: string
+          lunch_sound?: string
+          lunch_time?: string
+          movement_enabled?: boolean
+          movement_interval?: number
+          movement_sound?: string
+          notifications_enabled?: boolean
+          subscription_id?: string | null
+          updated_at?: string
+          wakeup_sound?: string
+          wakeup_time?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_settings_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "push_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          updated_at: string
+          user_agent: string | null
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          updated_at?: string
+          user_agent?: string | null
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          updated_at?: string
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
