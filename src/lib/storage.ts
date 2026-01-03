@@ -36,6 +36,16 @@ export interface WeightLog {
   unit: 'kg' | 'lbs';
 }
 
+export interface SoundSettings {
+  breakfast: string;
+  lunch: string;
+  dinner: string;
+  bedtime: string;
+  wakeup: string;
+  movement: string;
+  exercise: string;
+}
+
 export interface UserProgress {
   startDate: string;
   completedMeals: Record<string, string[]>; // date -> meal ids
@@ -55,6 +65,7 @@ export interface UserProgress {
   onboardingCompleted: boolean;
   streakDays: number;
   lastActiveDate: string;
+  soundSettings: SoundSettings;
 }
 
 const STORAGE_KEY = 'leantrack_data';
@@ -102,6 +113,15 @@ export const getDefaultData = (): UserProgress => ({
   onboardingCompleted: false,
   streakDays: 0,
   lastActiveDate: new Date().toISOString().split('T')[0],
+  soundSettings: {
+    breakfast: 'chime',
+    lunch: 'chime',
+    dinner: 'chime',
+    bedtime: 'gentle',
+    wakeup: 'alarm',
+    movement: 'bell',
+    exercise: 'energetic',
+  },
 });
 
 // Goal weight functions

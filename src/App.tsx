@@ -17,6 +17,7 @@ import { Onboarding } from "./components/Onboarding";
 import { BottomNav } from "./components/BottomNav";
 import { getStoredData, getDefaultData, saveStoredData } from "./lib/storage";
 import { startNotificationService, initializeNotificationTracking } from "./lib/notifications";
+import { registerServiceWorker } from "./lib/push-notifications";
 
 const queryClient = new QueryClient();
 
@@ -31,6 +32,9 @@ const App = () => {
     } else if (!data.onboardingCompleted) {
       setShowOnboarding(true);
     }
+
+    // Register service worker for push notifications
+    registerServiceWorker();
 
     initializeNotificationTracking();
 

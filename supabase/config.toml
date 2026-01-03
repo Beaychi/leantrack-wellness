@@ -1,1 +1,4 @@
 project_id = "sdryoloddrtsteebydia"
+
+[functions.send-push-notification]
+verify_jwt = false

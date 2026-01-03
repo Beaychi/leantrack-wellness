@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { SoundSettings } from "@/components/SoundSettings";
 import { 
   RotateCcw, 
   Bell, 
@@ -19,7 +20,7 @@ import {
   Palette,
   Lightbulb
 } from "lucide-react";
-import { getStoredData, saveStoredData, resetCycle, getDefaultData } from "@/lib/storage";
+import { getStoredData, saveStoredData, resetCycle, getDefaultData, type SoundSettings as SoundSettingsType } from "@/lib/storage";
 import { toast } from "sonner";
 import { 
   requestNotificationPermission, 
@@ -27,6 +28,7 @@ import {
   stopNotificationService,
   sendTestNotification 
 } from "@/lib/notifications";
+import { type SoundOption } from "@/lib/push-notifications";
 
 export default function Settings() {
   const navigate = useNavigate();
@@ -189,6 +191,15 @@ export default function Settings() {
     toast.success(`Movement reminder set to every ${interval} minutes`);
   };
 
+  const handleSoundChange = (type: keyof SoundSettingsType, sound: SoundOption) => {
+    const newSoundSettings = { 
+      ...settings.soundSettings, 
+      [type]: sound 
+    };
+    saveStoredData({ soundSettings: newSoundSettings });
+    setSettings({ ...settings, soundSettings: newSoundSettings });
+  };
+
   const { theme, setTheme } = useTheme();
 
   return (
@@ -301,6 +312,12 @@ export default function Settings() {
             )}
           </CardContent>
         </Card>
+
+        {/* Sound Settings */}
+        <SoundSettings 
+          sounds={settings.soundSettings || getDefaultData().soundSettings}
+          onSoundChange={handleSoundChange}
+        />
 
         {/* Sleep Schedule */}
         <Card>
