@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      email_subscriptions: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          monthly_reports: boolean
+          updated_at: string
+          weekly_reports: boolean
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          monthly_reports?: boolean
+          updated_at?: string
+          weekly_reports?: boolean
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          monthly_reports?: boolean
+          updated_at?: string
+          weekly_reports?: boolean
+        }
+        Relationships: []
+      }
       notification_settings: {
         Row: {
           bedtime: string
