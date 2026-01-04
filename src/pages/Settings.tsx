@@ -18,7 +18,9 @@ import {
   AlertCircle,
   Settings as SettingsIcon,
   Palette,
-  Lightbulb
+  Lightbulb,
+  Mail,
+  Send
 } from "lucide-react";
 import { getStoredData, saveStoredData, resetCycle, getDefaultData, type SoundSettings as SoundSettingsType } from "@/lib/storage";
 import { toast } from "sonner";
@@ -29,17 +31,125 @@ import {
   sendTestNotification 
 } from "@/lib/notifications";
 import { type SoundOption } from "@/lib/push-notifications";
+import { supabase } from "@/integrations/supabase/client";
+import { gatherExportData } from "@/lib/export-data";
 
 export default function Settings() {
   const navigate = useNavigate();
   const [settings, setSettings] = useState(getStoredData() || getDefaultData());
   const [showResetCycleDialog, setShowResetCycleDialog] = useState(false);
   const [showResetAppDialog, setShowResetAppDialog] = useState(false);
+  
+  // Email reports state
+  const [email, setEmail] = useState("");
+  const [weeklyReports, setWeeklyReports] = useState(true);
+  const [monthlyReports, setMonthlyReports] = useState(true);
+  const [isSavingEmail, setIsSavingEmail] = useState(false);
+  const [isSendingReport, setIsSendingReport] = useState(false);
+  const [emailSubscriptionId, setEmailSubscriptionId] = useState<string | null>(null);
 
   useEffect(() => {
     const data = getStoredData();
     if (data) setSettings(data);
+    
+    // Load saved email subscription
+    loadEmailSubscription();
   }, []);
+
+  const loadEmailSubscription = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('email_subscriptions')
+        .select('*')
+        .limit(1)
+        .maybeSingle();
+      
+      if (data) {
+        setEmail(data.email);
+        setWeeklyReports(data.weekly_reports);
+        setMonthlyReports(data.monthly_reports);
+        setEmailSubscriptionId(data.id);
+      }
+    } catch (error) {
+      console.error('Error loading email subscription:', error);
+    }
+  };
+
+  const handleSaveEmail = async () => {
+    if (!email.trim()) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+    
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+
+    setIsSavingEmail(true);
+    try {
+      if (emailSubscriptionId) {
+        // Update existing subscription
+        const { error } = await supabase
+          .from('email_subscriptions')
+          .update({ 
+            email, 
+            weekly_reports: weeklyReports, 
+            monthly_reports: monthlyReports 
+          })
+          .eq('id', emailSubscriptionId);
+        
+        if (error) throw error;
+      } else {
+        // Create new subscription
+        const { data, error } = await supabase
+          .from('email_subscriptions')
+          .insert({ 
+            email, 
+            weekly_reports: weeklyReports, 
+            monthly_reports: monthlyReports 
+          })
+          .select()
+          .single();
+        
+        if (error) throw error;
+        setEmailSubscriptionId(data.id);
+      }
+      
+      toast.success("Email preferences saved!");
+    } catch (error: any) {
+      console.error('Error saving email:', error);
+      toast.error(error.message || "Failed to save email preferences");
+    } finally {
+      setIsSavingEmail(false);
+    }
+  };
+
+  const handleSendReport = async (reportType: "weekly" | "monthly") => {
+    if (!email.trim()) {
+      toast.error("Please save your email first");
+      return;
+    }
+
+    setIsSendingReport(true);
+    try {
+      const reportData = gatherExportData();
+      
+      const { data, error } = await supabase.functions.invoke('send-email-report', {
+        body: { email, reportType, reportData }
+      });
+
+      if (error) throw error;
+      
+      toast.success(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} report sent to ${email}!`);
+    } catch (error: any) {
+      console.error('Error sending report:', error);
+      toast.error(error.message || "Failed to send report");
+    } finally {
+      setIsSendingReport(false);
+    }
+  };
 
   const handleResetCycle = () => {
     setShowResetCycleDialog(true);
@@ -310,6 +420,87 @@ export default function Settings() {
                 </div>
               </>
             )}
+          </CardContent>
+        </Card>
+
+        {/* Email Reports */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Mail className="h-5 w-5" />
+              Email Reports
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <Label htmlFor="email">Your Email</Label>
+              <p className="text-sm text-muted-foreground mb-2">Receive weekly and monthly progress reports</p>
+              <Input
+                id="email"
+                type="email"
+                placeholder="your@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div>
+                <Label htmlFor="weekly-reports">Weekly Reports</Label>
+                <p className="text-sm text-muted-foreground">Get a summary every week</p>
+              </div>
+              <Switch
+                id="weekly-reports"
+                checked={weeklyReports}
+                onCheckedChange={setWeeklyReports}
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div>
+                <Label htmlFor="monthly-reports">Monthly Reports</Label>
+                <p className="text-sm text-muted-foreground">Get a summary every month</p>
+              </div>
+              <Switch
+                id="monthly-reports"
+                checked={monthlyReports}
+                onCheckedChange={setMonthlyReports}
+              />
+            </div>
+
+            <Button 
+              className="w-full" 
+              onClick={handleSaveEmail}
+              disabled={isSavingEmail}
+            >
+              {isSavingEmail ? "Saving..." : "Save Email Preferences"}
+            </Button>
+
+            <Separator />
+
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Send Report Now</p>
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline" 
+                  className="flex-1"
+                  onClick={() => handleSendReport("weekly")}
+                  disabled={isSendingReport || !email}
+                >
+                  <Send className="mr-2 h-4 w-4" />
+                  Weekly
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="flex-1"
+                  onClick={() => handleSendReport("monthly")}
+                  disabled={isSendingReport || !email}
+                >
+                  <Send className="mr-2 h-4 w-4" />
+                  Monthly
+                </Button>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
