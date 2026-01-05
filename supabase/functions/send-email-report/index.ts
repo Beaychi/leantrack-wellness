@@ -20,17 +20,23 @@ interface EmailReportRequest {
 }
 
 const generateReportHtml = (reportData: EmailReportRequest["reportData"], reportType: string) => {
-  const weightEntries = reportData.weightLogs.slice(-7);
+  // Handle undefined or empty arrays with safe defaults
+  const weightLogs = reportData?.weightLogs || [];
+  const completedMeals = reportData?.completedMeals || [];
+  const exerciseLogs = reportData?.exerciseLogs || [];
+  const waterLogs = reportData?.waterLogs || [];
+
+  const weightEntries = weightLogs.slice(-7);
   const latestWeight = weightEntries[weightEntries.length - 1]?.weight || "N/A";
   const startWeight = weightEntries[0]?.weight || latestWeight;
   const weightChange = typeof latestWeight === "number" && typeof startWeight === "number" 
     ? (latestWeight - startWeight).toFixed(1) 
     : "0";
 
-  const totalMeals = reportData.completedMeals.reduce((sum, day) => sum + day.meals.length, 0);
-  const totalExercises = reportData.exerciseLogs.reduce((sum, day) => sum + day.exercises.length, 0);
-  const avgWater = reportData.waterLogs.length > 0 
-    ? (reportData.waterLogs.reduce((sum, day) => sum + day.glasses, 0) / reportData.waterLogs.length).toFixed(1)
+  const totalMeals = completedMeals.reduce((sum, day) => sum + (day.meals?.length || 0), 0);
+  const totalExercises = exerciseLogs.reduce((sum, day) => sum + (day.exercises?.length || 0), 0);
+  const avgWater = waterLogs.length > 0 
+    ? (waterLogs.reduce((sum, day) => sum + (day.glasses || 0), 0) / waterLogs.length).toFixed(1)
     : "0";
 
   return `
