@@ -1,10 +1,13 @@
 project_id = "sdryoloddrtsteebydia"
 
+[api]
+enabled = true
+
 [functions.send-push-notification]
 verify_jwt = false
 
 [functions.send-email-report]
 verify_jwt = false
 
-[functions.send-push-notification]
+[functions.send-scheduled-reports]
 verify_jwt = false

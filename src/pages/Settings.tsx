@@ -170,6 +170,39 @@ export default function Settings() {
     }
   };
 
+  const handleUnsubscribe = async () => {
+    if (!emailSubscriptionId) {
+      toast.info("No subscription to remove");
+      return;
+    }
+
+    setIsSavingEmail(true);
+    try {
+      const { error } = await supabase
+        .from('email_subscriptions')
+        .delete()
+        .eq('id', emailSubscriptionId);
+      
+      if (error) throw error;
+      
+      // Reset state
+      setEmail("");
+      setWeeklyReports(true);
+      setMonthlyReports(true);
+      setEmailSubscriptionId(null);
+      setSavedEmail("");
+      setSavedWeeklyReports(true);
+      setSavedMonthlyReports(true);
+      
+      toast.success("Successfully unsubscribed from email reports");
+    } catch (error: any) {
+      console.error('Error unsubscribing:', error);
+      toast.error(error.message || "Failed to unsubscribe");
+    } finally {
+      setIsSavingEmail(false);
+    }
+  };
+
   const handleResetCycle = () => {
     setShowResetCycleDialog(true);
   };
@@ -487,13 +520,30 @@ export default function Settings() {
               />
             </div>
 
-            <Button 
-              className="w-full" 
-              onClick={handleSaveEmail}
-              disabled={isSavingEmail}
-            >
-              {isSavingEmail ? "Saving..." : "Save Email Preferences"}
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                className="flex-1" 
+                onClick={handleSaveEmail}
+                disabled={isSavingEmail}
+              >
+                {isSavingEmail ? "Saving..." : "Save Email Preferences"}
+              </Button>
+              {emailSubscriptionId && (
+                <Button 
+                  variant="destructive"
+                  onClick={handleUnsubscribe}
+                  disabled={isSavingEmail}
+                >
+                  Unsubscribe
+                </Button>
+              )}
+            </div>
+
+            {emailSubscriptionId && (
+              <p className="text-sm text-muted-foreground text-center">
+                ✓ Reports will be sent automatically based on your preferences
+              </p>
+            )}
 
             <Separator />
 
