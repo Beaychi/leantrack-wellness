@@ -47,6 +47,11 @@ export default function Settings() {
   const [isSavingEmail, setIsSavingEmail] = useState(false);
   const [isSendingReport, setIsSendingReport] = useState(false);
   const [emailSubscriptionId, setEmailSubscriptionId] = useState<string | null>(null);
+  
+  // Track saved values to detect changes
+  const [savedEmail, setSavedEmail] = useState("");
+  const [savedWeeklyReports, setSavedWeeklyReports] = useState(true);
+  const [savedMonthlyReports, setSavedMonthlyReports] = useState(true);
 
   useEffect(() => {
     const data = getStoredData();
@@ -69,6 +74,10 @@ export default function Settings() {
         setWeeklyReports(data.weekly_reports);
         setMonthlyReports(data.monthly_reports);
         setEmailSubscriptionId(data.id);
+        // Store saved values
+        setSavedEmail(data.email);
+        setSavedWeeklyReports(data.weekly_reports);
+        setSavedMonthlyReports(data.monthly_reports);
       }
     } catch (error) {
       console.error('Error loading email subscription:', error);
@@ -87,37 +96,47 @@ export default function Settings() {
       return;
     }
 
+    // Check if preferences are unchanged
+    const isUnchanged = email === savedEmail && 
+                        weeklyReports === savedWeeklyReports && 
+                        monthlyReports === savedMonthlyReports;
+    
+    if (isUnchanged && emailSubscriptionId) {
+      toast.info("Preferences already saved");
+      return;
+    }
+
     setIsSavingEmail(true);
     try {
-      if (emailSubscriptionId) {
-        // Update existing subscription
-        const { error } = await supabase
-          .from('email_subscriptions')
-          .update({ 
-            email, 
-            weekly_reports: weeklyReports, 
-            monthly_reports: monthlyReports 
-          })
-          .eq('id', emailSubscriptionId);
-        
-        if (error) throw error;
-      } else {
-        // Create new subscription
-        const { data, error } = await supabase
-          .from('email_subscriptions')
-          .insert({ 
-            email, 
-            weekly_reports: weeklyReports, 
-            monthly_reports: monthlyReports 
-          })
-          .select()
-          .single();
-        
-        if (error) throw error;
-        setEmailSubscriptionId(data.id);
-      }
+      const isFirstSave = !emailSubscriptionId;
       
-      toast.success("Email preferences saved!");
+      // Use upsert with email as the conflict key
+      const { data, error } = await supabase
+        .from('email_subscriptions')
+        .upsert(
+          { 
+            email, 
+            weekly_reports: weeklyReports, 
+            monthly_reports: monthlyReports 
+          },
+          { onConflict: 'email' }
+        )
+        .select()
+        .single();
+      
+      if (error) throw error;
+      
+      // Update saved values
+      setEmailSubscriptionId(data.id);
+      setSavedEmail(email);
+      setSavedWeeklyReports(weeklyReports);
+      setSavedMonthlyReports(monthlyReports);
+      
+      if (isFirstSave) {
+        toast.success("Email preferences saved successfully!");
+      } else {
+        toast.success("Preferences updated successfully!");
+      }
     } catch (error: any) {
       console.error('Error saving email:', error);
       toast.error(error.message || "Failed to save email preferences");
