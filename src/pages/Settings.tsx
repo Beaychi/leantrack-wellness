@@ -156,7 +156,7 @@ export default function Settings() {
       const reportData = gatherExportData();
       
       const { data, error } = await supabase.functions.invoke('send-email-report', {
-        body: { email, reportType, reportData }
+        body: { email, reportType, reportData, subscriptionId: emailSubscriptionId }
       });
 
       if (error) throw error;
