@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,15 +11,17 @@ import { DailyHistoryDialog } from "@/components/DailyHistoryDialog";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { getCurrentDayNumber, getStoredData } from "@/lib/storage";
 import { getTodaysMeals, getDayPlan } from "@/lib/dietPlan";
+import { useStorageSync } from "@/hooks/use-storage-sync";
 
 export default function Home() {
   const navigate = useNavigate();
   const [dayNumber, setDayNumber] = useState(1);
   const [todaysMeals, setTodaysMeals] = useState(getTodaysMeals(1));
   const [streak, setStreak] = useState(0);
+  const [completedMealsCount, setCompletedMealsCount] = useState(0);
   const [showNotificationPrompt, setShowNotificationPrompt] = useState(false);
 
-  useEffect(() => {
+  const loadData = useCallback(() => {
     const data = getStoredData();
     if (data) {
       const currentDay = getCurrentDayNumber(data.startDate);
@@ -27,12 +29,22 @@ export default function Home() {
       setTodaysMeals(getTodaysMeals(currentDay));
       setStreak(data.streakDays || 0);
       
+      const today = new Date().toISOString().split('T')[0];
+      setCompletedMealsCount(data.completedMeals[today]?.length || 0);
+      
       // Show notification prompt if not enabled and onboarding completed
       if (data.onboardingCompleted && !data.notificationsEnabled) {
         setShowNotificationPrompt(true);
       }
     }
   }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  // Listen for real-time updates
+  useStorageSync(['mealCompleted', 'dataUpdated', 'waterUpdated', 'exerciseCompleted'], loadData);
 
   const dayPlan = getDayPlan(dayNumber);
   const motivationalQuotes = [
@@ -98,7 +110,7 @@ export default function Home() {
             <CardContent className="p-4 text-center">
               <TrendingUp className="h-6 w-6 mx-auto mb-2 text-success" />
               <div className="text-2xl font-bold">
-                {getStoredData()?.completedMeals[new Date().toISOString().split('T')[0]]?.length || 0}/{todaysMeals.length}
+                {completedMealsCount}/{todaysMeals.length}
               </div>
               <div className="text-xs text-muted-foreground">Meals Done</div>
             </CardContent>

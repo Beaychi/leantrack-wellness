@@ -1,10 +1,11 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getStoredData, getCurrentDayNumber } from "@/lib/storage";
 import { CheckCircle2, Calendar, Flame, TrendingUp, Award } from "lucide-react";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import WeightTracker from "@/components/WeightTracker";
+import { useStorageSync } from "@/hooks/use-storage-sync";
 
 export default function Progress() {
   const [stats, setStats] = useState({
@@ -47,7 +48,7 @@ export default function Progress() {
     });
   };
 
-  useEffect(() => {
+  const loadData = useCallback(() => {
     const data = getStoredData();
     if (data) {
       const today = new Date().toISOString().split("T")[0];
@@ -78,6 +79,13 @@ export default function Progress() {
       }
     }
   }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  // Listen for real-time updates
+  useStorageSync(['mealCompleted', 'dataUpdated', 'waterUpdated', 'exerciseCompleted', 'weightUpdated'], loadData);
 
   const completionPercentage = Math.round((stats.completedMealsToday / stats.totalMealsToday) * 100);
   
