@@ -254,11 +254,19 @@ export const getCurrentDayNumber = (startDate: string): number => {
 
 export const resetCycle = () => {
   const data = getStoredData() || getDefaultData();
+  const today = new Date().toISOString().split('T')[0];
+  
   saveStoredData({
     ...data,
-    startDate: new Date().toISOString().split('T')[0],
+    startDate: today,
     completedMeals: {},
+    alternativeMeals: {},
+    cheatLogs: [],
+    exerciseLogs: [],
+    waterLogs: {},
+    weightLogs: [],
     streakDays: 0,
+    lastActiveDate: today,
   });
 };
 

@@ -35,15 +35,25 @@ export function DailyHistoryDialog() {
 
     const historyMap: Record<string, DailyHistory> = {};
     
-    // Get last 14 days
+    // Get start date to only show history from when user started
+    const startDate = data.startDate ? new Date(data.startDate) : new Date();
+    startDate.setHours(0, 0, 0, 0);
+    
+    // Get last 14 days but only from start date
     for (let i = 0; i < 14; i++) {
-      const date = format(subDays(new Date(), i), 'yyyy-MM-dd');
-      historyMap[date] = {
-        date,
-        waterGlasses: 0,
-        exerciseCount: 0,
-        exerciseMinutes: 0,
-      };
+      const date = subDays(new Date(), i);
+      date.setHours(0, 0, 0, 0);
+      
+      // Only include dates from startDate onwards
+      if (date >= startDate) {
+        const dateStr = format(date, 'yyyy-MM-dd');
+        historyMap[dateStr] = {
+          date: dateStr,
+          waterGlasses: 0,
+          exerciseCount: 0,
+          exerciseMinutes: 0,
+        };
+      }
     }
 
     // Fill in water logs
