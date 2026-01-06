@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Button } from "@/components/ui/button";
-import { Timer, Play, Pause, RotateCcw, Trophy, ArrowRight } from "lucide-react";
+import { Timer, Play, Pause, RotateCcw, Trophy, ArrowRight, X } from "lucide-react";
 import { sendNotification } from "@/lib/notifications";
 import { toast } from "sonner";
 import { logExerciseCompletion } from "@/lib/storage";
 import confetti from "canvas-confetti";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { cn } from "@/lib/utils";
 
 interface ExerciseTimerProps {
   exerciseId: string;
@@ -176,17 +178,23 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
   };
 
   const handleOpenChange = (newOpen: boolean) => {
+    // This handles the default close button click
     if (newOpen) {
       setOpen(true);
     } else {
-      // Handle close button click
-      if (isRunning || timeLeft < defaultDuration * 60) {
-        // Show confirmation if timer is running or has been started
-        setShowStopConfirm(true);
-      } else {
-        // Just close if timer hasn't started
-        handleCloseTimer();
-      }
+      // Prevent default closing behavior
+      // The custom close button handler will be called instead
+    }
+  };
+
+  const handleCloseButtonClick = () => {
+    // Handle close button click with confirmation
+    if (isRunning || timeLeft < defaultDuration * 60) {
+      // Show confirmation if timer is running or has been started
+      setShowStopConfirm(true);
+    } else {
+      // Just close if timer hasn't started
+      handleCloseTimer();
     }
   };
 
@@ -217,14 +225,25 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
           Start Timer
         </Button>
       </DialogTrigger>
-      <DialogContent 
-        className="max-w-sm" 
-        onInteractOutside={(e) => e.preventDefault()}
-        onEscapeKeyDown={(e) => e.preventDefault()}
-      >
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Content
+          className={cn(
+            "fixed left-[50%] top-[50%] z-50 grid w-full max-w-sm translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg"
+          )}
+          onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => e.preventDefault()}
+        >
         {showComplete ? (
           // Completion Screen
           <div className="py-8 space-y-6 text-center">
+            <button 
+              onClick={handleCloseButtonClick}
+              className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+            >
+              <X className="h-4 w-4" />
+              <span className="sr-only">Close</span>
+            </button>
             <div className="w-24 h-24 mx-auto bg-gradient-to-br from-primary to-accent rounded-full flex items-center justify-center animate-bounce">
               <Trophy className="h-12 w-12 text-primary-foreground" />
             </div>
@@ -245,9 +264,16 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
         ) : (
           // Timer Screen
           <>
-            <DialogHeader>
-              <DialogTitle>{exerciseName}</DialogTitle>
-            </DialogHeader>
+            <button 
+              onClick={handleCloseButtonClick}
+              className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+            >
+              <X className="h-4 w-4" />
+              <span className="sr-only">Close</span>
+            </button>
+            <div className="flex flex-col space-y-1.5 text-center sm:text-left">
+              <h2 className="text-lg font-semibold leading-none tracking-tight">{exerciseName}</h2>
+            </div>
             
             <div className="py-8 space-y-6">
               {/* Circular Progress */}
@@ -315,7 +341,8 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
             </div>
           </>
         )}
-      </DialogContent>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
 
       {/* Stop Exercise Confirmation */}
       <ConfirmDialog
