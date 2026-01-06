@@ -299,6 +299,10 @@ export const markMealComplete = (mealId: string) => {
   }
   
   saveStoredData(data);
+  
+  // Dispatch event for real-time updates
+  window.dispatchEvent(new CustomEvent('mealCompleted'));
+  window.dispatchEvent(new CustomEvent('dataUpdated'));
 };
 
 export const isMealComplete = (mealId: string): boolean => {
@@ -321,6 +325,10 @@ export const logAlternativeMeal = (meal: AlternativeMeal) => {
   data.alternativeMeals[today] = data.alternativeMeals[today].filter(m => m.mealId !== meal.mealId);
   data.alternativeMeals[today].push(meal);
   saveStoredData(data);
+  
+  // Dispatch event for real-time updates
+  window.dispatchEvent(new CustomEvent('mealCompleted'));
+  window.dispatchEvent(new CustomEvent('dataUpdated'));
 };
 
 export const getAlternativeMealForToday = (mealId: string): AlternativeMeal | null => {
@@ -359,5 +367,9 @@ export const logCheat = (cheat: Omit<CheatLog, 'resetStreak'>): boolean => {
   }
 
   saveStoredData(data);
+  
+  // Dispatch event for real-time updates
+  window.dispatchEvent(new CustomEvent('dataUpdated'));
+  
   return shouldReset;
 };

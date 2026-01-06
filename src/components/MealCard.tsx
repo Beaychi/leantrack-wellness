@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Meal } from "@/lib/dietPlan";
 import { markMealComplete, isMealComplete, getAlternativeMealForToday } from "@/lib/storage";
 import { MealLogDialog } from "./MealLogDialog";
 import { toast } from "sonner";
+import { useStorageSync } from "@/hooks/use-storage-sync";
 
 interface MealCardProps {
   meal: Meal;
@@ -17,16 +18,19 @@ export const MealCard = ({ meal }: MealCardProps) => {
   const [completed, setCompleted] = useState(isMealComplete(meal.id));
   const [alternativeMeal, setAlternativeMeal] = useState(getAlternativeMealForToday(meal.id));
 
-  const refreshState = () => {
+  const refreshState = useCallback(() => {
     setCompleted(isMealComplete(meal.id));
     setAlternativeMeal(getAlternativeMealForToday(meal.id));
-  };
+  }, [meal.id]);
+
+  // Listen for real-time updates
+  useStorageSync(['mealCompleted', 'dataUpdated'], refreshState);
 
   const handleComplete = () => {
     if (!completed) {
       markMealComplete(meal.id);
       setCompleted(true);
-      toast.success(`${meal.name} marked complete! 🎉`);
+      toast.success(`${meal.name} marked complete!`);
     }
   };
 
