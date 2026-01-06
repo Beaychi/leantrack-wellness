@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Timer, Play, Pause, RotateCcw, Trophy, ArrowRight, X } from "lucide-react";
+import { Timer, Play, Pause, RotateCcw, Trophy, ArrowRight } from "lucide-react";
 import { sendNotification } from "@/lib/notifications";
 import { toast } from "sonner";
 import { logExerciseCompletion } from "@/lib/storage";
@@ -176,20 +176,17 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
   };
 
   const handleOpenChange = (newOpen: boolean) => {
-    // Only allow closing via explicit button actions
     if (newOpen) {
       setOpen(true);
-    }
-    // Don't allow closing by clicking outside or pressing escape when timer is running or complete
-  };
-
-  const handleCloseButtonClick = () => {
-    if (isRunning || timeLeft < defaultDuration * 60) {
-      // Show confirmation if timer is running or has been started
-      setShowStopConfirm(true);
     } else {
-      // Just close if timer hasn't started
-      handleCloseTimer();
+      // Handle close button click
+      if (isRunning || timeLeft < defaultDuration * 60) {
+        // Show confirmation if timer is running or has been started
+        setShowStopConfirm(true);
+      } else {
+        // Just close if timer hasn't started
+        handleCloseTimer();
+      }
     }
   };
 
@@ -248,16 +245,8 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
         ) : (
           // Timer Screen
           <>
-            <DialogHeader className="relative">
+            <DialogHeader>
               <DialogTitle>{exerciseName}</DialogTitle>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleCloseButtonClick}
-                className="absolute right-0 top-0 h-8 w-8 rounded-full"
-              >
-                <X className="h-4 w-4" />
-              </Button>
             </DialogHeader>
             
             <div className="py-8 space-y-6">
