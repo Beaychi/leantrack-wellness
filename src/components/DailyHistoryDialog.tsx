@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Droplets, Dumbbell, History, Calendar, TrendingUp } from "lucide-react";
 import { getStoredData } from "@/lib/storage";
 import { format, parseISO, subDays, startOfWeek, endOfWeek, isWithinInterval } from "date-fns";
+import { useStorageSync } from "@/hooks/use-storage-sync";
 
 interface DailyHistory {
   date: string;
@@ -29,7 +30,7 @@ export function DailyHistoryDialog() {
   const [history, setHistory] = useState<DailyHistory[]>([]);
   const [weeklySummary, setWeeklySummary] = useState<WeeklySummary | null>(null);
 
-  const loadHistory = () => {
+  const loadHistory = useCallback(() => {
     const data = getStoredData();
     if (!data) return;
 
@@ -119,28 +120,16 @@ export function DailyHistoryDialog() {
       totalExerciseMinutes: totalMinutes,
       daysActive,
     });
-  };
+  }, []);
 
   useEffect(() => {
     if (open) {
       loadHistory();
     }
-  }, [open]);
+  }, [open, loadHistory]);
 
-  // Listen for updates
-  useEffect(() => {
-    const handleUpdate = () => {
-      if (open) loadHistory();
-    };
-
-    window.addEventListener('waterUpdated', handleUpdate);
-    window.addEventListener('exerciseCompleted', handleUpdate);
-
-    return () => {
-      window.removeEventListener('waterUpdated', handleUpdate);
-      window.removeEventListener('exerciseCompleted', handleUpdate);
-    };
-  }, [open]);
+  // Real-time sync for all activity types
+  useStorageSync(['waterUpdated', 'exerciseCompleted', 'mealCompleted', 'dataUpdated'], loadHistory);
 
   const today = format(new Date(), 'yyyy-MM-dd');
 
