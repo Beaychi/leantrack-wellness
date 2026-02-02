@@ -303,6 +303,12 @@ export const markMealComplete = (mealId: string) => {
   // Dispatch event for real-time updates
   window.dispatchEvent(new CustomEvent('mealCompleted'));
   window.dispatchEvent(new CustomEvent('dataUpdated'));
+  
+  // Check if all meals for today are complete (2 meals per day)
+  const completedCount = data.completedMeals[today]?.length || 0;
+  if (completedCount >= 2) {
+    window.dispatchEvent(new CustomEvent('allMealsCompleted'));
+  }
 };
 
 export const isMealComplete = (mealId: string): boolean => {

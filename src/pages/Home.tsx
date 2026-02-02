@@ -13,6 +13,8 @@ import { AnimatedStat, AnimatedCard } from "@/components/AnimatedStat";
 import { getCurrentDayNumber, getStoredData } from "@/lib/storage";
 import { getTodaysMeals, getDayPlan } from "@/lib/dietPlan";
 import { useStorageSync } from "@/hooks/use-storage-sync";
+import confetti from "canvas-confetti";
+import { toast } from "sonner";
 
 export default function Home() {
   const navigate = useNavigate();
@@ -21,6 +23,27 @@ export default function Home() {
   const [streak, setStreak] = useState(0);
   const [completedMealsCount, setCompletedMealsCount] = useState(0);
   const [showNotificationPrompt, setShowNotificationPrompt] = useState(false);
+  const [celebratedAllMeals, setCelebratedAllMeals] = useState(false);
+
+  const triggerAllMealsCelebration = useCallback(() => {
+    // Confetti burst
+    confetti({
+      particleCount: 150,
+      spread: 100,
+      origin: { y: 0.6 },
+      colors: ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'],
+    });
+    
+    // Vibration
+    if (navigator.vibrate) {
+      navigator.vibrate([200, 100, 200, 100, 300]);
+    }
+    
+    toast.success("🎉 All meals completed!", {
+      description: "Amazing job! You've finished all your meals for today!",
+      duration: 5000,
+    });
+  }, []);
 
   const loadData = useCallback(() => {
     const data = getStoredData();
@@ -31,7 +54,8 @@ export default function Home() {
       setStreak(data.streakDays || 0);
       
       const today = new Date().toISOString().split('T')[0];
-      setCompletedMealsCount(data.completedMeals[today]?.length || 0);
+      const todayCompletedCount = data.completedMeals[today]?.length || 0;
+      setCompletedMealsCount(todayCompletedCount);
       
       // Show notification prompt if not enabled and onboarding completed
       if (data.onboardingCompleted && !data.notificationsEnabled) {
@@ -43,6 +67,32 @@ export default function Home() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Listen for all meals completed event
+  useEffect(() => {
+    const handleAllMealsCompleted = () => {
+      if (!celebratedAllMeals) {
+        setCelebratedAllMeals(true);
+        triggerAllMealsCelebration();
+      }
+    };
+
+    window.addEventListener('allMealsCompleted', handleAllMealsCompleted);
+    return () => window.removeEventListener('allMealsCompleted', handleAllMealsCompleted);
+  }, [celebratedAllMeals, triggerAllMealsCelebration]);
+
+  // Reset celebration flag at midnight
+  useEffect(() => {
+    const checkDate = () => {
+      const now = new Date();
+      if (now.getHours() === 0 && now.getMinutes() === 0) {
+        setCelebratedAllMeals(false);
+      }
+    };
+    
+    const interval = setInterval(checkDate, 60000); // Check every minute
+    return () => clearInterval(interval);
+  }, []);
 
   // Listen for real-time updates
   useStorageSync(['mealCompleted', 'dataUpdated', 'waterUpdated', 'exerciseCompleted'], loadData);
