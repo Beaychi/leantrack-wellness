@@ -5,6 +5,7 @@ import { CheckCircle2, Calendar, Flame, TrendingUp, Award } from "lucide-react";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import WeightTracker from "@/components/WeightTracker";
+import { AnimatedStat, AnimatedCard } from "@/components/AnimatedStat";
 import { useStorageSync } from "@/hooks/use-storage-sync";
 
 export default function Progress() {
@@ -138,29 +139,41 @@ export default function Progress() {
 
         {/* Stats Grid */}
         <div className="grid md:grid-cols-3 gap-4">
-          <Card>
-            <CardContent className="p-6 text-center">
-              <Calendar className="h-8 w-8 mx-auto mb-3 text-primary" />
-              <div className="text-3xl font-bold mb-1">Day {stats.currentDay}</div>
-              <div className="text-sm text-muted-foreground">Current Day</div>
-            </CardContent>
-          </Card>
+          <AnimatedCard value={stats.currentDay}>
+            <Card>
+              <CardContent className="p-6 text-center">
+                <Calendar className="h-8 w-8 mx-auto mb-3 text-primary" />
+                <AnimatedStat value={stats.currentDay} className="text-3xl font-bold mb-1">
+                  Day {stats.currentDay}
+                </AnimatedStat>
+                <div className="text-sm text-muted-foreground">Current Day</div>
+              </CardContent>
+            </Card>
+          </AnimatedCard>
 
-          <Card>
-            <CardContent className="p-6 text-center">
-              <Flame className="h-8 w-8 mx-auto mb-3 text-secondary" />
-              <div className="text-3xl font-bold mb-1">{stats.streakDays}</div>
-              <div className="text-sm text-muted-foreground">Day Streak</div>
-            </CardContent>
-          </Card>
+          <AnimatedCard value={stats.streakDays}>
+            <Card>
+              <CardContent className="p-6 text-center">
+                <Flame className="h-8 w-8 mx-auto mb-3 text-secondary" />
+                <AnimatedStat value={stats.streakDays} className="text-3xl font-bold mb-1">
+                  {stats.streakDays}
+                </AnimatedStat>
+                <div className="text-sm text-muted-foreground">Day Streak</div>
+              </CardContent>
+            </Card>
+          </AnimatedCard>
 
-          <Card>
-            <CardContent className="p-6 text-center">
-              <TrendingUp className="h-8 w-8 mx-auto mb-3 text-success" />
-              <div className="text-3xl font-bold mb-1">{completionPercentage}%</div>
-              <div className="text-sm text-muted-foreground">Today's Rate</div>
-            </CardContent>
-          </Card>
+          <AnimatedCard value={completionPercentage}>
+            <Card>
+              <CardContent className="p-6 text-center">
+                <TrendingUp className="h-8 w-8 mx-auto mb-3 text-success" />
+                <AnimatedStat value={completionPercentage} className="text-3xl font-bold mb-1">
+                  {completionPercentage}%
+                </AnimatedStat>
+                <div className="text-sm text-muted-foreground">Today's Rate</div>
+              </CardContent>
+            </Card>
+          </AnimatedCard>
         </div>
 
         {/* Milestones */}

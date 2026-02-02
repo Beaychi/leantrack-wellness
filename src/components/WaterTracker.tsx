@@ -5,6 +5,7 @@ import { Droplets, Plus, Minus, Award } from "lucide-react";
 import { getWaterIntakeToday, logWaterIntake } from "@/lib/storage";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 interface WaterTrackerProps {
   dailyGoal?: number;
@@ -13,6 +14,7 @@ interface WaterTrackerProps {
 export function WaterTracker({ dailyGoal = 8 }: WaterTrackerProps) {
   const [glasses, setGlasses] = useState(0);
   const [celebrated, setCelebrated] = useState(false);
+  const [lastChangedIndex, setLastChangedIndex] = useState<number | null>(null);
 
   useEffect(() => {
     setGlasses(getWaterIntakeToday());
@@ -36,7 +38,11 @@ export function WaterTracker({ dailyGoal = 8 }: WaterTrackerProps) {
   const addGlass = () => {
     const newCount = glasses + 1;
     setGlasses(newCount);
+    setLastChangedIndex(newCount - 1);
     logWaterIntake(newCount);
+    
+    // Clear animation after it completes
+    setTimeout(() => setLastChangedIndex(null), 500);
     
     if (newCount >= dailyGoal && !celebrated) {
       setCelebrated(true);
@@ -50,7 +56,12 @@ export function WaterTracker({ dailyGoal = 8 }: WaterTrackerProps) {
     if (glasses > 0) {
       const newCount = glasses - 1;
       setGlasses(newCount);
+      setLastChangedIndex(newCount);
       logWaterIntake(newCount);
+      
+      // Clear animation after it completes
+      setTimeout(() => setLastChangedIndex(null), 500);
+      
       if (newCount < dailyGoal) {
         setCelebrated(false);
       }
@@ -100,9 +111,11 @@ export function WaterTracker({ dailyGoal = 8 }: WaterTrackerProps) {
             {Array.from({ length: dailyGoal }).map((_, i) => (
               <div
                 key={i}
-                className={`w-2 h-6 rounded-full transition-all ${
-                  i < glasses ? "bg-accent" : "bg-muted"
-                }`}
+                className={cn(
+                  "w-2 h-6 rounded-full transition-all duration-300",
+                  i < glasses ? "bg-accent" : "bg-muted",
+                  lastChangedIndex === i && "animate-stat-pulse"
+                )}
               />
             ))}
           </div>
