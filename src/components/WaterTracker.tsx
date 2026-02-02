@@ -41,6 +41,8 @@ export function WaterTracker({ dailyGoal = 8 }: WaterTrackerProps) {
     if (newCount >= dailyGoal && !celebrated) {
       setCelebrated(true);
       triggerCelebration();
+    } else if (newCount < dailyGoal) {
+      toast.success(`Glass ${newCount} logged! ${dailyGoal - newCount} more to reach your goal 💧`);
     }
   };
 
