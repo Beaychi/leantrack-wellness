@@ -9,6 +9,7 @@ import { CheatLogDialog } from "@/components/CheatLogDialog";
 import { WaterTracker } from "@/components/WaterTracker";
 import { DailyHistoryDialog } from "@/components/DailyHistoryDialog";
 import { InstallPrompt } from "@/components/InstallPrompt";
+import { AnimatedStat, AnimatedCard } from "@/components/AnimatedStat";
 import { getCurrentDayNumber, getStoredData } from "@/lib/storage";
 import { getTodaysMeals, getDayPlan } from "@/lib/dietPlan";
 import { useStorageSync } from "@/hooks/use-storage-sync";
@@ -90,31 +91,41 @@ export default function Home() {
 
         {/* Stats Cards */}
         <div className="grid grid-cols-3 gap-3">
-          <Card>
-            <CardContent className="p-4 text-center">
-              <Calendar className="h-6 w-6 mx-auto mb-2 text-primary" />
-              <div className="text-2xl font-bold">{dayNumber}</div>
-              <div className="text-xs text-muted-foreground">Current Day</div>
-            </CardContent>
-          </Card>
+          <AnimatedCard value={dayNumber}>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <Calendar className="h-6 w-6 mx-auto mb-2 text-primary" />
+                <AnimatedStat value={dayNumber} className="text-2xl font-bold">
+                  {dayNumber}
+                </AnimatedStat>
+                <div className="text-xs text-muted-foreground">Current Day</div>
+              </CardContent>
+            </Card>
+          </AnimatedCard>
 
-          <Card>
-            <CardContent className="p-4 text-center">
-              <Flame className="h-6 w-6 mx-auto mb-2 text-secondary" />
-              <div className="text-2xl font-bold">{streak}</div>
-              <div className="text-xs text-muted-foreground">Day Streak</div>
-            </CardContent>
-          </Card>
+          <AnimatedCard value={streak}>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <Flame className="h-6 w-6 mx-auto mb-2 text-secondary" />
+                <AnimatedStat value={streak} className="text-2xl font-bold">
+                  {streak}
+                </AnimatedStat>
+                <div className="text-xs text-muted-foreground">Day Streak</div>
+              </CardContent>
+            </Card>
+          </AnimatedCard>
 
-          <Card>
-            <CardContent className="p-4 text-center">
-              <TrendingUp className="h-6 w-6 mx-auto mb-2 text-success" />
-              <div className="text-2xl font-bold">
-                {completedMealsCount}/{todaysMeals.length}
-              </div>
-              <div className="text-xs text-muted-foreground">Meals Done</div>
-            </CardContent>
-          </Card>
+          <AnimatedCard value={completedMealsCount}>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <TrendingUp className="h-6 w-6 mx-auto mb-2 text-success" />
+                <AnimatedStat value={completedMealsCount} className="text-2xl font-bold">
+                  {completedMealsCount}/{todaysMeals.length}
+                </AnimatedStat>
+                <div className="text-xs text-muted-foreground">Meals Done</div>
+              </CardContent>
+            </Card>
+          </AnimatedCard>
         </div>
 
         {/* Water Tracker & History */}

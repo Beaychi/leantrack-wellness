@@ -74,10 +74,49 @@ export default {
             height: "0",
           },
         },
+        "stat-pulse": {
+          "0%": {
+            transform: "scale(1)",
+            opacity: "1",
+          },
+          "50%": {
+            transform: "scale(1.1)",
+            opacity: "0.8",
+          },
+          "100%": {
+            transform: "scale(1)",
+            opacity: "1",
+          },
+        },
+        "stat-highlight": {
+          "0%": {
+            boxShadow: "0 0 0 0 hsl(var(--primary) / 0.4)",
+          },
+          "70%": {
+            boxShadow: "0 0 0 10px hsl(var(--primary) / 0)",
+          },
+          "100%": {
+            boxShadow: "0 0 0 0 hsl(var(--primary) / 0)",
+          },
+        },
+        "number-pop": {
+          "0%": {
+            transform: "scale(1)",
+          },
+          "30%": {
+            transform: "scale(1.2)",
+          },
+          "100%": {
+            transform: "scale(1)",
+          },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        "stat-pulse": "stat-pulse 0.5s ease-in-out",
+        "stat-highlight": "stat-highlight 0.8s ease-out",
+        "number-pop": "number-pop 0.3s ease-out",
       },
     },
   },
