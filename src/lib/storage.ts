@@ -46,6 +46,27 @@ export interface SoundSettings {
   exercise: string;
 }
 
+export interface CalorieGoal {
+  dailyCalories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+}
+
+export interface MeasurementLog {
+  value: number;
+  date: string;
+  unit: 'cm' | 'in';
+}
+
+export interface BodyMeasurements {
+  waist: MeasurementLog[];
+  hips: MeasurementLog[];
+  thighs: MeasurementLog[];
+  arms: MeasurementLog[];
+  chest: MeasurementLog[];
+}
+
 export interface UserProgress {
   startDate: string;
   completedMeals: Record<string, string[]>; // date -> meal ids
@@ -66,6 +87,8 @@ export interface UserProgress {
   streakDays: number;
   lastActiveDate: string;
   soundSettings: SoundSettings;
+  calorieGoal?: CalorieGoal;
+  bodyMeasurements?: BodyMeasurements;
 }
 
 const STORAGE_KEY = 'leantrack_data';

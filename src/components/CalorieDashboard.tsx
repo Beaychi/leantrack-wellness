@@ -1,0 +1,299 @@
+import { useState, useEffect, useCallback } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
+import { Flame, Target, Beef, Wheat, Droplets, Settings2 } from "lucide-react";
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
+import { getStoredData, saveStoredData, getCurrentDayNumber } from "@/lib/storage";
+import { getDayPlan, Meal } from "@/lib/dietPlan";
+import { useStorageSync } from "@/hooks/use-storage-sync";
+import { toast } from "sonner";
+
+interface CalorieGoal {
+  dailyCalories: number;
+  protein: number; // grams
+  carbs: number; // grams
+  fats: number; // grams
+}
+
+const DEFAULT_GOAL: CalorieGoal = {
+  dailyCalories: 1500,
+  protein: 80,
+  carbs: 150,
+  fats: 50,
+};
+
+const MACRO_COLORS = {
+  protein: "hsl(var(--chart-1))",
+  carbs: "hsl(var(--chart-2))",
+  fats: "hsl(var(--chart-3))",
+};
+
+export default function CalorieDashboard() {
+  const [calorieGoal, setCalorieGoal] = useState<CalorieGoal>(DEFAULT_GOAL);
+  const [showGoalSettings, setShowGoalSettings] = useState(false);
+  const [tempGoal, setTempGoal] = useState<CalorieGoal>(DEFAULT_GOAL);
+  const [consumedCalories, setConsumedCalories] = useState(0);
+  const [consumedMacros, setConsumedMacros] = useState({ protein: 0, carbs: 0, fats: 0 });
+
+  const calculateConsumedNutrition = useCallback(() => {
+    const data = getStoredData();
+    if (!data) return;
+
+    const today = new Date().toISOString().split("T")[0];
+    const completedMealIds = data.completedMeals[today] || [];
+    const alternativeMeals = data.alternativeMeals[today] || [];
+
+    // Get today's planned meals
+    const dayNumber = getCurrentDayNumber(data.startDate);
+    const dayPlan = getDayPlan(dayNumber);
+
+    let totalCalories = 0;
+    let totalProtein = 0;
+    let totalCarbs = 0;
+    let totalFats = 0;
+
+    // Add nutrition from completed planned meals
+    completedMealIds.forEach((mealId) => {
+      // Check if there's an alternative for this meal
+      const alternative = alternativeMeals.find((alt) => alt.mealId === mealId);
+      
+      if (alternative && alternative.calories) {
+        // Use alternative meal calories (estimate macros proportionally)
+        totalCalories += alternative.calories;
+        // Rough estimate: 30% protein, 50% carbs, 20% fats for alternatives
+        totalProtein += Math.round((alternative.calories * 0.3) / 4);
+        totalCarbs += Math.round((alternative.calories * 0.5) / 4);
+        totalFats += Math.round((alternative.calories * 0.2) / 9);
+      } else {
+        // Find the planned meal
+        const meal = dayPlan.meals.find((m) => m.id === mealId);
+        if (meal) {
+          totalCalories += meal.nutritionalInfo.calories;
+          totalProtein += parseInt(meal.nutritionalInfo.protein) || 0;
+          totalCarbs += parseInt(meal.nutritionalInfo.carbs) || 0;
+          totalFats += parseInt(meal.nutritionalInfo.fats) || 0;
+        }
+      }
+    });
+
+    setConsumedCalories(totalCalories);
+    setConsumedMacros({
+      protein: totalProtein,
+      carbs: totalCarbs,
+      fats: totalFats,
+    });
+  }, []);
+
+  const loadGoal = useCallback(() => {
+    const data = getStoredData();
+    if (data?.calorieGoal) {
+      setCalorieGoal(data.calorieGoal);
+      setTempGoal(data.calorieGoal);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadGoal();
+    calculateConsumedNutrition();
+  }, [loadGoal, calculateConsumedNutrition]);
+
+  // Listen for meal updates
+  useStorageSync(["mealCompleted", "dataUpdated"], () => {
+    calculateConsumedNutrition();
+  });
+
+  const handleSaveGoal = () => {
+    if (tempGoal.dailyCalories < 1000 || tempGoal.dailyCalories > 5000) {
+      toast.error("Daily calories should be between 1000 and 5000");
+      return;
+    }
+
+    const data = getStoredData();
+    saveStoredData({ ...data, calorieGoal: tempGoal });
+    setCalorieGoal(tempGoal);
+    setShowGoalSettings(false);
+    toast.success("Calorie goal updated!");
+  };
+
+  const calorieProgress = Math.min(100, (consumedCalories / calorieGoal.dailyCalories) * 100);
+  const remainingCalories = Math.max(0, calorieGoal.dailyCalories - consumedCalories);
+
+  // Pie chart data for macros consumed
+  const macroData = [
+    { name: "Protein", value: consumedMacros.protein, color: MACRO_COLORS.protein },
+    { name: "Carbs", value: consumedMacros.carbs, color: MACRO_COLORS.carbs },
+    { name: "Fats", value: consumedMacros.fats, color: MACRO_COLORS.fats },
+  ].filter((item) => item.value > 0);
+
+  const totalMacroGrams = consumedMacros.protein + consumedMacros.carbs + consumedMacros.fats;
+
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2">
+            <Flame className="h-5 w-5 text-orange-500" />
+            Calorie Dashboard
+          </CardTitle>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowGoalSettings(!showGoalSettings)}
+          >
+            <Settings2 className="h-4 w-4" />
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* Goal Settings */}
+        {showGoalSettings && (
+          <div className="bg-muted/50 rounded-lg p-4 space-y-3">
+            <h4 className="font-medium text-sm">Set Daily Targets</h4>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label htmlFor="calories" className="text-xs">Calories</Label>
+                <Input
+                  id="calories"
+                  type="number"
+                  value={tempGoal.dailyCalories}
+                  onChange={(e) =>
+                    setTempGoal({ ...tempGoal, dailyCalories: parseInt(e.target.value) || 0 })
+                  }
+                />
+              </div>
+              <div>
+                <Label htmlFor="protein" className="text-xs">Protein (g)</Label>
+                <Input
+                  id="protein"
+                  type="number"
+                  value={tempGoal.protein}
+                  onChange={(e) =>
+                    setTempGoal({ ...tempGoal, protein: parseInt(e.target.value) || 0 })
+                  }
+                />
+              </div>
+              <div>
+                <Label htmlFor="carbs" className="text-xs">Carbs (g)</Label>
+                <Input
+                  id="carbs"
+                  type="number"
+                  value={tempGoal.carbs}
+                  onChange={(e) =>
+                    setTempGoal({ ...tempGoal, carbs: parseInt(e.target.value) || 0 })
+                  }
+                />
+              </div>
+              <div>
+                <Label htmlFor="fats" className="text-xs">Fats (g)</Label>
+                <Input
+                  id="fats"
+                  type="number"
+                  value={tempGoal.fats}
+                  onChange={(e) =>
+                    setTempGoal({ ...tempGoal, fats: parseInt(e.target.value) || 0 })
+                  }
+                />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button onClick={handleSaveGoal} size="sm" className="flex-1">
+                Save
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowGoalSettings(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Main Calorie Display */}
+        <div className="text-center space-y-2">
+          <div className="flex items-center justify-center gap-2">
+            <span className="text-4xl font-bold">{consumedCalories}</span>
+            <span className="text-muted-foreground text-lg">/ {calorieGoal.dailyCalories}</span>
+          </div>
+          <p className="text-sm text-muted-foreground">calories consumed today</p>
+          <Progress value={calorieProgress} className="h-3" />
+          <p className="text-xs text-muted-foreground">
+            {remainingCalories > 0
+              ? `${remainingCalories} calories remaining`
+              : "Daily goal reached!"}
+          </p>
+        </div>
+
+        {/* Macronutrient Breakdown */}
+        <div className="grid grid-cols-3 gap-2">
+          <div className="bg-muted/50 rounded-lg p-3 text-center">
+            <Beef className="h-4 w-4 mx-auto mb-1 text-chart-1" />
+            <p className="text-lg font-bold">{consumedMacros.protein}g</p>
+            <p className="text-xs text-muted-foreground">Protein</p>
+            <p className="text-xs text-muted-foreground">/ {calorieGoal.protein}g</p>
+          </div>
+          <div className="bg-muted/50 rounded-lg p-3 text-center">
+            <Wheat className="h-4 w-4 mx-auto mb-1 text-chart-2" />
+            <p className="text-lg font-bold">{consumedMacros.carbs}g</p>
+            <p className="text-xs text-muted-foreground">Carbs</p>
+            <p className="text-xs text-muted-foreground">/ {calorieGoal.carbs}g</p>
+          </div>
+          <div className="bg-muted/50 rounded-lg p-3 text-center">
+            <Droplets className="h-4 w-4 mx-auto mb-1 text-chart-3" />
+            <p className="text-lg font-bold">{consumedMacros.fats}g</p>
+            <p className="text-xs text-muted-foreground">Fats</p>
+            <p className="text-xs text-muted-foreground">/ {calorieGoal.fats}g</p>
+          </div>
+        </div>
+
+        {/* Macro Pie Chart */}
+        {totalMacroGrams > 0 && (
+          <div className="h-40">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={macroData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={30}
+                  outerRadius={50}
+                  paddingAngle={2}
+                  dataKey="value"
+                  label={({ name, percent }) =>
+                    `${name} ${(percent * 100).toFixed(0)}%`
+                  }
+                  labelLine={false}
+                >
+                  {macroData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  formatter={(value: number) => [`${value}g`, ""]}
+                  contentStyle={{
+                    backgroundColor: "hsl(var(--card))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "8px",
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+
+        {/* Quick Tips */}
+        {consumedCalories === 0 && (
+          <div className="bg-primary/10 rounded-lg p-3 text-center">
+            <p className="text-sm text-muted-foreground">
+              Complete your meals to see your calorie intake! 🍽️
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
