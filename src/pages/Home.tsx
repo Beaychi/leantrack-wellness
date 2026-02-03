@@ -10,6 +10,7 @@ import { WaterTracker } from "@/components/WaterTracker";
 import { DailyHistoryDialog } from "@/components/DailyHistoryDialog";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { AnimatedStat, AnimatedCard } from "@/components/AnimatedStat";
+import CalorieDashboard from "@/components/CalorieDashboard";
 import { getCurrentDayNumber, getStoredData } from "@/lib/storage";
 import { getTodaysMeals, getDayPlan } from "@/lib/dietPlan";
 import { useStorageSync } from "@/hooks/use-storage-sync";
@@ -183,6 +184,9 @@ export default function Home() {
           <WaterTracker dailyGoal={8} />
           <DailyHistoryDialog />
         </div>
+
+        {/* Calorie Dashboard */}
+        <CalorieDashboard />
 
         {/* Today's Note */}
         {dayPlan.notes && (

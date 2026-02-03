@@ -5,6 +5,7 @@ import { CheckCircle2, Calendar, Flame, TrendingUp, Award } from "lucide-react";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import WeightTracker from "@/components/WeightTracker";
+import MeasurementsTracker from "@/components/MeasurementsTracker";
 import { AnimatedStat, AnimatedCard } from "@/components/AnimatedStat";
 import { useStorageSync } from "@/hooks/use-storage-sync";
 
@@ -224,6 +225,9 @@ export default function Progress() {
             </p>
           </CardContent>
         </Card>
+
+        {/* Body Measurements Tracker */}
+        <MeasurementsTracker />
 
         {/* Weight Tracker */}
         <WeightTracker />
