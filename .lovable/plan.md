@@ -1,12 +1,12 @@
 
 
-# Major Improvements for LeanTrack
+ # Major Improvements for LeanTrack - PROGRESS
 
 Based on my thorough analysis of your wellness app, here are the most impactful improvements that would significantly enhance the user experience and functionality:
 
 ---
 
-## 1. Calorie & Nutrition Dashboard with Daily Targets
+ ## 1. Calorie & Nutrition Dashboard with Daily Targets ✅ DONE
 
 **What it does**: Add a comprehensive calorie tracking system that shows daily calorie intake vs. goal, with a visual breakdown of macronutrients (protein, carbs, fats).
 
@@ -21,7 +21,7 @@ Based on my thorough analysis of your wellness app, here are the most impactful 
 
 ---
 
-## 2. Photo Food Journal
+ ## 2. Photo Food Journal ✅ DONE
 
 **What it does**: Allow users to take photos of their meals (both planned and alternative) and store them in a visual gallery.
 
@@ -31,7 +31,10 @@ Based on my thorough analysis of your wellness app, here are the most impactful 
 - Camera integration for meal photos
 - Gallery view organized by date
 - Photo attached to meal logs
-- Storage using Supabase storage buckets
+ - Storage using Supabase storage buckets (food-photos bucket)
+ - AI analysis using Lovable AI (google/gemini-3-flash-preview)
+ - Edge function: analyze-food
+ - Components: FoodPhotoCapture, FoodJournal
 
 ---
 
@@ -80,7 +83,7 @@ Based on my thorough analysis of your wellness app, here are the most impactful 
 
 ---
 
-## 6. Body Measurements Tracker
+ ## 6. Body Measurements Tracker ✅ DONE
 
 **What it does**: Track additional body measurements beyond weight - waist, hips, thighs, arms.
 

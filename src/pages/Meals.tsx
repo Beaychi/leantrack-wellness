@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+ import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
@@ -6,11 +6,14 @@ import { Search, Lock } from "lucide-react";
 import { MealCard } from "@/components/MealCard";
 import { dietPlan } from "@/lib/dietPlan";
 import { getStoredData, getCurrentDayNumber, getDefaultData } from "@/lib/storage";
+ import { FoodPhotoCapture } from "@/components/FoodPhotoCapture";
+ import { FoodJournal } from "@/components/FoodJournal";
 
 export default function Meals() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDay, setSelectedDay] = useState("1");
   const [currentDay, setCurrentDay] = useState(1);
+   const [journalRefresh, setJournalRefresh] = useState(0);
 
   useEffect(() => {
     const data = getStoredData() || getDefaultData();
@@ -18,6 +21,10 @@ export default function Meals() {
     setCurrentDay(dayNum);
     setSelectedDay(dayNum.toString());
   }, []);
+ 
+   const handleFoodLogged = useCallback(() => {
+     setJournalRefresh(prev => prev + 1);
+   }, []);
 
   const filteredMeals = dietPlan
     .find((d) => d.day === parseInt(selectedDay))
@@ -131,6 +138,12 @@ export default function Meals() {
             </p>
           </CardContent>
         </Card>
+ 
+       {/* AI Food Scanner */}
+       <FoodPhotoCapture onFoodLogged={handleFoodLogged} />
+ 
+       {/* Food Journal */}
+       <FoodJournal refreshTrigger={journalRefresh} />
       </div>
     </div>
   );
