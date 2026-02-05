@@ -18,3 +18,6 @@ verify_jwt = false
 
 [functions.unsubscribe-email]
 verify_jwt = false
+ 
+ [functions.analyze-food]
+ verify_jwt = false

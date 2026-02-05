@@ -41,6 +41,54 @@ export type Database = {
         }
         Relationships: []
       }
+      food_entries: {
+        Row: {
+          ai_analysis: string | null
+          calories: number
+          carbs: number | null
+          created_at: string
+          device_id: string | null
+          fats: number | null
+          food_name: string
+          id: string
+          meal_type: string | null
+          notes: string | null
+          photo_url: string
+          portion_size: string | null
+          protein: number | null
+        }
+        Insert: {
+          ai_analysis?: string | null
+          calories: number
+          carbs?: number | null
+          created_at?: string
+          device_id?: string | null
+          fats?: number | null
+          food_name: string
+          id?: string
+          meal_type?: string | null
+          notes?: string | null
+          photo_url: string
+          portion_size?: string | null
+          protein?: number | null
+        }
+        Update: {
+          ai_analysis?: string | null
+          calories?: number
+          carbs?: number | null
+          created_at?: string
+          device_id?: string | null
+          fats?: number | null
+          food_name?: string
+          id?: string
+          meal_type?: string | null
+          notes?: string | null
+          photo_url?: string
+          portion_size?: string | null
+          protein?: number | null
+        }
+        Relationships: []
+      }
       notification_settings: {
         Row: {
           bedtime: string
