@@ -5,10 +5,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Camera, Upload, Loader2, Sparkles, Pencil } from "lucide-react";
-import { logAlternativeMeal, markMealComplete } from "@/lib/storage";
+import { Plus, Camera, Upload, Loader2, Sparkles, Pencil, AlertTriangle } from "lucide-react";
+import { logAlternativeMeal, markMealComplete, logCheat } from "@/lib/storage";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
+// Violation keywords that should reset streak
+const VIOLATION_KEYWORDS = {
+  'sugary-drink': ['soda', 'coca-cola', 'coke', 'pepsi', 'fanta', 'sprite', 'mountain dew', 'energy drink', 'red bull', 'monster', 'sugary drink', 'soft drink', 'sweetened beverage', 'juice box', 'fruit punch', 'lemonade', 'sweet tea', 'iced tea sweetened'],
+  'alcohol': ['beer', 'wine', 'vodka', 'whiskey', 'whisky', 'rum', 'gin', 'tequila', 'brandy', 'cognac', 'liquor', 'cocktail', 'margarita', 'mojito', 'champagne', 'alcohol', 'alcoholic', 'lager', 'ale', 'stout', 'bourbon', 'scotch'],
+  'bread': ['bread', 'toast', 'baguette', 'croissant', 'bagel', 'roll', 'bun', 'loaf', 'sandwich bread', 'white bread', 'wheat bread', 'sourdough', 'pita', 'naan', 'flatbread', 'brioche'],
+  'peanuts': ['peanut', 'peanuts', 'groundnut', 'groundnuts', 'peanut butter'],
+};
 
 interface FoodAnalysis {
   food_name: string;
@@ -42,6 +51,7 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState<FoodAnalysis | null>(null);
+  const [detectedViolation, setDetectedViolation] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
@@ -57,6 +67,39 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
     setNotes("");
     setImagePreview(null);
     setAnalysis(null);
+    setDetectedViolation(null);
+  };
+
+  // Check if food name contains violation keywords
+  const checkForViolation = (name: string, description?: string): string | null => {
+    const textToCheck = (name + ' ' + (description || '')).toLowerCase();
+    
+    for (const [violationType, keywords] of Object.entries(VIOLATION_KEYWORDS)) {
+      for (const keyword of keywords) {
+        if (textToCheck.includes(keyword.toLowerCase())) {
+          return violationType;
+        }
+      }
+    }
+    return null;
+  };
+
+  // Get human-readable violation name
+  const getViolationLabel = (type: string): string => {
+    const labels: Record<string, string> = {
+      'sugary-drink': 'Sugary Drink',
+      'alcohol': 'Alcohol',
+      'bread': 'Bread',
+      'peanuts': 'Peanuts',
+    };
+    return labels[type] || type;
+  };
+
+  // Handle food name change and check for violations
+  const handleFoodNameChange = (value: string) => {
+    setFoodName(value);
+    const violation = checkForViolation(value);
+    setDetectedViolation(violation);
   };
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -100,7 +143,16 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
       setCarbs(data.carbs.toString());
       setFats(data.fats.toString());
       setFoodType(detectFoodType(data.food_name, data.description));
-      toast.success('Food analyzed! Review and confirm below 🍽️');
+      
+      // Check for violations in AI analysis
+      const violation = checkForViolation(data.food_name, data.description);
+      setDetectedViolation(violation);
+      
+      if (violation) {
+        toast.warning(`⚠️ Violation detected: ${getViolationLabel(violation)}! This will reset your streak.`, { duration: 5000 });
+      } else {
+        toast.success('Food analyzed! Review and confirm below 🍽️');
+      }
     } catch (err) {
       console.error('Error analyzing food:', err);
       toast.error('Failed to analyze image');
@@ -122,6 +174,34 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
   const handleSubmit = async () => {
     if (!foodName || !foodType) {
       toast.error("Please fill in required fields");
+      return;
+    }
+
+    // Check for violation one more time before submitting
+    const violation = checkForViolation(foodName, notes);
+
+    // If it's a violation, log it as a cheat instead of a meal
+    if (violation) {
+      const shouldReset = logCheat({
+        cheatType: violation,
+        description: foodName,
+        notes: notes || `Logged via meal entry. Portion: ${portion || 'not specified'}`,
+        timestamp: new Date().toISOString()
+      });
+
+      if (shouldReset) {
+        toast.error("🚨 Streak reset! Violation detected. Let's start fresh!", {
+          duration: 5000
+        });
+      } else {
+        toast.warning("Cheat logged. Stay strong and get back on track!", {
+          duration: 4000
+        });
+      }
+
+      resetForm();
+      setOpen(false);
+      onAlternativeLogged?.();
       return;
     }
 
@@ -350,13 +430,24 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
               </Button>
             )}
             
+            {detectedViolation && (
+              <Alert variant="destructive" className="mb-2">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>
+                  ⚠️ <strong>{getViolationLabel(detectedViolation)}</strong> detected! 
+                  This will be logged as a violation and <strong>reset your streak</strong>.
+                </AlertDescription>
+              </Alert>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="foodName">What did you eat? *</Label>
               <Input
                 id="foodName"
                 value={foodName}
-                onChange={(e) => setFoodName(e.target.value)}
+                onChange={(e) => handleFoodNameChange(e.target.value)}
                 placeholder="e.g., Grilled chicken salad"
+                className={detectedViolation ? "border-destructive" : ""}
               />
             </div>
 
@@ -442,8 +533,12 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
               />
             </div>
 
-            <Button onClick={handleSubmit} className="w-full">
-              Log Meal
+            <Button 
+              onClick={handleSubmit} 
+              className="w-full"
+              variant={detectedViolation ? "destructive" : "default"}
+            >
+              {detectedViolation ? `Log Violation (Resets Streak)` : 'Log Meal'}
             </Button>
           </div>
         )}
