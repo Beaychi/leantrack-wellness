@@ -6,8 +6,12 @@ export interface AlternativeMeal {
   foodType: string;
   portion?: string;
   calories?: number;
+  protein?: number;
+  carbs?: number;
+  fats?: number;
   notes?: string;
   timestamp: string;
+  photoUrl?: string;
 }
 
 export interface CheatLog {

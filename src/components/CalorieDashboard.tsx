@@ -4,18 +4,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { Flame, Target, Beef, Wheat, Droplets, Settings2 } from "lucide-react";
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
+import { Flame, Beef, Wheat, Droplets, Settings2 } from "lucide-react";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { getStoredData, saveStoredData, getCurrentDayNumber } from "@/lib/storage";
-import { getDayPlan, Meal } from "@/lib/dietPlan";
+import { getDayPlan } from "@/lib/dietPlan";
 import { useStorageSync } from "@/hooks/use-storage-sync";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 interface CalorieGoal {
   dailyCalories: number;
-  protein: number; // grams
-  carbs: number; // grams
-  fats: number; // grams
+  protein: number;
+  carbs: number;
+  fats: number;
 }
 
 const DEFAULT_GOAL: CalorieGoal = {
@@ -38,7 +39,7 @@ export default function CalorieDashboard() {
   const [consumedCalories, setConsumedCalories] = useState(0);
   const [consumedMacros, setConsumedMacros] = useState({ protein: 0, carbs: 0, fats: 0 });
 
-  const calculateConsumedNutrition = useCallback(() => {
+  const calculateConsumedNutrition = useCallback(async () => {
     const data = getStoredData();
     if (!data) return;
 
@@ -46,7 +47,6 @@ export default function CalorieDashboard() {
     const completedMealIds = data.completedMeals[today] || [];
     const alternativeMeals = data.alternativeMeals[today] || [];
 
-    // Get today's planned meals
     const dayNumber = getCurrentDayNumber(data.startDate);
     const dayPlan = getDayPlan(dayNumber);
 
@@ -57,16 +57,14 @@ export default function CalorieDashboard() {
 
     // Add nutrition from completed planned meals
     completedMealIds.forEach((mealId) => {
-      // Check if there's an alternative for this meal
       const alternative = alternativeMeals.find((alt) => alt.mealId === mealId);
       
-      if (alternative && alternative.calories) {
-        // Use alternative meal calories (estimate macros proportionally)
-        totalCalories += alternative.calories;
-        // Rough estimate: 30% protein, 50% carbs, 20% fats for alternatives
-        totalProtein += Math.round((alternative.calories * 0.3) / 4);
-        totalCarbs += Math.round((alternative.calories * 0.5) / 4);
-        totalFats += Math.round((alternative.calories * 0.2) / 9);
+      if (alternative) {
+        // Use alternative meal data (now includes macros)
+        totalCalories += alternative.calories || 0;
+        totalProtein += alternative.protein || 0;
+        totalCarbs += alternative.carbs || 0;
+        totalFats += alternative.fats || 0;
       } else {
         // Find the planned meal
         const meal = dayPlan.meals.find((m) => m.id === mealId);
@@ -78,6 +76,30 @@ export default function CalorieDashboard() {
         }
       }
     });
+
+    // Fetch today's food entries from Supabase
+    try {
+      const todayStart = new Date(today);
+      const todayEnd = new Date(today);
+      todayEnd.setHours(23, 59, 59, 999);
+
+      const { data: foodEntries, error } = await supabase
+        .from('food_entries')
+        .select('calories, protein, carbs, fats')
+        .gte('created_at', todayStart.toISOString())
+        .lte('created_at', todayEnd.toISOString());
+
+      if (!error && foodEntries) {
+        foodEntries.forEach((entry) => {
+          totalCalories += entry.calories || 0;
+          totalProtein += entry.protein || 0;
+          totalCarbs += entry.carbs || 0;
+          totalFats += entry.fats || 0;
+        });
+      }
+    } catch (err) {
+      console.error('Error fetching food entries:', err);
+    }
 
     setConsumedCalories(totalCalories);
     setConsumedMacros({
@@ -100,10 +122,19 @@ export default function CalorieDashboard() {
     calculateConsumedNutrition();
   }, [loadGoal, calculateConsumedNutrition]);
 
-  // Listen for meal updates
-  useStorageSync(["mealCompleted", "dataUpdated"], () => {
+  // Listen for meal and food entry updates
+  useStorageSync(["mealCompleted", "dataUpdated", "foodEntryAdded"], () => {
     calculateConsumedNutrition();
   });
+
+  // Also listen for foodEntryAdded custom event
+  useEffect(() => {
+    const handleFoodEntry = () => {
+      calculateConsumedNutrition();
+    };
+    window.addEventListener('foodEntryAdded', handleFoodEntry);
+    return () => window.removeEventListener('foodEntryAdded', handleFoodEntry);
+  }, [calculateConsumedNutrition]);
 
   const handleSaveGoal = () => {
     if (tempGoal.dailyCalories < 1000 || tempGoal.dailyCalories > 5000) {
@@ -121,7 +152,6 @@ export default function CalorieDashboard() {
   const calorieProgress = Math.min(100, (consumedCalories / calorieGoal.dailyCalories) * 100);
   const remainingCalories = Math.max(0, calorieGoal.dailyCalories - consumedCalories);
 
-  // Pie chart data for macros consumed
   const macroData = [
     { name: "Protein", value: consumedMacros.protein, color: MACRO_COLORS.protein },
     { name: "Carbs", value: consumedMacros.carbs, color: MACRO_COLORS.carbs },
