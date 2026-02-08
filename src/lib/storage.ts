@@ -379,7 +379,13 @@ const STREAK_RESET_VIOLATIONS = [
   'sugary-drink',
   'alcohol',
   'bread',
-  'peanuts'
+  'peanuts',
+  'pizza',
+  'pasta',
+  'fast-food',
+  'fried-food',
+  'junk-food',
+  'processed-meat',
 ];
 
 export const logCheat = (cheat: Omit<CheatLog, 'resetStreak'>): boolean => {

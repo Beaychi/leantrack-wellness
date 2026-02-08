@@ -1,0 +1,294 @@
+import { useState, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { X, Pause, Play, CheckCircle, Coffee, Droplets, AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { 
+  getFastingState, 
+  getFastingProgress, 
+  formatDuration, 
+  endFastingSession,
+  FASTING_PROTOCOLS 
+} from "@/lib/fasting";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import confetti from "canvas-confetti";
+import { toast } from "sonner";
+
+interface FastingTimerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onFastComplete: () => void;
+}
+
+export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerProps) => {
+  const [progress, setProgress] = useState<{ elapsed: number; remaining: number; percentage: number } | null>(null);
+  const [showEndConfirm, setShowEndConfirm] = useState(false);
+  const [fastingState, setFastingState] = useState(getFastingState());
+
+  const updateProgress = useCallback(() => {
+    const currentProgress = getFastingProgress();
+    setProgress(currentProgress);
+    setFastingState(getFastingState());
+
+    // Check if fast is complete
+    if (currentProgress && currentProgress.remaining <= 0) {
+      handleFastComplete();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      updateProgress();
+      const interval = setInterval(updateProgress, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [isOpen, updateProgress]);
+
+  const handleFastComplete = () => {
+    endFastingSession(true);
+    
+    // Celebration!
+    confetti({
+      particleCount: 200,
+      spread: 120,
+      origin: { y: 0.5 },
+      colors: ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1'],
+    });
+
+    if (navigator.vibrate) {
+      navigator.vibrate([200, 100, 200, 100, 400]);
+    }
+
+    toast.success("🎉 Fast Complete!", {
+      description: "Amazing discipline! You've completed your fast!",
+      duration: 6000,
+    });
+
+    onFastComplete();
+  };
+
+  const handleEndEarly = () => {
+    endFastingSession(false, "Ended early");
+    toast.info("Fast ended. Great effort!", { duration: 3000 });
+    onClose();
+  };
+
+  const protocol = fastingState.currentSession 
+    ? FASTING_PROTOCOLS.find(p => p.id === fastingState.currentSession?.protocolId) 
+    : null;
+
+  const { hours, minutes, seconds } = progress ? formatDuration(progress.remaining) : { hours: 0, minutes: 0, seconds: 0 };
+  const elapsedTime = progress ? formatDuration(progress.elapsed) : { hours: 0, minutes: 0, seconds: 0 };
+
+  // Calculate the stroke dasharray for the circular progress
+  const circumference = 2 * Math.PI * 120; // radius = 120
+  const strokeDashoffset = circumference - (circumference * (progress?.percentage || 0)) / 100;
+
+  // Fasting phases
+  const getFastingPhase = (elapsedHours: number) => {
+    if (elapsedHours < 4) return { name: "Fed State", description: "Body using glucose for energy", color: "text-secondary" };
+    if (elapsedHours < 8) return { name: "Early Fasting", description: "Glucose depleting, fat burning starts", color: "text-secondary" };
+    if (elapsedHours < 12) return { name: "Fasting State", description: "Fat burning increasing", color: "text-primary" };
+    if (elapsedHours < 18) return { name: "Ketosis Zone", description: "Body in full fat-burning mode", color: "text-success" };
+    return { name: "Deep Ketosis", description: "Maximum fat burning & autophagy", color: "text-success" };
+  };
+
+  const currentPhase = getFastingPhase(elapsedTime.hours);
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 overflow-hidden"
+        >
+          {/* Gradient background */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="absolute inset-0 bg-gradient-to-br from-slate-900 via-primary/30 to-slate-900"
+          />
+
+          {/* Animated glow effect */}
+          <motion.div
+            animate={{
+              scale: [1, 1.2, 1],
+              opacity: [0.3, 0.5, 0.3],
+            }}
+            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full bg-primary/20 blur-3xl"
+          />
+
+          {/* Content */}
+          <div className="relative h-full flex flex-col text-white overflow-auto">
+            {/* Header */}
+            <div className="flex items-center justify-between p-6">
+              <div>
+                <motion.span
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="text-sm text-white/60"
+                >
+                  {protocol?.name || 'Custom'} Fast
+                </motion.span>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-white hover:bg-white/10"
+                onClick={() => setShowEndConfirm(true)}
+              >
+                <X className="h-6 w-6" />
+              </Button>
+            </div>
+
+            {/* Timer section */}
+            <div className="flex-1 flex flex-col items-center justify-center px-6">
+              {/* Circular progress */}
+              <motion.div
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className="relative mb-8"
+              >
+                <svg width="280" height="280" className="transform -rotate-90">
+                  {/* Background circle */}
+                  <circle
+                    cx="140"
+                    cy="140"
+                    r="120"
+                    stroke="currentColor"
+                    strokeWidth="12"
+                    fill="none"
+                    className="text-white/10"
+                  />
+                  {/* Progress circle */}
+                  <motion.circle
+                    cx="140"
+                    cy="140"
+                    r="120"
+                    stroke="url(#progressGradient)"
+                    strokeWidth="12"
+                    fill="none"
+                    strokeLinecap="round"
+                    style={{
+                      strokeDasharray: circumference,
+                      strokeDashoffset: strokeDashoffset,
+                    }}
+                    initial={{ strokeDashoffset: circumference }}
+                    animate={{ strokeDashoffset }}
+                    transition={{ duration: 1, ease: "easeOut" }}
+                  />
+                  <defs>
+                    <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="hsl(var(--primary))" />
+                      <stop offset="100%" stopColor="hsl(var(--secondary))" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+
+                {/* Timer text */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <motion.div
+                    key={`${hours}:${minutes}:${seconds}`}
+                    initial={{ scale: 1.1, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    className="text-5xl font-bold tracking-tight"
+                  >
+                    {String(hours).padStart(2, '0')}:{String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}
+                  </motion.div>
+                  <div className="text-white/60 text-sm mt-1">remaining</div>
+                </div>
+              </motion.div>
+
+              {/* Progress percentage */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="text-center mb-8"
+              >
+                <div className="text-6xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                  {Math.round(progress?.percentage || 0)}%
+                </div>
+                <div className="text-white/60">complete</div>
+              </motion.div>
+
+              {/* Current phase */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
+                className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 w-full max-w-sm text-center mb-6"
+              >
+                <div className={`font-bold text-lg ${currentPhase.color}`}>
+                  {currentPhase.name}
+                </div>
+                <div className="text-white/70 text-sm">{currentPhase.description}</div>
+              </motion.div>
+
+              {/* Elapsed time */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3 }}
+                className="text-center mb-8"
+              >
+                <div className="text-white/50 text-sm">Time Fasted</div>
+                <div className="text-xl font-semibold">
+                  {elapsedTime.hours}h {elapsedTime.minutes}m
+                </div>
+              </motion.div>
+
+              {/* Tips */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 }}
+                className="flex gap-4 justify-center"
+              >
+                <div className="flex items-center gap-2 bg-white/10 rounded-full px-4 py-2">
+                  <Droplets className="h-4 w-4 text-primary" />
+                  <span className="text-sm">Stay hydrated</span>
+                </div>
+                <div className="flex items-center gap-2 bg-white/10 rounded-full px-4 py-2">
+                  <Coffee className="h-4 w-4 text-secondary" />
+                  <span className="text-sm">Black coffee OK</span>
+                </div>
+              </motion.div>
+            </div>
+
+            {/* Actions */}
+            <div className="p-6 space-y-3">
+              {progress && progress.percentage >= 100 && (
+                <Button
+                  onClick={handleFastComplete}
+                  className="w-full h-14 text-lg font-bold bg-success hover:bg-success/90 rounded-xl"
+                >
+                  <CheckCircle className="h-5 w-5 mr-2" />
+                  Complete Fast
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                onClick={() => setShowEndConfirm(true)}
+                className="w-full h-12 border-white/20 text-white hover:bg-white/10"
+              >
+                End Fast Early
+              </Button>
+            </div>
+          </div>
+
+          {/* End confirmation dialog */}
+          <ConfirmDialog
+            open={showEndConfirm}
+            onOpenChange={setShowEndConfirm}
+            title="End Fast Early?"
+            description="Are you sure you want to end your fast? Your progress will be saved but marked as incomplete."
+            confirmText="End Fast"
+            onConfirm={handleEndEarly}
+          />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+};
