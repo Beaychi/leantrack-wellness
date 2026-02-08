@@ -13,10 +13,16 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 
 // Violation keywords that should reset streak
 const VIOLATION_KEYWORDS = {
-  'sugary-drink': ['soda', 'coca-cola', 'coke', 'pepsi', 'fanta', 'sprite', 'mountain dew', 'energy drink', 'red bull', 'monster', 'sugary drink', 'soft drink', 'sweetened beverage', 'juice box', 'fruit punch', 'lemonade', 'sweet tea', 'iced tea sweetened'],
-  'alcohol': ['beer', 'wine', 'vodka', 'whiskey', 'whisky', 'rum', 'gin', 'tequila', 'brandy', 'cognac', 'liquor', 'cocktail', 'margarita', 'mojito', 'champagne', 'alcohol', 'alcoholic', 'lager', 'ale', 'stout', 'bourbon', 'scotch'],
-  'bread': ['bread', 'toast', 'baguette', 'croissant', 'bagel', 'roll', 'bun', 'loaf', 'sandwich bread', 'white bread', 'wheat bread', 'sourdough', 'pita', 'naan', 'flatbread', 'brioche'],
+  'sugary-drink': ['soda', 'coca-cola', 'coke', 'pepsi', 'fanta', 'sprite', 'mountain dew', 'energy drink', 'red bull', 'monster', 'sugary drink', 'soft drink', 'sweetened beverage', 'juice box', 'fruit punch', 'lemonade', 'sweet tea', 'iced tea sweetened', 'milkshake', 'frappe', 'frappuccino', 'smoothie king', 'slurpee', 'icee'],
+  'alcohol': ['beer', 'wine', 'vodka', 'whiskey', 'whisky', 'rum', 'gin', 'tequila', 'brandy', 'cognac', 'liquor', 'cocktail', 'margarita', 'mojito', 'champagne', 'alcohol', 'alcoholic', 'lager', 'ale', 'stout', 'bourbon', 'scotch', 'sake', 'soju', 'prosecco', 'sangria', 'daiquiri', 'martini', 'mimosa'],
+  'bread': ['bread', 'toast', 'baguette', 'croissant', 'bagel', 'roll', 'bun', 'loaf', 'sandwich bread', 'white bread', 'wheat bread', 'sourdough', 'pita', 'naan', 'flatbread', 'brioche', 'ciabatta', 'focaccia', 'pretzel', 'tortilla wrap'],
   'peanuts': ['peanut', 'peanuts', 'groundnut', 'groundnuts', 'peanut butter'],
+  'pizza': ['pizza', 'pepperoni pizza', 'cheese pizza', 'margherita', 'calzone', 'pizza slice', 'dominos', 'pizza hut', 'papa johns', 'little caesars'],
+  'pasta': ['pasta', 'spaghetti', 'penne', 'fettuccine', 'lasagna', 'lasagne', 'macaroni', 'mac and cheese', 'ravioli', 'tortellini', 'linguine', 'rigatoni', 'carbonara', 'alfredo', 'bolognese', 'noodles', 'ramen', 'udon', 'lo mein', 'chow mein', 'pad thai'],
+  'fast-food': ['mcdonalds', 'burger king', 'wendys', 'kfc', 'kentucky fried', 'taco bell', 'chick-fil-a', 'popeyes', 'arbys', 'sonic', 'jack in the box', 'five guys', 'in-n-out', 'shake shack', 'chipotle burrito', 'subway sandwich', 'jimmy johns'],
+  'fried-food': ['fried chicken', 'french fries', 'fries', 'onion rings', 'fried fish', 'fish and chips', 'fried shrimp', 'chicken nuggets', 'chicken strips', 'chicken tenders', 'corn dog', 'fried oreo', 'fried food', 'deep fried', 'crispy fried'],
+  'junk-food': ['chips', 'potato chips', 'doritos', 'cheetos', 'nachos', 'candy', 'chocolate bar', 'gummy', 'skittles', 'snickers', 'twix', 'kit kat', 'oreo cookies', 'cookies', 'cake', 'cupcake', 'brownie', 'donut', 'doughnut', 'ice cream', 'gelato', 'pastry', 'danish', 'muffin', 'cinnamon roll', 'pop tart'],
+  'processed-meat': ['hot dog', 'hotdog', 'sausage', 'bacon', 'salami', 'pepperoni', 'bologna', 'spam', 'corned beef', 'deli meat', 'processed meat'],
 };
 
 interface FoodAnalysis {
@@ -91,6 +97,12 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
       'alcohol': 'Alcohol',
       'bread': 'Bread',
       'peanuts': 'Peanuts',
+      'pizza': 'Pizza',
+      'pasta': 'Pasta/Noodles',
+      'fast-food': 'Fast Food',
+      'fried-food': 'Fried Food',
+      'junk-food': 'Junk Food/Sweets',
+      'processed-meat': 'Processed Meat',
     };
     return labels[type] || type;
   };
