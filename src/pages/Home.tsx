@@ -11,6 +11,7 @@ import { DailyHistoryDialog } from "@/components/DailyHistoryDialog";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { AnimatedStat, AnimatedCard } from "@/components/AnimatedStat";
 import CalorieDashboard from "@/components/CalorieDashboard";
+import { FastingCard } from "@/components/fasting/FastingCard";
 import { getCurrentDayNumber, getStoredData } from "@/lib/storage";
 import { getTodaysMeals, getDayPlan } from "@/lib/dietPlan";
 import { useStorageSync } from "@/hooks/use-storage-sync";
@@ -187,6 +188,9 @@ export default function Home() {
 
         {/* Calorie Dashboard */}
         <CalorieDashboard />
+
+        {/* Intermittent Fasting */}
+        <FastingCard />
 
         {/* Today's Note */}
         {dayPlan.notes && (
