@@ -103,32 +103,32 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
           exit={{ opacity: 0 }}
           className="fixed inset-0 z-50 overflow-hidden"
         >
-          {/* Gradient background */}
+          {/* Solid background matching app theme */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="absolute inset-0 bg-gradient-to-br from-slate-900 via-primary/30 to-slate-900"
+            className="absolute inset-0 bg-background"
           />
 
           {/* Animated glow effect */}
           <motion.div
             animate={{
               scale: [1, 1.2, 1],
-              opacity: [0.3, 0.5, 0.3],
+              opacity: [0.2, 0.35, 0.2],
             }}
             transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full bg-primary/20 blur-3xl"
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full bg-primary/30 blur-3xl"
           />
 
           {/* Content */}
-          <div className="relative h-full flex flex-col text-white overflow-auto">
+          <div className="relative h-full flex flex-col text-foreground overflow-auto">
             {/* Header */}
             <div className="flex items-center justify-between p-6">
               <div>
                 <motion.span
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="text-sm text-white/60"
+                  className="text-sm font-medium text-muted-foreground"
                 >
                   {protocol?.name || 'Custom'} Fast
                 </motion.span>
@@ -136,7 +136,7 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-white hover:bg-white/10"
+                className="text-foreground hover:bg-muted"
                 onClick={() => setShowEndConfirm(true)}
               >
                 <X className="h-6 w-6" />
@@ -160,7 +160,7 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
                     stroke="currentColor"
                     strokeWidth="12"
                     fill="none"
-                    className="text-white/10"
+                    className="text-muted/50"
                   />
                   {/* Progress circle */}
                   <motion.circle
@@ -193,11 +193,11 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
                     key={`${hours}:${minutes}:${seconds}`}
                     initial={{ scale: 1.1, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
-                    className="text-5xl font-bold tracking-tight"
+                    className="text-5xl font-extrabold tracking-tight text-foreground"
                   >
                     {String(hours).padStart(2, '0')}:{String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}
                   </motion.div>
-                  <div className="text-white/60 text-sm mt-1">remaining</div>
+                  <div className="text-muted-foreground text-sm font-medium mt-1">remaining</div>
                 </div>
               </motion.div>
 
@@ -207,10 +207,10 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
                 animate={{ opacity: 1, y: 0 }}
                 className="text-center mb-8"
               >
-                <div className="text-6xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                <div className="text-6xl font-extrabold text-primary">
                   {Math.round(progress?.percentage || 0)}%
                 </div>
-                <div className="text-white/60">complete</div>
+                <div className="text-muted-foreground font-medium">complete</div>
               </motion.div>
 
               {/* Current phase */}
@@ -218,12 +218,12 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
-                className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 w-full max-w-sm text-center mb-6"
+                className="bg-card border border-border rounded-2xl p-4 w-full max-w-sm text-center mb-6"
               >
                 <div className={`font-bold text-lg ${currentPhase.color}`}>
                   {currentPhase.name}
                 </div>
-                <div className="text-white/70 text-sm">{currentPhase.description}</div>
+                <div className="text-muted-foreground text-sm font-medium">{currentPhase.description}</div>
               </motion.div>
 
               {/* Elapsed time */}
@@ -233,8 +233,8 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
                 transition={{ delay: 0.3 }}
                 className="text-center mb-8"
               >
-                <div className="text-white/50 text-sm">Time Fasted</div>
-                <div className="text-xl font-semibold">
+                <div className="text-muted-foreground text-sm font-medium">Time Fasted</div>
+                <div className="text-xl font-bold text-foreground">
                   {elapsedTime.hours}h {elapsedTime.minutes}m
                 </div>
               </motion.div>
@@ -246,13 +246,13 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
                 transition={{ delay: 0.4 }}
                 className="flex gap-4 justify-center"
               >
-                <div className="flex items-center gap-2 bg-white/10 rounded-full px-4 py-2">
+                <div className="flex items-center gap-2 bg-muted rounded-full px-4 py-2">
                   <Droplets className="h-4 w-4 text-primary" />
-                  <span className="text-sm">Stay hydrated</span>
+                  <span className="text-sm font-medium text-foreground">Stay hydrated</span>
                 </div>
-                <div className="flex items-center gap-2 bg-white/10 rounded-full px-4 py-2">
+                <div className="flex items-center gap-2 bg-muted rounded-full px-4 py-2">
                   <Coffee className="h-4 w-4 text-secondary" />
-                  <span className="text-sm">Black coffee OK</span>
+                  <span className="text-sm font-medium text-foreground">Black coffee OK</span>
                 </div>
               </motion.div>
             </div>
@@ -271,7 +271,7 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
               <Button
                 variant="outline"
                 onClick={() => setShowEndConfirm(true)}
-                className="w-full h-12 border-white/20 text-white hover:bg-white/10"
+                className="w-full h-12 font-semibold"
               >
                 End Fast Early
               </Button>
