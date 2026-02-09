@@ -260,43 +260,45 @@ export default function CalorieDashboard() {
 
         {/* Macronutrient Breakdown */}
         <div className="grid grid-cols-3 gap-2">
-          <div className="bg-muted/50 rounded-lg p-3 text-center">
-            <Beef className="h-4 w-4 mx-auto mb-1 text-chart-1" />
-            <p className="text-lg font-bold">{consumedMacros.protein}g</p>
-            <p className="text-xs text-muted-foreground">Protein</p>
+          <div className="bg-muted rounded-lg p-3 text-center border border-border">
+            <Beef className="h-5 w-5 mx-auto mb-1 text-secondary" />
+            <p className="text-lg font-bold text-foreground">{consumedMacros.protein}g</p>
+            <p className="text-xs font-medium text-muted-foreground">Protein</p>
             <p className="text-xs text-muted-foreground">/ {calorieGoal.protein}g</p>
           </div>
-          <div className="bg-muted/50 rounded-lg p-3 text-center">
-            <Wheat className="h-4 w-4 mx-auto mb-1 text-chart-2" />
-            <p className="text-lg font-bold">{consumedMacros.carbs}g</p>
-            <p className="text-xs text-muted-foreground">Carbs</p>
+          <div className="bg-muted rounded-lg p-3 text-center border border-border">
+            <Wheat className="h-5 w-5 mx-auto mb-1 text-primary" />
+            <p className="text-lg font-bold text-foreground">{consumedMacros.carbs}g</p>
+            <p className="text-xs font-medium text-muted-foreground">Carbs</p>
             <p className="text-xs text-muted-foreground">/ {calorieGoal.carbs}g</p>
           </div>
-          <div className="bg-muted/50 rounded-lg p-3 text-center">
-            <Droplets className="h-4 w-4 mx-auto mb-1 text-chart-3" />
-            <p className="text-lg font-bold">{consumedMacros.fats}g</p>
-            <p className="text-xs text-muted-foreground">Fats</p>
+          <div className="bg-muted rounded-lg p-3 text-center border border-border">
+            <Droplets className="h-5 w-5 mx-auto mb-1 text-success" />
+            <p className="text-lg font-bold text-foreground">{consumedMacros.fats}g</p>
+            <p className="text-xs font-medium text-muted-foreground">Fats</p>
             <p className="text-xs text-muted-foreground">/ {calorieGoal.fats}g</p>
           </div>
         </div>
 
         {/* Macro Pie Chart */}
         {totalMacroGrams > 0 && (
-          <div className="h-40">
+          <div className="h-48 bg-muted/30 rounded-xl p-4 border border-border">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={macroData}
                   cx="50%"
                   cy="50%"
-                  innerRadius={30}
-                  outerRadius={50}
-                  paddingAngle={2}
+                  innerRadius={40}
+                  outerRadius={65}
+                  paddingAngle={3}
                   dataKey="value"
+                  strokeWidth={2}
+                  stroke="hsl(var(--background))"
                   label={({ name, percent }) =>
                     `${name} ${(percent * 100).toFixed(0)}%`
                   }
-                  labelLine={false}
+                  labelLine={{ stroke: 'hsl(var(--muted-foreground))', strokeWidth: 1 }}
                 >
                   {macroData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
@@ -308,6 +310,12 @@ export default function CalorieDashboard() {
                     backgroundColor: "hsl(var(--card))",
                     border: "1px solid hsl(var(--border))",
                     borderRadius: "8px",
+                    color: "hsl(var(--foreground))",
+                    fontWeight: 600,
+                  }}
+                  labelStyle={{
+                    color: "hsl(var(--foreground))",
+                    fontWeight: 600,
                   }}
                 />
               </PieChart>
