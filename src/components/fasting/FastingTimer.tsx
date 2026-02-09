@@ -123,24 +123,14 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
           {/* Content */}
           <div className="relative h-full flex flex-col text-foreground overflow-auto">
             {/* Header */}
-            <div className="flex items-center justify-between p-6">
-              <div>
-                <motion.span
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="text-sm font-medium text-muted-foreground"
-                >
-                  {protocol?.name || 'Custom'} Fast
-                </motion.span>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-foreground hover:bg-muted"
-                onClick={() => setShowEndConfirm(true)}
+            <div className="flex items-center justify-center p-6">
+              <motion.span
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="text-sm font-medium text-muted-foreground"
               >
-                <X className="h-6 w-6" />
-              </Button>
+                {protocol?.name || 'Custom'} Fast
+              </motion.span>
             </div>
 
             {/* Timer section */}
@@ -259,6 +249,16 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
 
             {/* Actions */}
             <div className="p-6 space-y-3">
+              {/* Minimize/Close button */}
+              <Button
+                variant="outline"
+                onClick={onClose}
+                className="w-full h-12 font-semibold"
+              >
+                <X className="h-4 w-4 mr-2" />
+                Minimize Timer
+              </Button>
+
               {progress && progress.percentage >= 100 && (
                 <Button
                   onClick={handleFastComplete}
@@ -269,7 +269,7 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
                 </Button>
               )}
               <Button
-                variant="outline"
+                variant="destructive"
                 onClick={() => setShowEndConfirm(true)}
                 className="w-full h-12 font-semibold"
               >
