@@ -1,21 +1,25 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Timer, Play, Pause, TrendingUp, Flame, Award } from "lucide-react";
+import { Timer, Play, TrendingUp, Flame, Award, StopCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FastingPortal } from "./FastingPortal";
 import { FastingTimer } from "./FastingTimer";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { toast } from "sonner";
 import { 
   getFastingState, 
   startFastingSession, 
   getFastingProgress,
   formatDuration,
+  endFastingSession,
   FastingProtocol 
 } from "@/lib/fasting";
 
 export const FastingCard = () => {
   const [showPortal, setShowPortal] = useState(false);
   const [showTimer, setShowTimer] = useState(false);
+  const [showEndConfirm, setShowEndConfirm] = useState(false);
   const [fastingState, setFastingState] = useState(getFastingState());
   const [progress, setProgress] = useState<{ elapsed: number; remaining: number; percentage: number } | null>(null);
 
@@ -47,6 +51,13 @@ export const FastingCard = () => {
 
   const handleFastComplete = () => {
     setShowTimer(false);
+    updateState();
+  };
+
+  const handleEndFast = () => {
+    endFastingSession(false, "Ended early");
+    toast.info("Fast ended. Great effort!", { duration: 3000 });
+    setShowEndConfirm(false);
     updateState();
   };
 
@@ -102,14 +113,24 @@ export const FastingCard = () => {
                   />
                 </div>
 
-                <Button 
-                  onClick={() => setShowTimer(true)}
-                  className="w-full"
-                  variant="default"
-                >
-                  <Play className="h-4 w-4 mr-2" />
-                  View Timer
-                </Button>
+                <div className="flex flex-col gap-2">
+                  <Button 
+                    onClick={() => setShowTimer(true)}
+                    className="w-full"
+                    variant="default"
+                  >
+                    <Play className="h-4 w-4 mr-2" />
+                    View Timer
+                  </Button>
+                  <Button 
+                    onClick={() => setShowEndConfirm(true)}
+                    className="w-full"
+                    variant="outline"
+                  >
+                    <StopCircle className="h-4 w-4 mr-2" />
+                    End Fast
+                  </Button>
+                </div>
               </div>
             ) : (
               // Inactive state
@@ -177,6 +198,16 @@ export const FastingCard = () => {
         isOpen={showTimer} 
         onClose={() => setShowTimer(false)}
         onFastComplete={handleFastComplete}
+      />
+
+      {/* End Fast confirmation dialog */}
+      <ConfirmDialog
+        open={showEndConfirm}
+        onOpenChange={setShowEndConfirm}
+        title="End Fast Early?"
+        description="Are you sure you want to end your fast? Your progress will be saved but marked as incomplete."
+        confirmText="End Fast"
+        onConfirm={handleEndFast}
       />
     </>
   );
