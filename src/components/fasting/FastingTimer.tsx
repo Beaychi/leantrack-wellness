@@ -137,7 +137,7 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
                 variant="ghost"
                 size="icon"
                 className="text-foreground hover:bg-muted"
-                onClick={() => setShowEndConfirm(true)}
+                onClick={onClose}
               >
                 <X className="h-6 w-6" />
               </Button>
