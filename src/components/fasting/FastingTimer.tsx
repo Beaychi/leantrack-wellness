@@ -37,9 +37,13 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
 
   useEffect(() => {
     if (isOpen) {
+      document.body.style.overflow = 'hidden';
       updateProgress();
       const interval = setInterval(updateProgress, 1000);
-      return () => clearInterval(interval);
+      return () => {
+        clearInterval(interval);
+        document.body.style.overflow = '';
+      };
     }
   }, [isOpen, updateProgress]);
 
@@ -101,7 +105,8 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 overflow-hidden"
+          className="fixed inset-0 z-[100] overflow-hidden"
+          style={{ touchAction: 'none' }}
         >
           {/* Solid background matching app theme */}
           <motion.div
