@@ -10,6 +10,7 @@ import Meals from "./pages/Meals";
 import RecipeDetails from "./pages/RecipeDetails";
 import Exercises from "./pages/Exercises";
 import Progress from "./pages/Progress";
+import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 import Install from "./pages/Install";
 import NotFound from "./pages/NotFound";
@@ -67,6 +68,7 @@ const App = () => {
                 <Route path="/recipe/:mealId" element={<RecipeDetails />} />
                 <Route path="/exercises" element={<Exercises />} />
                 <Route path="/progress" element={<Progress />} />
+                <Route path="/profile" element={<Profile />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/install" element={<Install />} />
                 <Route path="*" element={<NotFound />} />

@@ -1,11 +1,12 @@
 import { NavLink } from "@/components/NavLink";
-import { Home, Utensils, Dumbbell, Bell, TrendingUp, Settings } from "lucide-react";
+import { Home, Utensils, Dumbbell, TrendingUp, Settings, User } from "lucide-react";
 
 const navItems = [
   { to: "/", icon: Home, label: "Home" },
   { to: "/meals", icon: Utensils, label: "Meals" },
   { to: "/exercises", icon: Dumbbell, label: "Exercise" },
   { to: "/progress", icon: TrendingUp, label: "Progress" },
+  { to: "/profile", icon: User, label: "Profile" },
   { to: "/settings", icon: Settings, label: "Settings" },
 ];
 
