@@ -105,14 +105,15 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[100] overflow-hidden"
-          style={{ touchAction: 'none' }}
+          className="fixed top-0 left-0 right-0 bottom-0 z-[100] overflow-hidden"
+          style={{ touchAction: 'none', width: '100vw', height: '100vh', margin: 0, padding: 0 }}
         >
           {/* Solid background matching app theme */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="absolute inset-0 bg-background"
+            className="absolute top-0 left-0 right-0 bottom-0 bg-background"
+            style={{ width: '100vw', height: '100vh' }}
           />
 
           {/* Animated glow effect */}
@@ -126,7 +127,7 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
           />
 
           {/* Content */}
-          <div className="relative h-full flex flex-col text-foreground overflow-auto">
+          <div className="relative flex flex-col text-foreground overflow-auto" style={{ height: '100vh' }}>
             {/* Header */}
             <div className="flex items-center justify-between p-6">
               <div>
