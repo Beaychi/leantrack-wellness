@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FastingPortal } from "./FastingPortal";
 import { FastingTimer } from "./FastingTimer";
+import { FastingHistoryDialog } from "./FastingHistoryDialog";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { toast } from "sonner";
 import { 
@@ -15,6 +16,7 @@ import {
   endFastingSession,
   FastingProtocol 
 } from "@/lib/fasting";
+import { checkFastingNotifications } from "@/lib/fasting-notifications";
 
 export const FastingCard = () => {
   const [showPortal, setShowPortal] = useState(false);
@@ -30,7 +32,10 @@ export const FastingCard = () => {
 
   useEffect(() => {
     updateState();
-    const interval = setInterval(updateState, 1000);
+    const interval = setInterval(() => {
+      updateState();
+      checkFastingNotifications();
+    }, 1000);
     
     const handleFastingUpdate = () => updateState();
     window.addEventListener('fastingUpdated', handleFastingUpdate);
@@ -145,6 +150,7 @@ export const FastingCard = () => {
                       <p className="text-sm text-muted-foreground">Unlock your body's potential</p>
                     </div>
                   </div>
+                  <FastingHistoryDialog />
                 </div>
 
                 {/* Stats row */}
