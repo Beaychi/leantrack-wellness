@@ -26,8 +26,21 @@ export const FastingCard = () => {
   const [progress, setProgress] = useState<{ elapsed: number; remaining: number; percentage: number } | null>(null);
 
   const updateState = useCallback(() => {
-    setFastingState(getFastingState());
-    setProgress(getFastingProgress());
+    const state = getFastingState();
+    const currentProgress = getFastingProgress();
+    setFastingState(state);
+    setProgress(currentProgress);
+
+    // Auto-complete fast when timer reaches 0
+    if (state.isActive && currentProgress && currentProgress.remaining <= 0) {
+      endFastingSession(true);
+      toast.success("🎉 Fast Complete!", {
+        description: "Amazing discipline! You've completed your fast!",
+        duration: 6000,
+      });
+      setFastingState(getFastingState());
+      setProgress(null);
+    }
   }, []);
 
   useEffect(() => {
