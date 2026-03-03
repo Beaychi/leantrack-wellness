@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Clock, Flame, Zap, Target, Settings, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,13 @@ export const FastingPortal = ({ isOpen, onClose, onStartFast }: FastingPortalPro
   const [selectedProtocol, setSelectedProtocol] = useState<FastingProtocol | null>(null);
   const [customHours, setCustomHours] = useState(16);
   const [step, setStep] = useState<'select' | 'confirm'>('select');
+
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+      return () => { document.body.style.overflow = ''; };
+    }
+  }, [isOpen]);
 
   const handleProtocolSelect = (protocol: FastingProtocol) => {
     setSelectedProtocol(protocol);
@@ -56,7 +63,8 @@ export const FastingPortal = ({ isOpen, onClose, onStartFast }: FastingPortalPro
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 overflow-hidden"
+          className="fixed top-0 left-0 right-0 bottom-0 z-[100] overflow-hidden"
+          style={{ touchAction: 'none', width: '100vw', height: '100vh', margin: 0, padding: 0 }}
         >
           {/* Animated background */}
           <motion.div
