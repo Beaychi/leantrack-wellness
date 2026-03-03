@@ -100,6 +100,30 @@ export default function Home() {
   useStorageSync(['mealCompleted', 'dataUpdated', 'waterUpdated', 'exerciseCompleted'], loadData);
 
   const dayPlan = getDayPlan(dayNumber);
+  // Get profile name
+  const getProfileName = (): string => {
+    try {
+      const data = localStorage.getItem("leantrack_profile");
+      if (data) {
+        const profile = JSON.parse(data);
+        return profile.fullName?.split(" ")[0] || "";
+      }
+    } catch {}
+    return "";
+  };
+
+  const getGreeting = (): string => {
+    const hour = new Date().getHours();
+    const name = getProfileName();
+    const nameStr = name ? `, ${name}` : "";
+    if (hour < 6) return `🌙 Rest well${nameStr}! Getting enough sleep is key.`;
+    if (hour < 12) return `☀️ Good morning${nameStr}! Ready to crush your goals?`;
+    if (hour < 14) return `🍽️ Hey${nameStr}! Don't forget your midday fuel.`;
+    if (hour < 17) return `💪 Keep going${nameStr}! You're doing great today.`;
+    if (hour < 20) return `🌇 Good evening${nameStr}! How was your day?`;
+    return `🌙 Wind down${nameStr}. You earned some rest tonight.`;
+  };
+
   const motivationalQuotes = [
     "Every meal is a step closer to your goal!",
     "You're doing amazing! Keep it up!",
@@ -118,7 +142,7 @@ export default function Home() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h1 className="text-3xl font-bold mb-1">LeanTrack</h1>
-              <p className="text-primary-foreground/90 text-sm">Your wellness journey</p>
+              <p className="text-primary-foreground/90 text-sm">{getGreeting()}</p>
             </div>
             <div className="text-right">
               <div className="text-2xl font-bold">Day {dayNumber}</div>
