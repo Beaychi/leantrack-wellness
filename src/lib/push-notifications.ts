@@ -71,39 +71,36 @@ export async function subscribeToPush(): Promise<PushSubscription | null> {
       return null;
     }
 
-    // Use the existing VitePWA service worker - don't register a separate one
+    // Use the existing VitePWA service worker
     const registration = await navigator.serviceWorker.ready;
-    console.log('Using service worker:', registration.scope);
+    console.log('[Push] Using service worker:', registration.scope);
 
-    // Check for existing subscription first
-    let subscription = await registration.pushManager.getSubscription();
-    
-    // If existing subscription uses different key, unsubscribe first
-    if (subscription) {
-      try {
-        // Test if it's valid by checking the endpoint
-        console.log('Found existing subscription:', subscription.endpoint.substring(0, 50));
-      } catch {
-        await subscription.unsubscribe();
-        subscription = null;
-      }
+    // ALWAYS unsubscribe existing subscription first to avoid VAPID key mismatch
+    const existingSub = await registration.pushManager.getSubscription();
+    if (existingSub) {
+      console.log('[Push] Removing old subscription to avoid key mismatch');
+      // Clean from database
+      await supabase
+        .from('push_subscriptions')
+        .delete()
+        .eq('endpoint', existingSub.endpoint);
+      await existingSub.unsubscribe();
     }
 
-    if (!subscription) {
-      const applicationServerKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: applicationServerKey as any,
-      });
-      console.log('New push subscription created:', subscription.endpoint);
-    }
+    // Create fresh subscription with current VAPID key
+    const applicationServerKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+    const subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: applicationServerKey as any,
+    });
+    console.log('[Push] New subscription created:', subscription.endpoint.substring(0, 60));
 
     // Save subscription to database
     await saveSubscription(subscription);
 
     return subscription;
   } catch (error) {
-    console.error('Failed to subscribe to push:', error);
+    console.error('[Push] Failed to subscribe:', error);
     return null;
   }
 }
