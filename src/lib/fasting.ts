@@ -24,7 +24,7 @@ export const FASTING_PROTOCOLS: FastingProtocol[] = [
     fastingHours: 18,
     eatingHours: 6,
     description: 'Intermediate level, enhanced fat burning',
-    icon: '🔥',
+    icon: 'flame',
   },
   {
     id: '20-4',
