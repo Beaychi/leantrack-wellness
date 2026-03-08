@@ -19,11 +19,18 @@ export default function Progress() {
   });
   const celebratedRef = useRef(false);
 
+  const milestoneIcons: Record<number, React.ReactNode> = {
+    7: <Award className="h-5 w-5" />,
+    14: <Flame className="h-5 w-5" />,
+    21: <TrendingUp className="h-5 w-5" />,
+    30: <Trophy className="h-5 w-5" />,
+  };
+
   const milestones = [
-    { day: 7, icon: "🌟", title: "First Week" },
-    { day: 14, icon: "🔥", title: "Two Weeks Strong" },
-    { day: 21, icon: "💪", title: "Habit Formed" },
-    { day: 30, icon: "🏆", title: "One Month!" },
+    { day: 7, title: "First Week" },
+    { day: 14, title: "Two Weeks Strong" },
+    { day: 21, title: "Habit Formed" },
+    { day: 30, title: "One Month!" },
   ];
 
   const triggerConfetti = () => {
