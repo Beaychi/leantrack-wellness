@@ -64,7 +64,23 @@ interface RegistrationProps {
   onComplete: () => void;
 }
 
-const TOTAL_STEPS = 8;
+const TOTAL_STEPS = 10;
+
+// Fixed cheat violation items that reset your streak
+const FIXED_CHEAT_ITEMS = [
+  { id: 'sugary-drink', label: 'Sugary Drinks', description: 'Soda, energy drinks, sweetened beverages' },
+  { id: 'alcohol', label: 'Alcohol', description: 'Beer, wine, spirits, cocktails' },
+  { id: 'bread', label: 'Bread', description: 'All types of bread, toast, baguettes' },
+  { id: 'peanuts', label: 'Peanuts', description: 'Peanuts, groundnuts, peanut butter' },
+  { id: 'pizza', label: 'Pizza', description: 'All pizza types' },
+  { id: 'pasta', label: 'Pasta & Noodles', description: 'Spaghetti, noodles, macaroni, ramen' },
+  { id: 'fast-food', label: 'Fast Food', description: 'McDonald\'s, KFC, Burger King, etc.' },
+  { id: 'fried-food', label: 'Fried Foods', description: 'French fries, fried chicken, deep-fried items' },
+  { id: 'junk-food', label: 'Junk Food & Sweets', description: 'Chips, candy, cake, ice cream, cookies' },
+  { id: 'processed-meat', label: 'Processed Meat', description: 'Hot dogs, sausage, bacon, salami' },
+];
+
+const CUSTOM_CHEAT_ITEMS_KEY = 'leantrack_custom_cheat_items';
 
 const ALLERGY_ICONS: Record<string, React.ReactNode> = {
   fish: <Fish className="h-5 w-5" />,
