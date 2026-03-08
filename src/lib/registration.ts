@@ -6,6 +6,16 @@ export interface UserRegistration {
   country: string;
   allergies: string[];
   customAllergies: string[];
+  age: string;
+  gender: string;
+  height: string;
+  heightInches: string;
+  heightUnit: 'cm' | 'ft';
+  goalWeight: string;
+  weightUnit: 'kg' | 'lbs';
+  email: string;
+  weeklyReports: boolean;
+  monthlyReports: boolean;
   schedule: {
     wakeUpTime: string;
     breakfastTime: string;
@@ -40,6 +50,16 @@ export const getDefaultRegistration = (): UserRegistration => ({
   country: '',
   allergies: [],
   customAllergies: [],
+  age: '',
+  gender: '',
+  height: '',
+  heightInches: '',
+  heightUnit: 'cm',
+  goalWeight: '',
+  weightUnit: 'kg',
+  email: '',
+  weeklyReports: true,
+  monthlyReports: true,
   schedule: {
     wakeUpTime: '06:00',
     breakfastTime: '07:30',
@@ -54,18 +74,18 @@ export const getDefaultRegistration = (): UserRegistration => ({
 });
 
 export const COMMON_ALLERGIES = [
-  { id: 'fish', label: '🐟 Fish & Seafood', keywords: ['fish', 'seafood', 'shrimp', 'crab', 'lobster', 'tuna', 'salmon', 'sardine', 'mackerel', 'catfish', 'tilapia', 'prawns'] },
-  { id: 'dairy', label: '🥛 Dairy & Milk', keywords: ['milk', 'cheese', 'yogurt', 'butter', 'cream', 'dairy'] },
-  { id: 'eggs', label: '🥚 Eggs', keywords: ['egg', 'eggs'] },
-  { id: 'nuts', label: '🥜 Nuts & Peanuts', keywords: ['peanut', 'almond', 'cashew', 'walnut', 'pistachio', 'nut', 'groundnut'] },
-  { id: 'gluten', label: '🌾 Gluten & Wheat', keywords: ['wheat', 'bread', 'pasta', 'spaghetti', 'flour', 'gluten', 'semo', 'semolina'] },
-  { id: 'soy', label: '🫘 Soy', keywords: ['soy', 'soya', 'tofu', 'soybean'] },
-  { id: 'shellfish', label: '🦐 Shellfish', keywords: ['shrimp', 'crab', 'lobster', 'oyster', 'mussel', 'clam', 'prawns'] },
-  { id: 'red-meat', label: '🥩 Red Meat', keywords: ['beef', 'pork', 'lamb', 'goat', 'venison', 'red meat'] },
-  { id: 'poultry', label: '🍗 Poultry', keywords: ['chicken', 'turkey', 'duck', 'poultry'] },
-  { id: 'spicy', label: '🌶️ Spicy Foods', keywords: ['pepper', 'chili', 'spicy', 'hot sauce'] },
-  { id: 'plantain', label: '🍌 Plantain & Banana', keywords: ['plantain', 'banana'] },
-  { id: 'yam', label: '🍠 Yam & Tubers', keywords: ['yam', 'cassava', 'potato', 'sweet potato'] },
+  { id: 'fish', label: 'Fish & Seafood', icon: 'Fish', keywords: ['fish', 'seafood', 'shrimp', 'crab', 'lobster', 'tuna', 'salmon', 'sardine', 'mackerel', 'catfish', 'tilapia', 'prawns'] },
+  { id: 'dairy', label: 'Dairy & Milk', icon: 'Milk', keywords: ['milk', 'cheese', 'yogurt', 'butter', 'cream', 'dairy'] },
+  { id: 'eggs', label: 'Eggs', icon: 'Egg', keywords: ['egg', 'eggs'] },
+  { id: 'nuts', label: 'Nuts & Peanuts', icon: 'Nut', keywords: ['peanut', 'almond', 'cashew', 'walnut', 'pistachio', 'nut', 'groundnut'] },
+  { id: 'gluten', label: 'Gluten & Wheat', icon: 'Wheat', keywords: ['wheat', 'bread', 'pasta', 'spaghetti', 'flour', 'gluten', 'semo', 'semolina'] },
+  { id: 'soy', label: 'Soy', icon: 'Bean', keywords: ['soy', 'soya', 'tofu', 'soybean'] },
+  { id: 'shellfish', label: 'Shellfish', icon: 'Shell', keywords: ['shrimp', 'crab', 'lobster', 'oyster', 'mussel', 'clam', 'prawns'] },
+  { id: 'red-meat', label: 'Red Meat', icon: 'Beef', keywords: ['beef', 'pork', 'lamb', 'goat', 'venison', 'red meat'] },
+  { id: 'poultry', label: 'Poultry', icon: 'Bird', keywords: ['chicken', 'turkey', 'duck', 'poultry'] },
+  { id: 'spicy', label: 'Spicy Foods', icon: 'Flame', keywords: ['pepper', 'chili', 'spicy', 'hot sauce'] },
+  { id: 'plantain', label: 'Plantain & Banana', icon: 'Banana', keywords: ['plantain', 'banana'] },
+  { id: 'yam', label: 'Yam & Tubers', icon: 'Carrot', keywords: ['yam', 'cassava', 'potato', 'sweet potato'] },
 ];
 
 export const COUNTRIES_BY_REGION: Record<string, string[]> = {
