@@ -31,7 +31,7 @@ import {
   stopNotificationService,
   sendTestNotification 
 } from "@/lib/notifications";
-import { type SoundOption } from "@/lib/push-notifications";
+import { subscribeToPush, getSubscription, saveNotificationSettings, unsubscribeFromPush, type SoundOption } from "@/lib/push-notifications";
 import { gatherExportData, downloadCSV } from "@/lib/export-data";
 
 export default function Settings() {
