@@ -170,7 +170,7 @@ export const checkAndSendScheduledNotifications = (schedule: NotificationSchedul
     !hasNotificationBeenSentToday("bedtime")
   ) {
     sendNotification(
-      "😴 Bedtime Reminder",
+      "Bedtime Reminder",
       "Time to wind down for a good night's rest. Sleep is essential for weight loss!",
     );
     markNotificationAsSent("bedtime");
