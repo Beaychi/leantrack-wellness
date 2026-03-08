@@ -41,6 +41,7 @@ export default function Settings() {
   const [showResetDialog, setShowResetDialog] = useState(false);
   const [isSendingExport, setIsSendingExport] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [isSendingTestPush, setIsSendingTestPush] = useState(false);
 
   useEffect(() => {
     const data = getStoredData();
