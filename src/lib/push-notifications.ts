@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 
-const VAPID_PUBLIC_KEY = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U';
+const VAPID_PUBLIC_KEY = 'BJoWzr4FqVutEVTKBkG7m6XvxY6Zl9GRpfIDJrTFWjKEpoLruw2N2FqGKJeVj6gUwHxGcAk7JI8Z7pVP10BaNDY';
 
 // Sound options available for notifications
 export const SOUND_OPTIONS = [
