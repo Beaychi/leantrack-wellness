@@ -160,9 +160,9 @@ export const FastingPortal = ({ isOpen, onClose, onStartFast }: FastingPortalPro
                           scale: [1, 1.1, 1]
                         }}
                         transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
-                        className="text-6xl mb-4"
+                        className="text-6xl mb-4 flex justify-center"
                       >
-                        🧘
+                        <Timer className="h-16 w-16" />
                       </motion.div>
                       <h1 className="text-4xl font-bold mb-2">Intermittent Fasting</h1>
                       <p className="text-white/80">Choose your fasting protocol</p>
