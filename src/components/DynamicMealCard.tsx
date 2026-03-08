@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Check, Clock, ChefHat, ChevronDown, ChevronUp, Utensils } from "lucide-react";
+import { Check, Clock, ChefHat, ChevronDown, ChevronUp, Utensils, Sunrise, Sun, Moon, UtensilsCrossed } from "lucide-react";
 import { DynamicMeal } from "@/lib/meal-plan";
 import { markMealComplete, isMealComplete, getAlternativeMealForToday } from "@/lib/storage";
 import { MealLogDialog } from "./MealLogDialog";
