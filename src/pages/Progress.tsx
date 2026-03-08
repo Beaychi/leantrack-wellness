@@ -240,7 +240,7 @@ export default function Progress() {
         {/* Motivation */}
         <Card className="bg-primary/10 border-primary/30">
           <CardContent className="p-6 text-center">
-            <div className="text-4xl mb-3">⭐</div>
+            <Award className="h-10 w-10 mx-auto mb-3 text-primary" />
             <h3 className="font-bold text-lg mb-2">Keep Going!</h3>
             <p className="text-sm text-muted-foreground">
               You're building healthy habits one day at a time. Every small step counts!
