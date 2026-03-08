@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Check, Clock, ChefHat, Utensils } from "lucide-react";
+import { Check, Clock, ChefHat, Utensils, Sun, Moon, UtensilsCrossed } from "lucide-react";
 import { Meal } from "@/lib/dietPlan";
 import { markMealComplete, isMealComplete, getAlternativeMealForToday } from "@/lib/storage";
 import { MealLogDialog } from "./MealLogDialog";
