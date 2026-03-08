@@ -31,6 +31,7 @@ interface UserProfile {
   age: string;
   gender: string;
   height: string;
+  heightInches: string;
   heightUnit: "cm" | "ft";
   goalWeight: string;
   weightUnit: "kg" | "lbs";
@@ -42,7 +43,7 @@ const getProfile = (): UserProfile => {
     const data = localStorage.getItem(PROFILE_STORAGE_KEY);
     if (data) return JSON.parse(data);
   } catch {}
-  return { fullName: "", age: "", gender: "", height: "", heightUnit: "cm", goalWeight: "", weightUnit: "kg", avatar: null };
+  return { fullName: "", age: "", gender: "", height: "", heightInches: "", heightUnit: "cm", goalWeight: "", weightUnit: "kg", avatar: null };
 };
 
 const saveProfile = (profile: UserProfile) => {
@@ -224,7 +225,7 @@ export default function Profile() {
             <h1 className="text-2xl font-bold">{profile.fullName || "Your Profile"}</h1>
             <p className="text-primary-foreground/80 text-sm">
               {profile.age ? `${profile.age} yrs` : ""}{profile.age && profile.gender ? " · " : ""}{profile.gender || ""}
-              {profile.height ? ` · ${profile.height} ${profile.heightUnit}` : ""}
+              {profile.height ? ` · ${profile.heightUnit === "ft" ? `${profile.height}'${profile.heightInches || 0}"` : `${profile.height} cm`}` : ""}
             </p>
           </div>
           <Button
@@ -275,12 +276,19 @@ export default function Profile() {
                 <div>
                   <Label htmlFor="height">Height</Label>
                   <div className="flex gap-2">
-                    <Input id="height" type="number" placeholder="Height" value={editProfile.height} onChange={e => setEditProfile(prev => ({ ...prev, height: e.target.value }))} className="flex-1" />
-                    <Select value={editProfile.heightUnit} onValueChange={(v: "cm" | "ft") => setEditProfile(prev => ({ ...prev, heightUnit: v }))}>
+                    {editProfile.heightUnit === "ft" ? (
+                      <>
+                        <Input id="height" type="number" min="1" max="8" placeholder="ft" value={editProfile.height} onChange={e => setEditProfile(prev => ({ ...prev, height: e.target.value }))} className="flex-1" />
+                        <Input type="number" min="0" max="11" placeholder="in" value={editProfile.heightInches} onChange={e => setEditProfile(prev => ({ ...prev, heightInches: e.target.value }))} className="w-16" />
+                      </>
+                    ) : (
+                      <Input id="height" type="number" placeholder="cm" value={editProfile.height} onChange={e => setEditProfile(prev => ({ ...prev, height: e.target.value }))} className="flex-1" />
+                    )}
+                    <Select value={editProfile.heightUnit} onValueChange={(v: "cm" | "ft") => setEditProfile(prev => ({ ...prev, heightUnit: v, heightInches: "" }))}>
                       <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="cm">cm</SelectItem>
-                        <SelectItem value="ft">ft</SelectItem>
+                        <SelectItem value="ft">ft/in</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -329,7 +337,7 @@ export default function Profile() {
                 {profile.height && (
                   <div className="text-center p-3 rounded-lg bg-muted/50">
                     <p className="text-xs text-muted-foreground">Height</p>
-                    <p className="text-lg font-bold">{profile.height} <span className="text-xs">{profile.heightUnit}</span></p>
+                    <p className="text-lg font-bold">{profile.heightUnit === "ft" ? `${profile.height}'${profile.heightInches || 0}"` : `${profile.height} cm`}</p>
                   </div>
                 )}
                 {profile.goalWeight && (
@@ -344,7 +352,7 @@ export default function Profile() {
         )}
 
         {/* BMI Calculator */}
-        <BMICalculator heightValue={profile.height} heightUnit={profile.heightUnit} />
+        <BMICalculator heightValue={profile.height} heightInches={profile.heightInches} heightUnit={profile.heightUnit} />
 
         {/* Body Measurements */}
         <MeasurementsTracker />
