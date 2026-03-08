@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
-import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
+import { precacheAndRoute, cleanupOutdatedCaches, createHandlerBoundToURL } from 'workbox-precaching';
 import { clientsClaim } from 'workbox-core';
-import { registerRoute } from 'workbox-routing';
+import { registerRoute, NavigationRoute } from 'workbox-routing';
 import { CacheFirst } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 
@@ -14,6 +14,14 @@ precacheAndRoute(self.__WB_MANIFEST);
 // Skip waiting and claim clients immediately
 self.skipWaiting();
 clientsClaim();
+
+// SPA navigation fallback - serves index.html for all navigation requests
+// This prevents 404 errors when navigating to app routes
+const navigationHandler = createHandlerBoundToURL('/index.html');
+const navigationRoute = new NavigationRoute(navigationHandler, {
+  denylist: [/^\/~oauth/, /^\/api\//],
+});
+registerRoute(navigationRoute);
 
 // Cache Unsplash images
 registerRoute(
