@@ -118,7 +118,7 @@ export const checkAndSendScheduledNotifications = (schedule: NotificationSchedul
     !hasNotificationBeenSentToday("wakeup")
   ) {
     sendNotification(
-      "☀️ Good Morning!",
+      "Good Morning!",
       "Time to wake up and start your day right! Remember to hydrate.",
     );
     markNotificationAsSent("wakeup");
