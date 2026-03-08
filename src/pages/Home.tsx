@@ -43,6 +43,7 @@ export default function Home() {
       description: "Amazing job! You've finished all your meals for today!",
       duration: 5000,
     });
+    pushEvents.allMealsCompleted();
   }, []);
 
   const loadData = useCallback(() => {

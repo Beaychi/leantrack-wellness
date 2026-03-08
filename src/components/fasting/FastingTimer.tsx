@@ -68,6 +68,10 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
       duration: 6000,
     });
 
+    // Send background push notification
+    const protocolName = protocol?.name || 'Custom';
+    pushEvents.fastingComplete(protocolName);
+
     onFastComplete();
   };
 
