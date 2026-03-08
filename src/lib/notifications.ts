@@ -188,7 +188,7 @@ export const checkMovementReminder = (intervalMinutes: number = 20) => {
     const currentHour = new Date().getHours();
     if (currentHour >= 9 && currentHour < 18) {
       sendNotification(
-        "💪 Move Your Body!",
+        "Move Your Body!",
         "Time for a 2-minute movement break. Stand up, stretch, or walk around!",
       );
       lastMovementNotification = now;
