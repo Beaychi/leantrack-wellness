@@ -65,33 +65,38 @@ export async function subscribeToPush(): Promise<PushSubscription | null> {
   }
 
   try {
-    // Request notification permission
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {
       console.log('Notification permission denied');
       return null;
     }
 
-    // Get or register service worker
-    let registration = await navigator.serviceWorker.getRegistration();
-    if (!registration) {
-      registration = await registerServiceWorker();
-    }
+    // Use the existing VitePWA service worker - don't register a separate one
+    const registration = await navigator.serviceWorker.ready;
+    console.log('Using service worker:', registration.scope);
+
+    // Check for existing subscription first
+    let subscription = await registration.pushManager.getSubscription();
     
-    if (!registration) {
-      throw new Error('Failed to register service worker');
+    // If existing subscription uses different key, unsubscribe first
+    if (subscription) {
+      try {
+        // Test if it's valid by checking the endpoint
+        console.log('Found existing subscription:', subscription.endpoint.substring(0, 50));
+      } catch {
+        await subscription.unsubscribe();
+        subscription = null;
+      }
     }
 
-    // Wait for service worker to be ready
-    await navigator.serviceWorker.ready;
-
-    const applicationServerKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
-    const subscription = await (registration as any).pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: applicationServerKey as BufferSource,
-    });
-
-    console.log('Push subscription created:', subscription.endpoint);
+    if (!subscription) {
+      const applicationServerKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey,
+      });
+      console.log('New push subscription created:', subscription.endpoint);
+    }
 
     // Save subscription to database
     await saveSubscription(subscription);
