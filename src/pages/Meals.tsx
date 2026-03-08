@@ -44,6 +44,10 @@ export default function Meals() {
       toast.error("Please complete your profile setup first");
       return;
     }
+    if (selectedMealTypes.length === 0) {
+      toast.error("Please select at least one meal type");
+      return;
+    }
 
     setIsGenerating(true);
     try {
