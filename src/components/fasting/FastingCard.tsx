@@ -34,7 +34,7 @@ export const FastingCard = () => {
     // Auto-complete fast when timer reaches 0
     if (state.isActive && currentProgress && currentProgress.remaining <= 0) {
       endFastingSession(true);
-      toast.success("🎉 Fast Complete!", {
+      toast.success("Fast Complete!", {
         description: "Amazing discipline! You've completed your fast!",
         duration: 6000,
       });
