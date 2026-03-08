@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, RefreshCw, Loader2, Sparkles, Sunrise, Sun, Moon } from "lucide-react";
+import { Search, RefreshCw, Loader2, Sparkles, Sunrise, Sun, Moon, Droplets } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getStoredData, getCurrentDayNumber, getDefaultData } from "@/lib/storage";
 import { getRegistration, COMMON_ALLERGIES } from "@/lib/registration";
@@ -82,7 +82,7 @@ export default function Meals() {
 
       saveMealPlan(planData);
       setMealPlan(planData);
-      toast.success("Your personalized meal plan is ready! 🎉");
+      toast.success("Your personalized meal plan is ready!");
     } catch (error: any) {
       console.error('Error generating meal plan:', error);
       toast.error("Failed to generate meal plan. Please try again.");
@@ -161,9 +161,9 @@ export default function Meals() {
                 <p className="text-sm font-medium text-foreground">Which meals do you want?</p>
                 <div className="flex flex-wrap gap-2 justify-center">
                   {[
-                    { id: 'breakfast', label: '🌅 Morning', desc: 'Breakfast' },
-                    { id: 'lunch', label: '☀️ Afternoon', desc: 'Lunch' },
-                    { id: 'dinner', label: '🌙 Night', desc: 'Dinner' },
+                    { id: 'breakfast', label: 'Morning', desc: 'Breakfast', Icon: Sunrise },
+                    { id: 'lunch', label: 'Afternoon', desc: 'Lunch', Icon: Sun },
+                    { id: 'dinner', label: 'Night', desc: 'Dinner', Icon: Moon },
                   ].map(type => {
                     const isSelected = selectedMealTypes.includes(type.id);
                     return (
@@ -182,7 +182,7 @@ export default function Meals() {
                             : 'border-muted bg-muted/30 text-muted-foreground hover:border-primary/40'
                         }`}
                       >
-                        <span className="text-lg">{type.label}</span>
+                        <span className="text-lg flex items-center gap-1"><type.Icon className="h-4 w-4" /> {type.label}</span>
                         <span className="text-xs">{type.desc}</span>
                       </button>
                     );
@@ -258,7 +258,7 @@ export default function Meals() {
                             )}
                           </h3>
                           <div className="text-sm text-muted-foreground flex items-center gap-2">
-                            💧 {day.waterIntake}
+                            <Droplets className="h-4 w-4 text-primary" /> {day.waterIntake}
                           </div>
                         </div>
                         <p className="text-sm text-muted-foreground">{day.notes}</p>
@@ -288,7 +288,7 @@ export default function Meals() {
             {/* Water Reminder */}
             <Card className="bg-primary/10 border-primary/30">
               <CardContent className="p-4 text-center">
-                <div className="text-3xl mb-2">💧</div>
+                <Droplets className="h-8 w-8 mx-auto mb-2 text-primary" />
                 <h3 className="font-semibold mb-1">Don't Forget Water!</h3>
                 <p className="text-sm text-muted-foreground">
                   Aim for {currentDayPlan?.waterIntake || '2-3 liters'} throughout the day

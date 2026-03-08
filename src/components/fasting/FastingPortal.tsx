@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Clock, Flame, Zap, Target, Settings, ChevronRight } from "lucide-react";
+import { X, Clock, Flame, Zap, Target, Settings, ChevronRight, Timer, Rocket } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -160,9 +160,9 @@ export const FastingPortal = ({ isOpen, onClose, onStartFast }: FastingPortalPro
                           scale: [1, 1.1, 1]
                         }}
                         transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
-                        className="text-6xl mb-4"
+                        className="text-6xl mb-4 flex justify-center"
                       >
-                        🧘
+                        <Timer className="h-16 w-16" />
                       </motion.div>
                       <h1 className="text-4xl font-bold mb-2">Intermittent Fasting</h1>
                       <p className="text-white/80">Choose your fasting protocol</p>
@@ -284,7 +284,7 @@ export const FastingPortal = ({ isOpen, onClose, onStartFast }: FastingPortalPro
                           animate={{ scale: [1, 1.05, 1] }}
                           transition={{ duration: 1.5, repeat: Infinity }}
                         >
-                          🚀 Start Fasting Now
+                          <Rocket className="h-5 w-5 mr-1" /> Start Fasting Now
                         </motion.span>
                       </Button>
                     </motion.div>

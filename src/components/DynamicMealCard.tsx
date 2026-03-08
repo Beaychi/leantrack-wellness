@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Check, Clock, ChefHat, ChevronDown, ChevronUp, Utensils } from "lucide-react";
+import { Check, Clock, ChefHat, ChevronDown, ChevronUp, Utensils, Sunrise, Sun, Moon, UtensilsCrossed } from "lucide-react";
 import { DynamicMeal } from "@/lib/meal-plan";
 import { markMealComplete, isMealComplete, getAlternativeMealForToday } from "@/lib/storage";
 import { MealLogDialog } from "./MealLogDialog";
@@ -34,10 +34,10 @@ export const DynamicMealCard = ({ meal }: DynamicMealCardProps) => {
 
   const getMealIcon = (type: string) => {
     switch (type) {
-      case 'breakfast': return '🌅';
-      case 'lunch': return '☀️';
-      case 'dinner': return '🌙';
-      default: return '🍽️';
+      case 'breakfast': return <Sunrise className="h-4 w-4" />;
+      case 'lunch': return <Sun className="h-4 w-4" />;
+      case 'dinner': return <Moon className="h-4 w-4" />;
+      default: return <UtensilsCrossed className="h-4 w-4" />;
     }
   };
 

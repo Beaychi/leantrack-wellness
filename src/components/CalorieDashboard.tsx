@@ -327,7 +327,7 @@ export default function CalorieDashboard() {
         {consumedCalories === 0 && (
           <div className="bg-primary/10 rounded-lg p-3 text-center">
             <p className="text-sm text-muted-foreground">
-              Complete your meals to see your calorie intake! 🍽️
+              Complete your meals to see your calorie intake!
             </p>
           </div>
         )}

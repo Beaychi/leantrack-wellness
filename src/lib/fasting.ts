@@ -16,7 +16,7 @@ export const FASTING_PROTOCOLS: FastingProtocol[] = [
     fastingHours: 16,
     eatingHours: 8,
     description: 'Most popular beginner-friendly protocol',
-    icon: '🌅',
+    icon: 'sunrise',
   },
   {
     id: '18-6',
@@ -24,7 +24,7 @@ export const FASTING_PROTOCOLS: FastingProtocol[] = [
     fastingHours: 18,
     eatingHours: 6,
     description: 'Intermediate level, enhanced fat burning',
-    icon: '🔥',
+    icon: 'flame',
   },
   {
     id: '20-4',
@@ -32,7 +32,7 @@ export const FASTING_PROTOCOLS: FastingProtocol[] = [
     fastingHours: 20,
     eatingHours: 4,
     description: 'Warrior Diet - One meal a day approach',
-    icon: '⚔️',
+    icon: 'sword',
   },
   {
     id: '23-1',
@@ -40,7 +40,7 @@ export const FASTING_PROTOCOLS: FastingProtocol[] = [
     fastingHours: 23,
     eatingHours: 1,
     description: 'One Meal A Day - Advanced fasters only',
-    icon: '🎯',
+    icon: 'target',
   },
   {
     id: 'custom',
@@ -48,7 +48,7 @@ export const FASTING_PROTOCOLS: FastingProtocol[] = [
     fastingHours: 0,
     eatingHours: 0,
     description: 'Set your own fasting window',
-    icon: '⚙️',
+    icon: 'settings',
   },
 ];
 

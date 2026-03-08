@@ -161,9 +161,9 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
       setDetectedViolation(violation);
       
       if (violation) {
-        toast.warning(`⚠️ Violation detected: ${getViolationLabel(violation)}! This will reset your streak.`, { duration: 5000 });
+        toast.warning(`Violation detected: ${getViolationLabel(violation)}! This will reset your streak.`, { duration: 5000 });
       } else {
-        toast.success('Food analyzed! Review and confirm below 🍽️');
+        toast.success('Food analyzed! Review and confirm below');
       }
     } catch (err) {
       console.error('Error analyzing food:', err);
@@ -202,7 +202,7 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
       });
 
       if (shouldReset) {
-        toast.error("🚨 Streak reset! Violation detected. Let's start fresh!", {
+        toast.error("Streak reset! Violation detected. Let's start fresh!", {
           duration: 5000
         });
       } else {
@@ -264,7 +264,7 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
     // Also mark the meal as complete
     markMealComplete(mealId);
 
-    toast.success("Alternative meal logged! 📝");
+    toast.success("Alternative meal logged!");
     
     resetForm();
     setOpen(false);
@@ -446,7 +446,7 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
               <Alert variant="destructive" className="mb-2">
                 <AlertTriangle className="h-4 w-4" />
                 <AlertDescription>
-                  ⚠️ <strong>{getViolationLabel(detectedViolation)}</strong> detected! 
+                  <strong>{getViolationLabel(detectedViolation)}</strong> detected! 
                   This will be logged as a violation and <strong>reset your streak</strong>.
                 </AlertDescription>
               </Alert>

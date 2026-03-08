@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getStoredData, getCurrentDayNumber } from "@/lib/storage";
-import { CheckCircle2, Calendar, Flame, TrendingUp, Award } from "lucide-react";
+import { CheckCircle2, Calendar, Flame, TrendingUp, Award, Trophy } from "lucide-react";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import WeightTracker from "@/components/WeightTracker";
@@ -19,11 +19,18 @@ export default function Progress() {
   });
   const celebratedRef = useRef(false);
 
+  const milestoneIcons: Record<number, React.ReactNode> = {
+    7: <Award className="h-5 w-5" />,
+    14: <Flame className="h-5 w-5" />,
+    21: <TrendingUp className="h-5 w-5" />,
+    30: <Trophy className="h-5 w-5" />,
+  };
+
   const milestones = [
-    { day: 7, icon: "🌟", title: "First Week" },
-    { day: 14, icon: "🔥", title: "Two Weeks Strong" },
-    { day: 21, icon: "💪", title: "Habit Formed" },
-    { day: 30, icon: "🏆", title: "One Month!" },
+    { day: 7, title: "First Week" },
+    { day: 14, title: "Two Weeks Strong" },
+    { day: 21, title: "Habit Formed" },
+    { day: 30, title: "One Month!" },
   ];
 
   const triggerConfetti = () => {
@@ -41,10 +48,10 @@ export default function Progress() {
     }
   };
 
-  const celebrateMilestone = (milestone: { day: number; icon: string; title: string }) => {
+  const celebrateMilestone = (milestone: { day: number; title: string }) => {
     triggerConfetti();
     triggerVibration();
-    toast.success(`${milestone.icon} ${milestone.title}`, {
+    toast.success(milestone.title, {
       description: `Congratulations! You've reached ${milestone.day} days!`,
       duration: 5000,
     });
@@ -131,7 +138,7 @@ export default function Progress() {
               
               {completionPercentage === 100 && (
                 <div className="bg-success/10 border border-success/30 rounded-lg p-3 text-center">
-                  <p className="text-sm font-medium text-success">🎉 All meals completed today! Amazing work!</p>
+                  <p className="text-sm font-medium text-success flex items-center justify-center gap-1"><CheckCircle2 className="h-4 w-4" /> All meals completed today! Amazing work!</p>
                 </div>
               )}
             </div>
@@ -197,7 +204,7 @@ export default function Progress() {
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="text-3xl">{milestone.icon}</div>
+                    <div className="text-primary">{milestoneIcons[milestone.day]}</div>
                     <div className="flex-1">
                       <h4 className="font-semibold">{milestone.title}</h4>
                       <p className="text-sm text-muted-foreground">{milestone.day} days</p>

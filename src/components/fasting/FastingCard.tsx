@@ -34,7 +34,7 @@ export const FastingCard = () => {
     // Auto-complete fast when timer reaches 0
     if (state.isActive && currentProgress && currentProgress.remaining <= 0) {
       endFastingSession(true);
-      toast.success("🎉 Fast Complete!", {
+      toast.success("Fast Complete!", {
         description: "Amazing discipline! You've completed your fast!",
         duration: 6000,
       });
@@ -196,7 +196,7 @@ export const FastingCard = () => {
                     transition={{ duration: 2, repeat: Infinity }}
                     className="flex items-center"
                   >
-                    🧘 Start Fasting
+                    <Timer className="h-4 w-4 mr-1" /> Start Fasting
                   </motion.span>
                 </Button>
               </div>

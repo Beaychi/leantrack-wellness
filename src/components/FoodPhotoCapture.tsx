@@ -67,7 +67,7 @@
        }
  
        setAnalysis(data);
-       toast.success('Food analyzed successfully! 🍽️');
+       toast.success('Food analyzed successfully!');
      } catch (err) {
        console.error('Error analyzing food:', err);
        toast.error('Failed to analyze image');
@@ -130,7 +130,7 @@
          return;
        }
  
-       toast.success('Food entry saved! 📸');
+       toast.success('Food entry saved!');
        resetForm();
        setOpen(false);
        onFoodLogged?.();

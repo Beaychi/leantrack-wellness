@@ -78,7 +78,7 @@ export const checkFastingNotifications = () => {
   if (percentage >= 50 && !notifState.halfwayNotified) {
     notifState.halfwayNotified = true;
     showNotification(
-      "🔥 Halfway There!",
+      "Halfway There!",
       "You're 50% through your fast. Fat burning is ramping up. Keep going!",
       "fasting-halfway"
     );
@@ -88,7 +88,7 @@ export const checkFastingNotifications = () => {
   if (percentage >= 100 && !notifState.eatingWindowOpenNotified) {
     notifState.eatingWindowOpenNotified = true;
     showNotification(
-      "🎉 Eating Window Open!",
+      "Eating Window Open!",
       "Congratulations! Your fast is complete. Time to refuel with nutritious food!",
       "fasting-eating-open"
     );
@@ -103,7 +103,7 @@ export const checkFastingNotifications = () => {
   if (now >= thirtyMinBefore && now < eatingWindowEndMs && !notifState.eatingWindowCloseNotified) {
     notifState.eatingWindowCloseNotified = true;
     showNotification(
-      "⏰ Eating Window Closing Soon",
+      "Eating Window Closing Soon",
       "Your eating window closes in 30 minutes. Finish your last meal!",
       "fasting-eating-close"
     );

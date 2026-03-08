@@ -2,7 +2,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Clock, Flame } from "lucide-react";
+import { ArrowLeft, Clock, Flame, Lightbulb } from "lucide-react";
 import { getMealPlan } from "@/lib/meal-plan";
 
 export default function RecipeDetails() {
@@ -110,7 +110,7 @@ export default function RecipeDetails() {
 
         <Card className="bg-accent/10 border-accent/30">
           <CardContent className="p-4">
-            <h3 className="font-semibold mb-2 flex items-center gap-2">💡 Important Notes</h3>
+            <h3 className="font-semibold mb-2 flex items-center gap-2"><Lightbulb className="h-4 w-4 text-accent" /> Important Notes</h3>
             <ul className="text-sm text-muted-foreground space-y-1">
               <li>• Keep oil usage minimal</li>
               <li>• Eat slowly to aid digestion</li>

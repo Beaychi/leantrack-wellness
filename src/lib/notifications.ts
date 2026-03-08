@@ -118,7 +118,7 @@ export const checkAndSendScheduledNotifications = (schedule: NotificationSchedul
     !hasNotificationBeenSentToday("wakeup")
   ) {
     sendNotification(
-      "☀️ Good Morning!",
+      "Good Morning!",
       "Time to wake up and start your day right! Remember to hydrate.",
     );
     markNotificationAsSent("wakeup");
@@ -131,7 +131,7 @@ export const checkAndSendScheduledNotifications = (schedule: NotificationSchedul
     !hasNotificationBeenSentToday("breakfast")
   ) {
     sendNotification(
-      "🌅 Breakfast Time!",
+      "Breakfast Time!",
       "Time for your healthy breakfast. Check your meal plan in LeanTrack!",
     );
     markNotificationAsSent("breakfast");
@@ -144,7 +144,7 @@ export const checkAndSendScheduledNotifications = (schedule: NotificationSchedul
     !hasNotificationBeenSentToday("lunch")
   ) {
     sendNotification(
-      "☀️ Lunch Time!",
+      "Lunch Time!",
       "Time to refuel with your healthy lunch. Stay on track!",
     );
     markNotificationAsSent("lunch");
@@ -157,7 +157,7 @@ export const checkAndSendScheduledNotifications = (schedule: NotificationSchedul
     !hasNotificationBeenSentToday("dinner")
   ) {
     sendNotification(
-      "🌙 Dinner Time!",
+      "Dinner Time!",
       "Your evening meal is ready. Keep up the great work!",
     );
     markNotificationAsSent("dinner");
@@ -170,7 +170,7 @@ export const checkAndSendScheduledNotifications = (schedule: NotificationSchedul
     !hasNotificationBeenSentToday("bedtime")
   ) {
     sendNotification(
-      "😴 Bedtime Reminder",
+      "Bedtime Reminder",
       "Time to wind down for a good night's rest. Sleep is essential for weight loss!",
     );
     markNotificationAsSent("bedtime");
@@ -188,7 +188,7 @@ export const checkMovementReminder = (intervalMinutes: number = 20) => {
     const currentHour = new Date().getHours();
     if (currentHour >= 9 && currentHour < 18) {
       sendNotification(
-        "💪 Move Your Body!",
+        "Move Your Body!",
         "Time for a 2-minute movement break. Stand up, stretch, or walk around!",
       );
       lastMovementNotification = now;
@@ -225,7 +225,7 @@ export const stopNotificationService = () => {
 // Send a test notification with sound
 export const sendTestNotification = () => {
   sendNotification(
-    "✅ Notifications Enabled!",
+    "Notifications Enabled!",
     "You'll receive reminders for meals, movement, and bedtime. Let's do this!",
   );
 };

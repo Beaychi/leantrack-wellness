@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Check, Clock, ChefHat, Utensils } from "lucide-react";
+import { Check, Clock, ChefHat, Utensils, Sun, Moon, UtensilsCrossed } from "lucide-react";
 import { Meal } from "@/lib/dietPlan";
 import { markMealComplete, isMealComplete, getAlternativeMealForToday } from "@/lib/storage";
 import { MealLogDialog } from "./MealLogDialog";
@@ -37,11 +37,11 @@ export const MealCard = ({ meal }: MealCardProps) => {
   const getMealIcon = (type: string) => {
     switch (type) {
       case 'meal1':
-        return '☀️';
+        return <Sun className="h-4 w-4" />;
       case 'meal2':
-        return '🌙';
+        return <Moon className="h-4 w-4" />;
       default:
-        return '🍽️';
+        return <UtensilsCrossed className="h-4 w-4" />;
     }
   };
 
