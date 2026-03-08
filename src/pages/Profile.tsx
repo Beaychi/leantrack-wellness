@@ -352,7 +352,7 @@ export default function Profile() {
         )}
 
         {/* BMI Calculator */}
-        <BMICalculator heightValue={profile.height} heightUnit={profile.heightUnit} />
+        <BMICalculator heightValue={profile.height} heightInches={profile.heightInches} heightUnit={profile.heightUnit} />
 
         {/* Body Measurements */}
         <MeasurementsTracker />
