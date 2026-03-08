@@ -40,7 +40,7 @@ export const FASTING_PROTOCOLS: FastingProtocol[] = [
     fastingHours: 23,
     eatingHours: 1,
     description: 'One Meal A Day - Advanced fasters only',
-    icon: '🎯',
+    icon: 'target',
   },
   {
     id: 'custom',
