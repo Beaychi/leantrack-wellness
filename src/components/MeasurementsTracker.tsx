@@ -184,7 +184,6 @@ export default function MeasurementsTracker() {
                     : "bg-muted/50 hover:bg-muted"
                 }`}
               >
-                <span className="text-lg">{MEASUREMENT_ICONS[type]}</span>
                 <p className="text-xs font-medium truncate">{MEASUREMENT_LABELS[type]}</p>
                 {latest ? (
                   <p className="text-sm font-bold">

@@ -233,8 +233,6 @@ export default function Progress() {
           </CardContent>
         </Card>
 
-        {/* Body Measurements Tracker */}
-        <MeasurementsTracker />
 
         {/* Weight Tracker */}
         <WeightTracker />

@@ -132,10 +132,6 @@ export default function WeightTracker() {
             <Scale className="h-5 w-5" />
             Weight Tracker
           </CardTitle>
-          <Button variant="ghost" size="sm" onClick={handleExportData}>
-            <Download className="h-4 w-4 mr-1" />
-            Export
-          </Button>
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
