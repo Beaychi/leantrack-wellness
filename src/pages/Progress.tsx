@@ -48,10 +48,10 @@ export default function Progress() {
     }
   };
 
-  const celebrateMilestone = (milestone: { day: number; icon: string; title: string }) => {
+  const celebrateMilestone = (milestone: { day: number; title: string }) => {
     triggerConfetti();
     triggerVibration();
-    toast.success(`${milestone.icon} ${milestone.title}`, {
+    toast.success(milestone.title, {
       description: `Congratulations! You've reached ${milestone.day} days!`,
       duration: 5000,
     });
