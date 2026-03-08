@@ -32,7 +32,7 @@ export const logCheat = (cheat: Omit<CheatLog, 'resetStreak'>): boolean => {
   const data = getStoredData();
   if (!data) return false;
 
-  const shouldReset = STREAK_RESET_VIOLATIONS.includes(cheat.cheatType);
+  const shouldReset = getStreakResetViolations().includes(cheat.cheatType);
   
   const cheatLog: CheatLog = {
     ...cheat,
