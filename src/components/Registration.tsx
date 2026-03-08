@@ -411,9 +411,9 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
                 </div>
               </motion.div>
               <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}>
-                <Label htmlFor="goalWeight">Goal Weight (optional)</Label>
+                <Label htmlFor="currentWeight">Current Weight</Label>
                 <div className="flex gap-2">
-                  <Input id="goalWeight" type="number" placeholder="Enter goal weight" value={data.goalWeight} onChange={e => setData(prev => ({ ...prev, goalWeight: e.target.value }))} className="flex-1 h-12" />
+                  <Input id="currentWeight" type="number" placeholder="Enter current weight" value={data.currentWeight} onChange={e => setData(prev => ({ ...prev, currentWeight: e.target.value }))} className="flex-1 h-12" />
                   <Select value={data.weightUnit} onValueChange={(v: "kg" | "lbs") => setData(prev => ({ ...prev, weightUnit: v }))}>
                     <SelectTrigger className="w-24 h-12"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -421,6 +421,12 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
                       <SelectItem value="lbs">lbs</SelectItem>
                     </SelectContent>
                   </Select>
+                </div>
+              </motion.div>
+              <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 }}>
+                <Label htmlFor="goalWeight">Goal Weight (optional)</Label>
+                <div className="flex gap-2">
+                  <Input id="goalWeight" type="number" placeholder="Enter goal weight" value={data.goalWeight} onChange={e => setData(prev => ({ ...prev, goalWeight: e.target.value }))} className="flex-1 h-12" />
                 </div>
               </motion.div>
             </div>

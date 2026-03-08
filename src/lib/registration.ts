@@ -56,6 +56,7 @@ export const getDefaultRegistration = (): UserRegistration => ({
   height: '',
   heightInches: '',
   heightUnit: 'cm',
+  currentWeight: '',
   goalWeight: '',
   weightUnit: 'kg',
   email: '',
