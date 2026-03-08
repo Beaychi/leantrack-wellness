@@ -11,6 +11,7 @@ export interface UserRegistration {
   height: string;
   heightInches: string;
   heightUnit: 'cm' | 'ft';
+  currentWeight: string;
   goalWeight: string;
   weightUnit: 'kg' | 'lbs';
   email: string;
