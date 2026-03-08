@@ -182,7 +182,7 @@ export default function Meals() {
                             : 'border-muted bg-muted/30 text-muted-foreground hover:border-primary/40'
                         }`}
                       >
-                        <span className="text-lg">{type.label}</span>
+                        <span className="text-lg flex items-center gap-1"><type.Icon className="h-4 w-4" /> {type.label}</span>
                         <span className="text-xs">{type.desc}</span>
                       </button>
                     );
