@@ -1,0 +1,130 @@
+import "https://deno.land/x/xhr@0.1.0/mod.ts";
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { country, allergies, schedule } = await req.json();
+
+    const allergyText = allergies.length > 0
+      ? `The user is allergic to or cannot eat: ${allergies.join(', ')}. COMPLETELY EXCLUDE any meals containing these ingredients.`
+      : 'The user has no food allergies.';
+
+    const scheduleText = schedule
+      ? `Breakfast at ${schedule.breakfastTime}, Lunch at ${schedule.lunchTime}, Dinner at ${schedule.dinnerTime}.`
+      : 'Standard meal times.';
+
+    const prompt = `Generate a 7-day meal plan for someone from ${country}. The meals should be inspired by ${country}'s cuisine and local foods.
+
+${allergyText}
+
+Schedule: ${scheduleText}
+
+IMPORTANT RULES:
+- Each day must have exactly 3 meals: breakfast, lunch, and dinner
+- All meals must be healthy and suitable for weight loss
+- Keep portions moderate
+- Use ingredients commonly available in ${country}
+- Each meal should include nutritional estimates
+- DO NOT include any ingredient the user is allergic to
+- Make meals practical and easy to prepare
+
+Return ONLY valid JSON in this exact format (no markdown, no explanation):
+{
+  "plan": [
+    {
+      "day": 1,
+      "meals": [
+        {
+          "id": "d1-breakfast",
+          "type": "breakfast",
+          "name": "Meal Name",
+          "description": "Short description",
+          "time": "${schedule?.breakfastTime || '07:30'}",
+          "ingredients": ["ingredient 1", "ingredient 2"],
+          "instructions": ["step 1", "step 2"],
+          "nutritionalInfo": {
+            "calories": 350,
+            "protein": "20g",
+            "carbs": "40g",
+            "fats": "10g"
+          }
+        },
+        {
+          "id": "d1-lunch",
+          "type": "lunch",
+          "name": "Meal Name",
+          "description": "Short description",
+          "time": "${schedule?.lunchTime || '13:00'}",
+          "ingredients": ["ingredient 1"],
+          "instructions": ["step 1"],
+          "nutritionalInfo": { "calories": 450, "protein": "25g", "carbs": "50g", "fats": "12g" }
+        },
+        {
+          "id": "d1-dinner",
+          "type": "dinner",
+          "name": "Meal Name",
+          "description": "Short description",
+          "time": "${schedule?.dinnerTime || '19:00'}",
+          "ingredients": ["ingredient 1"],
+          "instructions": ["step 1"],
+          "nutritionalInfo": { "calories": 400, "protein": "22g", "carbs": "45g", "fats": "10g" }
+        }
+      ],
+      "waterIntake": "2-3 liters",
+      "notes": "Motivational note for the day"
+    }
+  ]
+}
+
+Generate all 7 days. Make each day unique with different meals.`;
+
+    const response = await fetch('https://api.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${Deno.env.get('LOVABLE_API_KEY')}`,
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: [
+          { role: 'system', content: 'You are a nutritionist who creates personalized meal plans. Return ONLY valid JSON, no markdown formatting.' },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.7,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('AI API error:', errorText);
+      throw new Error(`AI API error: ${response.status}`);
+    }
+
+    const aiResponse = await response.json();
+    let content = aiResponse.choices[0].message.content;
+    
+    // Strip markdown code fences if present
+    content = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+    
+    const mealPlan = JSON.parse(content);
+
+    return new Response(JSON.stringify(mealPlan), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  } catch (error) {
+    console.error('Error generating meal plan:', error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
