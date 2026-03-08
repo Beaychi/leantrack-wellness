@@ -284,15 +284,30 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
             </div>
           </div>
 
-          {/* End confirmation dialog */}
-          <ConfirmDialog
-            open={showEndConfirm}
-            onOpenChange={setShowEndConfirm}
-            title="End Fast Early?"
-            description="Are you sure you want to end your fast? Your progress will be saved but marked as incomplete."
-            confirmText="End Fast"
-            onConfirm={handleEndEarly}
-          />
+          {/* End confirmation dialog - must be outside fasting overlay z-index */}
+          {showEndConfirm && (
+            <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50">
+              <div className="bg-background rounded-xl p-6 max-w-sm mx-4 shadow-xl space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-full bg-primary/10">
+                    <AlertTriangle className="h-5 w-5 text-primary" />
+                  </div>
+                  <h3 className="font-semibold text-lg text-foreground">End Fast Early?</h3>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Are you sure you want to end your fast? Your progress will be saved but marked as incomplete.
+                </p>
+                <div className="flex gap-2 justify-end">
+                  <Button variant="outline" onClick={() => setShowEndConfirm(false)}>
+                    Cancel
+                  </Button>
+                  <Button onClick={() => { setShowEndConfirm(false); handleEndEarly(); }}>
+                    End Fast
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
         </motion.div>
       )}
     </AnimatePresence>
