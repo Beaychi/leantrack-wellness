@@ -142,7 +142,7 @@ export default function Home() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h1 className="text-3xl font-bold mb-1">LeanTrack</h1>
-              <p className="text-primary-foreground/90 text-sm">{getGreeting()}</p>
+              <p className="text-primary-foreground/90 text-sm">Your wellness journey</p>
             </div>
             <div className="text-right">
               <div className="text-2xl font-bold">Day {dayNumber}</div>
@@ -151,7 +151,7 @@ export default function Home() {
           </div>
 
           <div className="bg-primary-foreground/10 backdrop-blur-sm rounded-2xl p-4 mt-4">
-            <p className="text-center font-medium">{randomQuote}</p>
+            <p className="text-center font-medium">{getGreeting()}</p>
           </div>
         </div>
       </div>
