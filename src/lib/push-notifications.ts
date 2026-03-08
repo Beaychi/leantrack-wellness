@@ -138,10 +138,12 @@ async function saveSubscription(subscription: PushSubscription): Promise<void> {
 export async function getSubscription(): Promise<PushSubscription | null> {
   if (!isPushSupported()) return null;
 
-  const registration = await navigator.serviceWorker.getRegistration();
-  if (!registration) return null;
-
-  return (registration as any).pushManager.getSubscription();
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    return registration.pushManager.getSubscription();
+  } catch {
+    return null;
+  }
 }
 
 // Unsubscribe from push
