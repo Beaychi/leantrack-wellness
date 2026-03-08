@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +10,49 @@ import { logCheat } from "@/lib/storage";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
+const FIXED_CHEAT_OPTIONS = [
+  { value: 'sugary-drink', label: 'Sugary Drink/Soda', resetsStreak: true },
+  { value: 'alcohol', label: 'Alcohol', resetsStreak: true },
+  { value: 'peanuts', label: 'Peanuts', resetsStreak: true },
+  { value: 'pizza', label: 'Pizza', resetsStreak: true },
+  { value: 'pasta', label: 'Pasta & Noodles', resetsStreak: true },
+  { value: 'fast-food', label: 'Fast Food', resetsStreak: true },
+  { value: 'fried-food', label: 'Fried Foods', resetsStreak: true },
+  { value: 'junk-food', label: 'Junk Food & Sweets', resetsStreak: true },
+  { value: 'processed-meat', label: 'Processed Meat', resetsStreak: true },
+  { value: 'excess-oil', label: 'Used Too Much Oil', resetsStreak: false },
+  { value: 'large-portion', label: 'Ate Large Portion', resetsStreak: false },
+  { value: 'skipped-meal', label: 'Skipped Planned Meal', resetsStreak: false },
+  { value: 'late-eating', label: 'Ate Too Late', resetsStreak: false },
+  { value: 'other', label: 'Other Violation', resetsStreak: false },
+];
+
 export const CheatLogDialog = () => {
   const [open, setOpen] = useState(false);
   const [cheatType, setCheatType] = useState("");
   const [description, setDescription] = useState("");
   const [notes, setNotes] = useState("");
+  const [customItems, setCustomItems] = useState<string[]>([]);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('leantrack_custom_cheat_items');
+      if (stored) {
+        setCustomItems(JSON.parse(stored));
+      }
+    } catch {}
+  }, [open]);
+
+  const allOptions = [
+    ...FIXED_CHEAT_OPTIONS,
+    ...customItems.map(item => ({
+      value: `custom-${item.toLowerCase().replace(/\s+/g, '-')}`,
+      label: item,
+      resetsStreak: true,
+    })),
+  ];
+
+  const resetItems = allOptions.filter(o => o.resetsStreak).map(o => o.label);
 
   const handleSubmit = () => {
     if (!cheatType || !description) {
@@ -39,7 +77,6 @@ export const CheatLogDialog = () => {
       });
     }
 
-    // Reset form
     setCheatType("");
     setDescription("");
     setNotes("");
@@ -61,7 +98,7 @@ export const CheatLogDialog = () => {
         
         <Alert variant="destructive" className="my-4">
           <AlertDescription>
-            Certain violations (sugary drinks, alcohol, bread, peanuts) will reset your streak to Day 1.
+            These items will reset your streak: {resetItems.join(', ')}.
           </AlertDescription>
         </Alert>
 
@@ -73,15 +110,11 @@ export const CheatLogDialog = () => {
                 <SelectValue placeholder="Select violation type" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="sugary-drink">Sugary Drink/Soda (RESETS STREAK)</SelectItem>
-                <SelectItem value="alcohol">Alcohol (RESETS STREAK)</SelectItem>
-                <SelectItem value="bread">Bread (RESETS STREAK)</SelectItem>
-                <SelectItem value="peanuts">Peanuts (RESETS STREAK)</SelectItem>
-                <SelectItem value="excess-oil">Used Too Much Oil</SelectItem>
-                <SelectItem value="large-portion">Ate Large Portion</SelectItem>
-                <SelectItem value="skipped-meal">Skipped Planned Meal</SelectItem>
-                <SelectItem value="late-eating">Ate Too Late</SelectItem>
-                <SelectItem value="other">Other Violation</SelectItem>
+                {allOptions.map(opt => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}{opt.resetsStreak ? ' (RESETS STREAK)' : ''}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
