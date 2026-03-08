@@ -49,8 +49,44 @@ export default function Settings() {
 
   const handleResetOnboarding = () => setShowResetAppDialog(true);
 
-  const confirmResetApp = () => {
-    localStorage.removeItem('leantrack_data');
+  const confirmResetApp = async () => {
+    // Clear all localStorage keys
+    const keysToRemove = [
+      'leantrack_data',
+      'leantrack_profile',
+      'leantrack_registration',
+      'leantrack_meal_plan',
+      'leantrack_fasting',
+      'leantrack_fasting_notifications',
+      'leantrack_device_id',
+    ];
+    keysToRemove.forEach(key => localStorage.removeItem(key));
+
+    // Clear cloud data
+    try {
+      const deviceId = localStorage.getItem('leantrack_device_id');
+      
+      // Delete food entries
+      await supabase.from('food_entries').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+      
+      // Delete email subscriptions
+      await supabase.from('email_subscriptions').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+      
+      // Delete notification settings
+      await supabase.from('notification_settings').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+      
+      // Delete push subscriptions
+      await supabase.from('push_subscriptions').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+
+      // Delete food photos from storage
+      const { data: files } = await supabase.storage.from('food-photos').list();
+      if (files && files.length > 0) {
+        await supabase.storage.from('food-photos').remove(files.map(f => f.name));
+      }
+    } catch (error) {
+      console.error('Error clearing cloud data:', error);
+    }
+
     toast.success("App reset! Refreshing...");
     setShowResetAppDialog(false);
     setTimeout(() => window.location.reload(), 500);
