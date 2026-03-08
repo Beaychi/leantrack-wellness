@@ -31,7 +31,7 @@ import {
   stopNotificationService,
   sendTestNotification 
 } from "@/lib/notifications";
-import { type SoundOption } from "@/lib/push-notifications";
+import { subscribeToPush, getSubscription, saveNotificationSettings, unsubscribeFromPush, type SoundOption } from "@/lib/push-notifications";
 import { gatherExportData, downloadCSV } from "@/lib/export-data";
 
 export default function Settings() {
@@ -145,7 +145,28 @@ export default function Settings() {
           movementInterval: settings.movementInterval || 45,
         }, settings.movementReminders);
         sendTestNotification();
-        toast.success("Notifications enabled! You'll get timely reminders.");
+
+        // Subscribe to Web Push for background notifications
+        try {
+          const subscription = await subscribeToPush();
+          if (subscription) {
+            await saveNotificationSettings(subscription.endpoint, {
+              notifications_enabled: true,
+              breakfast_time: settings.mealReminders.breakfast,
+              lunch_time: settings.mealReminders.lunch,
+              dinner_time: settings.mealReminders.dinner,
+              bedtime: settings.bedtime,
+              wakeup_time: settings.wakeupTime,
+              movement_enabled: settings.movementReminders,
+              movement_interval: settings.movementInterval || 45,
+            });
+            console.log('Push subscription and settings synced to backend');
+          }
+        } catch (e) {
+          console.error('Failed to set up background push:', e);
+        }
+
+        toast.success("Notifications enabled! You'll get reminders even when the app is closed.");
       } else {
         toast.error("Please enable notifications in your browser settings to continue.");
       }
@@ -153,6 +174,19 @@ export default function Settings() {
       saveStoredData({ notificationsEnabled: false });
       setSettings({ ...settings, notificationsEnabled: false });
       stopNotificationService();
+
+      // Disable background push
+      try {
+        const subscription = await getSubscription();
+        if (subscription) {
+          await saveNotificationSettings(subscription.endpoint, {
+            notifications_enabled: false,
+          });
+        }
+      } catch (e) {
+        console.error('Failed to disable background push:', e);
+      }
+
       toast.success("Notifications disabled");
     }
   };
@@ -172,6 +206,20 @@ export default function Settings() {
       }, settings.movementReminders);
     }
     toast.success(`${meal.charAt(0).toUpperCase() + meal.slice(1)} time updated!`);
+
+    // Sync to backend for background notifications
+    syncSettingsToBackend({ [`${meal}_time`]: time });
+  };
+
+  const syncSettingsToBackend = async (partialSettings: Record<string, any>) => {
+    try {
+      const subscription = await getSubscription();
+      if (subscription) {
+        await saveNotificationSettings(subscription.endpoint, partialSettings);
+      }
+    } catch (e) {
+      console.error('Failed to sync settings to backend:', e);
+    }
   };
 
   const handleToggleMovementReminders = (enabled: boolean) => {
@@ -187,6 +235,7 @@ export default function Settings() {
         movementInterval: settings.movementInterval || 45,
       }, enabled);
     }
+    syncSettingsToBackend({ movement_enabled: enabled });
     toast.success(enabled ? "Movement reminders enabled!" : "Movement reminders disabled");
   };
 
