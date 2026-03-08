@@ -204,7 +204,7 @@ export default function Progress() {
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="text-3xl">{milestone.icon}</div>
+                    <div className="text-primary">{milestoneIcons[milestone.day]}</div>
                     <div className="flex-1">
                       <h4 className="font-semibold">{milestone.title}</h4>
                       <p className="text-sm text-muted-foreground">{milestone.day} days</p>

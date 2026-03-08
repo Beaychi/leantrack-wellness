@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { 
-  User, Moon, Sun, Palette, Mail, Send, Camera, Pencil, Save
+  User, Moon, Sun, Palette, Mail, Send, Camera, Pencil, Save, CheckCircle2
 } from "lucide-react";
 import { getStoredData, saveStoredData, getDefaultData } from "@/lib/storage";
 import { toast } from "sonner";
