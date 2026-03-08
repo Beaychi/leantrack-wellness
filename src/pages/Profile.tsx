@@ -225,7 +225,7 @@ export default function Profile() {
             <h1 className="text-2xl font-bold">{profile.fullName || "Your Profile"}</h1>
             <p className="text-primary-foreground/80 text-sm">
               {profile.age ? `${profile.age} yrs` : ""}{profile.age && profile.gender ? " · " : ""}{profile.gender || ""}
-              {profile.height ? ` · ${profile.height} ${profile.heightUnit}` : ""}
+              {profile.height ? ` · ${profile.heightUnit === "ft" ? `${profile.height}'${profile.heightInches || 0}"` : `${profile.height} cm`}` : ""}
             </p>
           </div>
           <Button
