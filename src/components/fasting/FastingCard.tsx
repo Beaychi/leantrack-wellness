@@ -196,7 +196,7 @@ export const FastingCard = () => {
                     transition={{ duration: 2, repeat: Infinity }}
                     className="flex items-center"
                   >
-                    🧘 Start Fasting
+                    <Timer className="h-4 w-4 mr-1" /> Start Fasting
                   </motion.span>
                 </Button>
               </div>

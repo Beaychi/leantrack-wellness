@@ -130,7 +130,7 @@
          return;
        }
  
-       toast.success('Food entry saved! 📸');
+       toast.success('Food entry saved!');
        resetForm();
        setOpen(false);
        onFoodLogged?.();

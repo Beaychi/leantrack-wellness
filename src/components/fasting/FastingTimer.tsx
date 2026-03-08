@@ -62,7 +62,7 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
       navigator.vibrate([200, 100, 200, 100, 400]);
     }
 
-    toast.success("🎉 Fast Complete!", {
+    toast.success("Fast Complete!", {
       description: "Amazing discipline! You've completed your fast!",
       duration: 6000,
     });

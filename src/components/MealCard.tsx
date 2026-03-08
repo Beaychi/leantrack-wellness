@@ -37,11 +37,11 @@ export const MealCard = ({ meal }: MealCardProps) => {
   const getMealIcon = (type: string) => {
     switch (type) {
       case 'meal1':
-        return '☀️';
+        return <Sun className="h-4 w-4" />;
       case 'meal2':
-        return '🌙';
+        return <Moon className="h-4 w-4" />;
       default:
-        return '🍽️';
+        return <UtensilsCrossed className="h-4 w-4" />;
     }
   };
 

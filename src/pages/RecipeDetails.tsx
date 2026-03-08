@@ -110,7 +110,7 @@ export default function RecipeDetails() {
 
         <Card className="bg-accent/10 border-accent/30">
           <CardContent className="p-4">
-            <h3 className="font-semibold mb-2 flex items-center gap-2">💡 Important Notes</h3>
+            <h3 className="font-semibold mb-2 flex items-center gap-2"><Lightbulb className="h-4 w-4 text-accent" /> Important Notes</h3>
             <ul className="text-sm text-muted-foreground space-y-1">
               <li>• Keep oil usage minimal</li>
               <li>• Eat slowly to aid digestion</li>

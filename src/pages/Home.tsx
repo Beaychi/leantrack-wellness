@@ -109,12 +109,12 @@ export default function Home() {
     const hour = new Date().getHours();
     const name = getProfileName();
     const nameStr = name ? `, ${name}` : "";
-    if (hour < 6) return `🌙 Rest well${nameStr}! Getting enough sleep is key.`;
-    if (hour < 12) return `☀️ Good morning${nameStr}! Ready to crush your goals?`;
-    if (hour < 14) return `🍽️ Hey${nameStr}! Don't forget your midday fuel.`;
-    if (hour < 17) return `💪 Keep going${nameStr}! You're doing great today.`;
-    if (hour < 20) return `🌇 Good evening${nameStr}! How was your day?`;
-    return `🌙 Wind down${nameStr}. You earned some rest tonight.`;
+    if (hour < 6) return `Rest well${nameStr}! Getting enough sleep is key.`;
+    if (hour < 12) return `Good morning${nameStr}! Ready to crush your goals?`;
+    if (hour < 14) return `Hey${nameStr}! Don't forget your midday fuel.`;
+    if (hour < 17) return `Keep going${nameStr}! You're doing great today.`;
+    if (hour < 20) return `Good evening${nameStr}! How was your day?`;
+    return `Wind down${nameStr}. You earned some rest tonight.`;
   };
 
   return (

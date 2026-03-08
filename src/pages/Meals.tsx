@@ -288,7 +288,7 @@ export default function Meals() {
             {/* Water Reminder */}
             <Card className="bg-primary/10 border-primary/30">
               <CardContent className="p-4 text-center">
-                <div className="text-3xl mb-2">💧</div>
+                <Droplets className="h-8 w-8 mx-auto mb-2 text-primary" />
                 <h3 className="font-semibold mb-1">Don't Forget Water!</h3>
                 <p className="text-sm text-muted-foreground">
                   Aim for {currentDayPlan?.waterIntake || '2-3 liters'} throughout the day

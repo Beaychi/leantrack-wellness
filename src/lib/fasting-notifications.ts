@@ -103,7 +103,7 @@ export const checkFastingNotifications = () => {
   if (now >= thirtyMinBefore && now < eatingWindowEndMs && !notifState.eatingWindowCloseNotified) {
     notifState.eatingWindowCloseNotified = true;
     showNotification(
-      "⏰ Eating Window Closing Soon",
+      "Eating Window Closing Soon",
       "Your eating window closes in 30 minutes. Finish your last meal!",
       "fasting-eating-close"
     );

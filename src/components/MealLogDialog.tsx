@@ -264,7 +264,7 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
     // Also mark the meal as complete
     markMealComplete(mealId);
 
-    toast.success("Alternative meal logged! 📝");
+    toast.success("Alternative meal logged!");
     
     resetForm();
     setOpen(false);

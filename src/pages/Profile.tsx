@@ -449,7 +449,7 @@ export default function Profile() {
               <Button className="flex-1" onClick={handleSaveEmail} disabled={isSavingEmail}>{isSavingEmail ? "Saving..." : "Save Email Preferences"}</Button>
               {emailSubscriptionId && <Button variant="destructive" onClick={handleUnsubscribe} disabled={isSavingEmail}>Unsubscribe</Button>}
             </div>
-            {emailSubscriptionId && <p className="text-sm text-muted-foreground text-center">✓ Reports will be sent automatically based on your preferences</p>}
+            {emailSubscriptionId && <p className="text-sm text-muted-foreground text-center flex items-center justify-center gap-1"><CheckCircle2 className="h-4 w-4 text-success" /> Reports will be sent automatically based on your preferences</p>}
             <Separator />
             <div className="space-y-2">
               <p className="text-sm font-medium">Send Report Now</p>

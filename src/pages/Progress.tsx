@@ -138,7 +138,7 @@ export default function Progress() {
               
               {completionPercentage === 100 && (
                 <div className="bg-success/10 border border-success/30 rounded-lg p-3 text-center">
-                  <p className="text-sm font-medium text-success">🎉 All meals completed today! Amazing work!</p>
+                  <p className="text-sm font-medium text-success flex items-center justify-center gap-1"><CheckCircle2 className="h-4 w-4" /> All meals completed today! Amazing work!</p>
                 </div>
               )}
             </div>

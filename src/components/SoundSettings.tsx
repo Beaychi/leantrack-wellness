@@ -118,13 +118,13 @@ export function SoundSettings({ sounds, onSoundChange }: SoundSettingsProps) {
   };
 
   const soundTypes = [
-    { key: 'wakeup' as const, label: 'Wake-up', icon: '☀️' },
-    { key: 'breakfast' as const, label: 'Breakfast', icon: '🍳' },
-    { key: 'lunch' as const, label: 'Lunch', icon: '🥗' },
-    { key: 'dinner' as const, label: 'Dinner', icon: '🍽️' },
-    { key: 'bedtime' as const, label: 'Bedtime', icon: '🌙' },
-    { key: 'movement' as const, label: 'Movement', icon: '🏃' },
-    { key: 'exercise' as const, label: 'Exercise Complete', icon: '💪' },
+    { key: 'wakeup' as const, label: 'Wake-up', icon: <Sun className="h-4 w-4" /> },
+    { key: 'breakfast' as const, label: 'Breakfast', icon: <Egg className="h-4 w-4" /> },
+    { key: 'lunch' as const, label: 'Lunch', icon: <Salad className="h-4 w-4" /> },
+    { key: 'dinner' as const, label: 'Dinner', icon: <UtensilsCrossed className="h-4 w-4" /> },
+    { key: 'bedtime' as const, label: 'Bedtime', icon: <Moon className="h-4 w-4" /> },
+    { key: 'movement' as const, label: 'Movement', icon: <Activity className="h-4 w-4" /> },
+    { key: 'exercise' as const, label: 'Exercise Complete', icon: <Dumbbell className="h-4 w-4" /> },
   ];
 
   return (

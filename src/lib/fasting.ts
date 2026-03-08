@@ -48,7 +48,7 @@ export const FASTING_PROTOCOLS: FastingProtocol[] = [
     fastingHours: 0,
     eatingHours: 0,
     description: 'Set your own fasting window',
-    icon: '⚙️',
+    icon: 'settings',
   },
 ];
 
