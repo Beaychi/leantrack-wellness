@@ -153,6 +153,7 @@ export default function Meals() {
               </Button>
             </CardContent>
           </Card>
+        ) : (
           <>
             {/* Regenerate button */}
             <div className="flex justify-end">
