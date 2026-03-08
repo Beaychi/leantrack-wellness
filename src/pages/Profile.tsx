@@ -337,7 +337,7 @@ export default function Profile() {
                 {profile.height && (
                   <div className="text-center p-3 rounded-lg bg-muted/50">
                     <p className="text-xs text-muted-foreground">Height</p>
-                    <p className="text-lg font-bold">{profile.height} <span className="text-xs">{profile.heightUnit}</span></p>
+                    <p className="text-lg font-bold">{profile.heightUnit === "ft" ? `${profile.height}'${profile.heightInches || 0}"` : `${profile.height} cm`}</p>
                   </div>
                 )}
                 {profile.goalWeight && (
