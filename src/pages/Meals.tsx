@@ -110,35 +110,51 @@ export default function Meals() {
       <div className="max-w-4xl mx-auto px-4 space-y-6">
         {!mealPlan ? (
           /* No meal plan yet - show generation prompt */
-          <Card className="border-2 border-dashed border-primary/30">
-            <CardContent className="p-8 text-center space-y-4">
-              <div className="inline-flex p-4 rounded-full bg-primary/10 mb-2">
-                <Sparkles className="h-10 w-10 text-primary" />
+          {isGenerating ? (
+            <div className="space-y-6 animate-fade-in">
+              <div className="text-center space-y-3 py-4">
+                <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto" />
+                <h3 className="text-lg font-semibold">Crafting your meal plan...</h3>
+                <p className="text-sm text-muted-foreground">This may take up to 30 seconds</p>
               </div>
-              <h3 className="text-xl font-bold">Generate Your Meal Plan</h3>
-              <p className="text-muted-foreground max-w-md mx-auto">
-                We'll create a personalized 7-day meal plan based on your country's cuisine and dietary needs.
-              </p>
-              <Button
-                onClick={generateMealPlan}
-                disabled={isGenerating}
-                size="lg"
-                className="min-w-48"
-              >
-                {isGenerating ? (
-                  <>
-                    <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                    Generating...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-5 w-5 mr-2" />
-                    Generate Meal Plan
-                  </>
-                )}
-              </Button>
-            </CardContent>
-          </Card>
+              {[1, 2, 3].map(i => (
+                <Card key={i} className="overflow-hidden">
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex items-center gap-3">
+                      <Skeleton className="h-12 w-12 rounded-full" />
+                      <div className="space-y-2 flex-1">
+                        <Skeleton className="h-4 w-3/4" />
+                        <Skeleton className="h-3 w-1/2" />
+                      </div>
+                    </div>
+                    <Skeleton className="h-3 w-full" />
+                    <Skeleton className="h-3 w-5/6" />
+                    <div className="flex gap-2 pt-1">
+                      <Skeleton className="h-6 w-16 rounded-full" />
+                      <Skeleton className="h-6 w-16 rounded-full" />
+                      <Skeleton className="h-6 w-16 rounded-full" />
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card className="border-2 border-dashed border-primary/30">
+              <CardContent className="p-8 text-center space-y-4">
+                <div className="inline-flex p-4 rounded-full bg-primary/10 mb-2">
+                  <Sparkles className="h-10 w-10 text-primary" />
+                </div>
+                <h3 className="text-xl font-bold">Generate Your Meal Plan</h3>
+                <p className="text-muted-foreground max-w-md mx-auto">
+                  We'll create a personalized 7-day meal plan based on your country's cuisine and dietary needs.
+                </p>
+                <Button onClick={generateMealPlan} size="lg" className="min-w-48">
+                  <Sparkles className="h-5 w-5 mr-2" />
+                  Generate Meal Plan
+                </Button>
+              </CardContent>
+            </Card>
+          )}
         ) : (
           <>
             {/* Regenerate button */}
