@@ -14,9 +14,10 @@ import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 import Install from "./pages/Install";
 import NotFound from "./pages/NotFound";
-import { Onboarding } from "./components/Onboarding";
+import { Registration } from "./components/Registration";
 import { BottomNav } from "./components/BottomNav";
 import { getStoredData, getDefaultData, saveStoredData } from "./lib/storage";
+import { getRegistration } from "./lib/registration";
 import { startNotificationService, initializeNotificationTracking } from "./lib/notifications";
 import { registerServiceWorker } from "./lib/push-notifications";
 
