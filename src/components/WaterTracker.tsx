@@ -6,6 +6,7 @@ import { getWaterIntakeToday, logWaterIntake } from "@/lib/storage";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { pushEvents } from "@/lib/push-events";
 
 interface WaterTrackerProps {
   dailyGoal?: number;
@@ -47,6 +48,7 @@ export function WaterTracker({ dailyGoal = 8 }: WaterTrackerProps) {
     if (newCount >= dailyGoal && !celebrated) {
       setCelebrated(true);
       triggerCelebration();
+      pushEvents.waterGoalReached();
     } else if (newCount < dailyGoal) {
       toast.success(`Glass ${newCount} logged! ${dailyGoal - newCount} more to reach your goal`);
     }

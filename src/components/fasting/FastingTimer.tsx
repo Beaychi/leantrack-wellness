@@ -12,6 +12,7 @@ import {
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
+import { pushEvents } from "@/lib/push-events";
 
 interface FastingTimerProps {
   isOpen: boolean;
@@ -66,6 +67,10 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
       description: "Amazing discipline! You've completed your fast!",
       duration: 6000,
     });
+
+    // Send background push notification
+    const protocolName = protocol?.name || 'Custom';
+    pushEvents.fastingComplete(protocolName);
 
     onFastComplete();
   };

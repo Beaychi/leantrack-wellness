@@ -17,6 +17,7 @@ import { getMealPlan, getDynamicTodaysMeals, DynamicMeal } from "@/lib/meal-plan
 import { useStorageSync } from "@/hooks/use-storage-sync";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
+import { pushEvents } from "@/lib/push-events";
 
 export default function Home() {
   const navigate = useNavigate();
@@ -42,6 +43,7 @@ export default function Home() {
       description: "Amazing job! You've finished all your meals for today!",
       duration: 5000,
     });
+    pushEvents.allMealsCompleted();
   }, []);
 
   const loadData = useCallback(() => {

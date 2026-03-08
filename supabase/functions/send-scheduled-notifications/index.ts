@@ -6,7 +6,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Notification messages for each type
+// All notification messages
 const NOTIFICATION_MESSAGES: Record<string, { title: string; body: string }> = {
   wakeup: {
     title: "Good Morning! ☀️",
@@ -22,17 +22,64 @@ const NOTIFICATION_MESSAGES: Record<string, { title: string; body: string }> = {
   },
   dinner: {
     title: "Dinner Time! 🍽️",
-    body: "Your evening meal is ready. Keep up the great work!",
+    body: "Your evening meal awaits. Keep up the great work!",
   },
   bedtime: {
     title: "Bedtime Reminder 🌙",
-    body: "Time to wind down for a good night's rest. Sleep is essential for your health!",
+    body: "Time to wind down. Sleep is essential for your health goals!",
   },
   movement: {
     title: "Move Your Body! 🏃",
-    body: "Time for a 2-minute movement break. Stand up, stretch, or walk around!",
+    body: "Time for a movement break. Stand up, stretch, or walk around!",
+  },
+  water_morning: {
+    title: "Hydration Check 💧",
+    body: "Have you had your morning water? Start your day hydrated!",
+  },
+  water_midday: {
+    title: "Water Reminder 💧",
+    body: "Stay hydrated! Aim for at least 4 glasses by midday.",
+  },
+  water_afternoon: {
+    title: "Drink Water! 💧",
+    body: "Your body needs water to perform. Don't forget to drink up!",
+  },
+  water_evening: {
+    title: "Evening Hydration 💧",
+    body: "Have you hit your 8 glasses today? Stay on top of your water goal!",
+  },
+  daily_checkin: {
+    title: "Daily Check-In ✅",
+    body: "How's your day going? Log your meals and track your progress!",
+  },
+  exercise_reminder: {
+    title: "Exercise Time! 💪",
+    body: "Don't skip your workout today! Even 15 minutes makes a difference.",
+  },
+  weekly_progress: {
+    title: "Weekly Progress 📊",
+    body: "Check your progress this week! You're building great habits.",
+  },
+  streak_motivation: {
+    title: "Keep Your Streak! 🔥",
+    body: "Don't break your streak! Log your meals today to keep it going.",
   },
 };
+
+// Water reminder schedule (hours UTC)
+const WATER_REMINDERS = [
+  { hour: 7, type: 'water_morning' },
+  { hour: 11, type: 'water_midday' },
+  { hour: 15, type: 'water_afternoon' },
+  { hour: 19, type: 'water_evening' },
+];
+
+// Additional scheduled notifications
+const EXTRA_REMINDERS = [
+  { hour: 10, minute: 0, type: 'daily_checkin' },
+  { hour: 16, minute: 0, type: 'exercise_reminder' },
+  { hour: 8, minute: 30, type: 'streak_motivation' },
+];
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
@@ -49,12 +96,11 @@ serve(async (req: Request) => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Get current time in HH:MM format
     const now = new Date();
     const currentHour = now.getUTCHours();
     const currentMinute = now.getUTCMinutes();
 
-    console.log(`Checking scheduled notifications at ${currentHour}:${currentMinute} UTC`);
+    console.log(`Checking scheduled notifications at ${currentHour}:${String(currentMinute).padStart(2, '0')} UTC`);
 
     // Fetch all notification settings with their subscriptions
     const { data: settings, error } = await supabase
@@ -78,7 +124,42 @@ serve(async (req: Request) => {
     let totalSent = 0;
 
     for (const setting of settings) {
-      // Check each scheduled time against current time (within 1 minute window)
+      const subId = (setting as any).push_subscriptions?.id;
+      if (!subId) continue;
+
+      // Helper to send push
+      const sendPush = async (type: string) => {
+        const message = NOTIFICATION_MESSAGES[type];
+        if (!message) return;
+
+        try {
+          const pushResponse = await fetch(`${supabaseUrl}/functions/v1/send-push-notification`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${supabaseServiceKey}`,
+            },
+            body: JSON.stringify({
+              title: message.title,
+              body: message.body,
+              tag: `leantrack-${type}`,
+              subscriptionId: subId,
+            }),
+          });
+
+          if (pushResponse.ok) {
+            totalSent++;
+            console.log(`Sent ${type} notification`);
+          } else {
+            const errText = await pushResponse.text();
+            console.error(`Failed to send ${type}: ${errText}`);
+          }
+        } catch (e: any) {
+          console.error(`Error sending ${type}:`, e.message);
+        }
+      };
+
+      // Check meal/sleep schedule times
       const timesToCheck = [
         { time: setting.wakeup_time, type: 'wakeup' },
         { time: setting.breakfast_time, type: 'breakfast' },
@@ -89,71 +170,36 @@ serve(async (req: Request) => {
 
       for (const { time, type } of timesToCheck) {
         if (!time) continue;
-
         const [schedHour, schedMinute] = time.split(':').map(Number);
-
-        // Check if current time matches (within 1 minute)
         if (schedHour === currentHour && Math.abs(schedMinute - currentMinute) <= 1) {
-          const message = NOTIFICATION_MESSAGES[type];
-          if (message) {
-            try {
-              // Send push via the send-push-notification function
-              const pushResponse = await fetch(`${supabaseUrl}/functions/v1/send-push-notification`, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'Authorization': `Bearer ${supabaseServiceKey}`,
-                },
-                body: JSON.stringify({
-                  title: message.title,
-                  body: message.body,
-                  tag: `leantrack-${type}`,
-                  subscriptionId: setting.push_subscriptions.id,
-                }),
-              });
-
-              if (pushResponse.ok) {
-                totalSent++;
-                console.log(`Sent ${type} notification to subscription ${setting.subscription_id}`);
-              } else {
-                const errText = await pushResponse.text();
-                console.error(`Failed to send ${type} notification: ${errText}`);
-              }
-            } catch (e: any) {
-              console.error(`Error sending ${type} notification:`, e.message);
-            }
-          }
+          await sendPush(type);
         }
       }
 
-      // Movement reminders (during work hours 9-18 UTC)
+      // Water reminders (fixed schedule)
+      for (const reminder of WATER_REMINDERS) {
+        if (currentHour === reminder.hour && currentMinute === 0) {
+          await sendPush(reminder.type);
+        }
+      }
+
+      // Extra reminders (daily check-in, exercise, streak)
+      for (const reminder of EXTRA_REMINDERS) {
+        if (currentHour === reminder.hour && Math.abs(currentMinute - reminder.minute) <= 1) {
+          await sendPush(reminder.type);
+        }
+      }
+
+      // Weekly progress (Sunday at 9 AM UTC)
+      if (now.getUTCDay() === 0 && currentHour === 9 && currentMinute === 0) {
+        await sendPush('weekly_progress');
+      }
+
+      // Movement reminders (during work hours)
       if (setting.movement_enabled && currentHour >= 9 && currentHour < 18) {
         const interval = setting.movement_interval || 45;
-        // Send if current minute is a multiple of the interval
         if (currentMinute % interval === 0) {
-          const message = NOTIFICATION_MESSAGES.movement;
-          try {
-            const pushResponse = await fetch(`${supabaseUrl}/functions/v1/send-push-notification`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${supabaseServiceKey}`,
-              },
-              body: JSON.stringify({
-                title: message.title,
-                body: message.body,
-                tag: 'leantrack-movement',
-                subscriptionId: setting.push_subscriptions.id,
-              }),
-            });
-
-            if (pushResponse.ok) {
-              totalSent++;
-              console.log(`Sent movement reminder to subscription ${setting.subscription_id}`);
-            }
-          } catch (e: any) {
-            console.error('Error sending movement notification:', e.message);
-          }
+          await sendPush('movement');
         }
       }
     }

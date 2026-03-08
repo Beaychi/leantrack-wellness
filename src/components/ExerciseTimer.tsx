@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Timer, Play, Pause, RotateCcw, Trophy, ArrowRight, X } from "lucide-react";
 import { sendNotification } from "@/lib/notifications";
 import { toast } from "sonner";
+import { pushEvents } from "@/lib/push-events";
 import { logExerciseCompletion } from "@/lib/storage";
 import confetti from "canvas-confetti";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -141,6 +142,7 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
       true // with sound
     );
     toast.success(`${exerciseName} complete!`);
+    pushEvents.exerciseCompleted(exerciseName);
   };
 
   const handleStartPause = () => {
