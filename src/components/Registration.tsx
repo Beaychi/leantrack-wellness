@@ -645,6 +645,147 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
 
       case 7:
         return (
+          <div className="space-y-5">
+            <div className="text-center mb-4">
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 250, damping: 15 }}
+                className="inline-flex p-4 rounded-full bg-destructive/10 mb-3"
+              >
+                <ShieldAlert className="h-10 w-10 text-destructive" />
+              </motion.div>
+              <h2 className="text-2xl font-bold text-foreground">The "I Cheated" Rules</h2>
+              <p className="text-muted-foreground">Eating or drinking any of these will reset your streak to Day 1</p>
+            </div>
+            <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+              {FIXED_CHEAT_ITEMS.map((item, i) => (
+                <motion.div
+                  key={item.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.05 }}
+                  className="flex items-start gap-3 p-3 rounded-xl border border-destructive/20 bg-destructive/5"
+                >
+                  <div className="mt-0.5 w-6 h-6 rounded-full bg-destructive/10 flex items-center justify-center shrink-0">
+                    <X className="h-3.5 w-3.5 text-destructive" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">{item.label}</p>
+                    <p className="text-xs text-muted-foreground">{item.description}</p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 }}
+              className="flex items-center gap-3 p-4 rounded-xl border-2 border-primary/30 bg-primary/5 cursor-pointer"
+              onClick={() => setAgreedToRules(!agreedToRules)}
+            >
+              <Checkbox
+                checked={agreedToRules}
+                onCheckedChange={(checked) => setAgreedToRules(checked === true)}
+              />
+              <span className="text-sm font-medium text-foreground">
+                I understand and agree to follow these rules
+              </span>
+            </motion.div>
+          </div>
+        );
+
+      case 8:
+        return (
+          <div className="space-y-6">
+            <div className="text-center mb-4">
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 250, damping: 15 }}
+                className="inline-flex p-4 rounded-full bg-accent/10 mb-3"
+              >
+                <Plus className="h-10 w-10 text-accent-foreground" />
+              </motion.div>
+              <h2 className="text-2xl font-bold text-foreground">Add More Items?</h2>
+              <p className="text-muted-foreground">Optionally add your own items that should also reset your streak</p>
+            </div>
+
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+              <Label>Add a custom cheat item</Label>
+              <div className="flex gap-2 mt-1">
+                <Input
+                  placeholder="e.g., ice cream, candy..."
+                  value={customCheatInput}
+                  onChange={e => setCustomCheatInput(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      const trimmed = customCheatInput.trim();
+                      if (trimmed && !customCheatItems.includes(trimmed)) {
+                        setCustomCheatItems(prev => [...prev, trimmed]);
+                        setCustomCheatInput("");
+                      }
+                    }
+                  }}
+                  className="h-12 text-base"
+                />
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    const trimmed = customCheatInput.trim();
+                    if (trimmed && !customCheatItems.includes(trimmed)) {
+                      setCustomCheatItems(prev => [...prev, trimmed]);
+                      setCustomCheatInput("");
+                    }
+                  }}
+                  disabled={!customCheatInput.trim()}
+                  size="icon"
+                  className="h-12 w-12 shrink-0"
+                >
+                  <Plus className="h-5 w-5" />
+                </Button>
+              </div>
+            </motion.div>
+
+            {customCheatItems.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="space-y-2"
+              >
+                <Label className="text-sm text-muted-foreground">Your custom items ({customCheatItems.length})</Label>
+                <div className="flex flex-wrap gap-2">
+                  {customCheatItems.map(item => (
+                    <Badge
+                      key={item}
+                      variant="secondary"
+                      className="cursor-pointer hover:bg-destructive/20 gap-1 text-sm py-1 px-3"
+                      onClick={() => setCustomCheatItems(prev => prev.filter(i => i !== item))}
+                    >
+                      {item}
+                      <X className="h-3 w-3" />
+                    </Badge>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">These will be removed if you reset the app. Tap to remove.</p>
+              </motion.div>
+            )}
+
+            {customCheatItems.length === 0 && (
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.3 }}
+                className="text-center text-sm text-muted-foreground py-4"
+              >
+                No custom items added yet. You can skip this step if you're happy with the default list.
+              </motion.p>
+            )}
+          </div>
+        );
+
+      case 9:
+        return (
           <div className="space-y-6">
             <div className="text-center mb-6">
               <motion.div
