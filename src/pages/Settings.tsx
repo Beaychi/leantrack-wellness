@@ -95,9 +95,25 @@ export default function Settings() {
       console.error('Error clearing cloud data:', error);
     }
 
+    // Unregister service workers and clear caches to prevent 404
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      for (const registration of registrations) {
+        await registration.unregister();
+      }
+      const cacheNames = await caches.keys();
+      for (const name of cacheNames) {
+        await caches.delete(name);
+      }
+    } catch (e) {
+      console.error('Error clearing SW/caches:', e);
+    }
+
     toast.success("App reset! Refreshing...");
     setShowResetDialog(false);
-    setTimeout(() => window.location.reload(), 500);
+    setTimeout(() => {
+      window.location.href = '/';
+    }, 500);
   };
 
   const handleExportAndReset = async () => {
