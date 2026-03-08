@@ -304,6 +304,112 @@ export default function Meals() {
         {/* Food Journal */}
         <FoodJournal refreshTrigger={journalRefresh} />
       </div>
+
+      {/* Regenerate Dialog */}
+      <Dialog open={showRegenerateDialog} onOpenChange={setShowRegenerateDialog}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Regenerate Meal Plan</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <p className="text-sm text-muted-foreground">
+              Want to change which meals are included, or keep the same selection?
+            </p>
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-foreground">Meal types</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: 'breakfast', label: 'Morning', icon: <Sunrise className="h-4 w-4" /> },
+                  { id: 'lunch', label: 'Afternoon', icon: <Sun className="h-4 w-4" /> },
+                  { id: 'dinner', label: 'Night', icon: <Moon className="h-4 w-4" /> },
+                ].map(type => {
+                  const isSelected = regenerateMealTypes.includes(type.id);
+                  return (
+                    <button
+                      key={type.id}
+                      onClick={() => {
+                        setRegenerateMealTypes(prev =>
+                          isSelected
+                            ? prev.filter(t => t !== type.id)
+                            : [...prev, type.id]
+                        );
+                      }}
+                      className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 transition-all duration-200 ${
+                        isSelected
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-muted bg-muted/30 text-muted-foreground hover:border-primary/40'
+                      }`}
+                    >
+                      {type.icon}
+                      <span className="text-sm font-medium">{type.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex gap-2 pt-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => {
+                  setShowRegenerateDialog(false);
+                  generateMealPlan();
+                }}
+              >
+                Keep Same
+              </Button>
+              <Button
+                className="flex-1"
+                disabled={regenerateMealTypes.length === 0}
+                onClick={() => {
+                  setSelectedMealTypes(regenerateMealTypes);
+                  setShowRegenerateDialog(false);
+                  // Need to use regenerateMealTypes directly since setState is async
+                  const registration = getRegistration();
+                  if (!registration || !registration.country) {
+                    toast.error("Please complete your profile setup first");
+                    return;
+                  }
+                  setIsGenerating(true);
+                  const allergyKeywords: string[] = [];
+                  registration.allergies.forEach(allergyId => {
+                    const allergy = COMMON_ALLERGIES.find(a => a.id === allergyId);
+                    if (allergy) allergyKeywords.push(...allergy.keywords);
+                  });
+                  allergyKeywords.push(...(registration.customAllergies || []).map(a => a.toLowerCase()));
+                  supabase.functions.invoke('generate-meal-plan', {
+                    body: {
+                      country: registration.country,
+                      allergies: [...new Set(allergyKeywords)],
+                      schedule: registration.schedule,
+                      mealTypes: regenerateMealTypes,
+                    },
+                  }).then(({ data, error }) => {
+                    if (error) throw error;
+                    const planData: MealPlanData = {
+                      country: registration.country,
+                      allergies: allergyKeywords,
+                      plan: data.plan,
+                      generatedAt: new Date().toISOString(),
+                    };
+                    saveMealPlan(planData);
+                    setMealPlan(planData);
+                    toast.success("Your personalized meal plan is ready!");
+                  }).catch((err: any) => {
+                    console.error('Error generating meal plan:', err);
+                    toast.error("Failed to generate meal plan. Please try again.");
+                  }).finally(() => {
+                    setIsGenerating(false);
+                  });
+                }}
+              >
+                <Sparkles className="h-4 w-4 mr-1" />
+                Regenerate
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
