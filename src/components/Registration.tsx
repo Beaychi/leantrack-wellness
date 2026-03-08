@@ -119,7 +119,9 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
   const [data, setData] = useState<UserRegistration>(getDefaultRegistration());
-  const [customAllergyInput, setCustomAllergyInput] = useState("");
+  const [customCheatInput, setCustomCheatInput] = useState("");
+  const [customCheatItems, setCustomCheatItems] = useState<string[]>([]);
+  const [agreedToRules, setAgreedToRules] = useState(false);
 
   const canProceed = (): boolean => {
     switch (step) {
