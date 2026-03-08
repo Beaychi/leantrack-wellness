@@ -43,7 +43,7 @@ const getProfile = (): UserProfile => {
     const data = localStorage.getItem(PROFILE_STORAGE_KEY);
     if (data) return JSON.parse(data);
   } catch {}
-  return { fullName: "", age: "", gender: "", height: "", heightUnit: "cm", goalWeight: "", weightUnit: "kg", avatar: null };
+  return { fullName: "", age: "", gender: "", height: "", heightInches: "", heightUnit: "cm", goalWeight: "", weightUnit: "kg", avatar: null };
 };
 
 const saveProfile = (profile: UserProfile) => {
