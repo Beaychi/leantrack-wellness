@@ -16,12 +16,17 @@ export const logAlternativeMeal = (meal: AlternativeMeal) => {
   saveStoredData(data);
 };
 
-const STREAK_RESET_VIOLATIONS = [
-  'sugary-drink',
-  'alcohol',
-  'bread',
-  'peanuts'
-];
+const getStreakResetViolations = (): string[] => {
+  const fixed = ['sugary-drink', 'alcohol', 'peanuts', 'pizza', 'pasta', 'fast-food', 'fried-food', 'junk-food', 'processed-meat'];
+  try {
+    const custom = localStorage.getItem('leantrack_custom_cheat_items');
+    if (custom) {
+      const items = JSON.parse(custom) as string[];
+      return [...fixed, ...items.map(item => `custom-${item.toLowerCase().replace(/\s+/g, '-')}`)];
+    }
+  } catch {}
+  return fixed;
+};
 
 export const logCheat = (cheat: Omit<CheatLog, 'resetStreak'>): boolean => {
   const data = getStoredData();

@@ -71,7 +71,6 @@ const TOTAL_STEPS = 10;
 const FIXED_CHEAT_ITEMS = [
   { id: 'sugary-drink', label: 'Sugary Drinks', description: 'Soda, energy drinks, sweetened beverages' },
   { id: 'alcohol', label: 'Alcohol', description: 'Beer, wine, spirits, cocktails' },
-  { id: 'bread', label: 'Bread', description: 'All types of bread, toast, baguettes' },
   { id: 'peanuts', label: 'Peanuts', description: 'Peanuts, groundnuts, peanut butter' },
   { id: 'pizza', label: 'Pizza', description: 'All pizza types' },
   { id: 'pasta', label: 'Pasta & Noodles', description: 'Spaghetti, noodles, macaroni, ramen' },
