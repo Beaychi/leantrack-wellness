@@ -9,13 +9,19 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SoundSettings } from "@/components/SoundSettings";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { 
   RotateCcw, 
   Bell, 
   Clock,
   AlertCircle,
   Settings as SettingsIcon,
-  Lightbulb
+  Lightbulb,
+  Download,
+  Mail,
+  Loader2,
+  Trash2,
+  FileSpreadsheet,
 } from "lucide-react";
 import { getStoredData, saveStoredData, resetCycle, getDefaultData, type SoundSettings as SoundSettingsType } from "@/lib/storage";
 import { toast } from "sonner";
@@ -26,12 +32,15 @@ import {
   sendTestNotification 
 } from "@/lib/notifications";
 import { type SoundOption } from "@/lib/push-notifications";
+import { gatherExportData, downloadCSV } from "@/lib/export-data";
 
 export default function Settings() {
   const navigate = useNavigate();
   const [settings, setSettings] = useState(getStoredData() || getDefaultData());
   const [showResetCycleDialog, setShowResetCycleDialog] = useState(false);
-  const [showResetAppDialog, setShowResetAppDialog] = useState(false);
+  const [showResetDialog, setShowResetDialog] = useState(false);
+  const [isSendingExport, setIsSendingExport] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
 
   useEffect(() => {
     const data = getStoredData();
@@ -47,10 +56,19 @@ export default function Settings() {
     navigate("/");
   };
 
-  const handleResetOnboarding = () => setShowResetAppDialog(true);
+  const getEmailFromStorage = (): string => {
+    try {
+      const reg = localStorage.getItem('leantrack_registration');
+      if (reg) {
+        const parsed = JSON.parse(reg);
+        if (parsed.email) return parsed.email;
+      }
+    } catch {}
+    return '';
+  };
 
-  const confirmResetApp = async () => {
-    // Clear all localStorage keys
+  const clearAllData = async () => {
+    setIsResetting(true);
     const keysToRemove = [
       'leantrack_data',
       'leantrack_profile',
@@ -62,23 +80,12 @@ export default function Settings() {
     ];
     keysToRemove.forEach(key => localStorage.removeItem(key));
 
-    // Clear cloud data
     try {
-      const deviceId = localStorage.getItem('leantrack_device_id');
-      
-      // Delete food entries
       await supabase.from('food_entries').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-      
-      // Delete email subscriptions
       await supabase.from('email_subscriptions').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-      
-      // Delete notification settings
       await supabase.from('notification_settings').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-      
-      // Delete push subscriptions
       await supabase.from('push_subscriptions').delete().neq('id', '00000000-0000-0000-0000-000000000000');
 
-      // Delete food photos from storage
       const { data: files } = await supabase.storage.from('food-photos').list();
       if (files && files.length > 0) {
         await supabase.storage.from('food-photos').remove(files.map(f => f.name));
@@ -88,8 +95,39 @@ export default function Settings() {
     }
 
     toast.success("App reset! Refreshing...");
-    setShowResetAppDialog(false);
+    setShowResetDialog(false);
     setTimeout(() => window.location.reload(), 500);
+  };
+
+  const handleExportAndReset = async () => {
+    const email = getEmailFromStorage();
+    if (!email) {
+      toast.error("No email found. Download your data instead.");
+      return;
+    }
+
+    setIsSendingExport(true);
+    try {
+      const reportData = gatherExportData();
+      const { error } = await supabase.functions.invoke('send-email-report', {
+        body: { email, reportType: 'final-export', reportData },
+      });
+      if (error) throw error;
+      toast.success(`Report sent to ${email}! Now resetting...`);
+      
+      // Wait a moment then reset
+      setTimeout(() => clearAllData(), 1500);
+    } catch (err: any) {
+      console.error('Export error:', err);
+      toast.error("Failed to send report. You can still download locally.");
+      setIsSendingExport(false);
+    }
+  };
+
+  const handleDownloadAndReset = () => {
+    downloadCSV();
+    toast.success("Data downloaded! Now resetting...");
+    setTimeout(() => clearAllData(), 1500);
   };
 
   const handleToggleNotifications = async (enabled: boolean) => {
@@ -173,6 +211,8 @@ export default function Settings() {
     saveStoredData({ soundSettings: newSoundSettings });
     setSettings({ ...settings, soundSettings: newSoundSettings });
   };
+
+  const savedEmail = getEmailFromStorage();
 
   return (
     <div className="min-h-screen pb-20 md:pb-8">
@@ -292,7 +332,7 @@ export default function Settings() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Button variant="destructive" className="w-full" onClick={handleResetOnboarding}>
+            <Button variant="destructive" className="w-full" onClick={() => setShowResetDialog(true)}>
               <RotateCcw className="mr-2 h-4 w-4" />
               Reset App Completely
             </Button>
@@ -319,7 +359,78 @@ export default function Settings() {
 
         {/* Confirmation Dialogs */}
         <ConfirmDialog open={showResetCycleDialog} onOpenChange={setShowResetCycleDialog} title="Restart 7-Day Cycle?" description="This will reset your progress and start from Day 1. Your meal and exercise history will be kept." confirmText="Restart Cycle" onConfirm={confirmResetCycle} variant="destructive" />
-        <ConfirmDialog open={showResetAppDialog} onOpenChange={setShowResetAppDialog} title="Reset App Completely?" description="This will clear ALL your data including meal logs, exercise history, and settings. The app will restart fresh." confirmText="Reset Everything" onConfirm={confirmResetApp} variant="destructive" />
+
+        {/* Reset App Dialog with export options */}
+        <Dialog open={showResetDialog} onOpenChange={setShowResetDialog}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <AlertCircle className="h-5 w-5 text-destructive" />
+                Reset App Completely
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <p className="text-sm text-muted-foreground">
+                This will clear <span className="font-semibold text-foreground">ALL</span> your data — meals, exercises, weight, fasting history, and settings. This cannot be undone.
+              </p>
+
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-foreground">Save your data first?</p>
+
+                {savedEmail && (
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start gap-2 h-auto py-3"
+                    onClick={handleExportAndReset}
+                    disabled={isSendingExport || isResetting}
+                  >
+                    {isSendingExport ? (
+                      <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                    ) : (
+                      <Mail className="h-5 w-5 text-primary" />
+                    )}
+                    <div className="text-left">
+                      <div className="font-medium">Email report & reset</div>
+                      <div className="text-xs text-muted-foreground">Send Excel report to {savedEmail}</div>
+                    </div>
+                  </Button>
+                )}
+
+                <Button
+                  variant="outline"
+                  className="w-full justify-start gap-2 h-auto py-3"
+                  onClick={handleDownloadAndReset}
+                  disabled={isSendingExport || isResetting}
+                >
+                  <FileSpreadsheet className="h-5 w-5 text-primary" />
+                  <div className="text-left">
+                    <div className="font-medium">Download CSV & reset</div>
+                    <div className="text-xs text-muted-foreground">Save file to your device</div>
+                  </div>
+                </Button>
+
+                <Separator />
+
+                <Button
+                  variant="destructive"
+                  className="w-full justify-start gap-2 h-auto py-3"
+                  onClick={clearAllData}
+                  disabled={isSendingExport || isResetting}
+                >
+                  {isResetting ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-5 w-5" />
+                  )}
+                  <div className="text-left">
+                    <div className="font-medium">Reset without saving</div>
+                    <div className="text-xs text-destructive-foreground/70">All data will be permanently deleted</div>
+                  </div>
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
