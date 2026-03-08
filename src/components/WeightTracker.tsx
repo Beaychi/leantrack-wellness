@@ -67,10 +67,6 @@ export default function WeightTracker() {
     setShowGoalInput(false);
   };
 
-  const handleExportData = () => {
-    downloadCSV();
-    toast.success("Progress report downloaded!");
-  };
 
   // Get last 30 days of data for chart
   const chartData = logs
