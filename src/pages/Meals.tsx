@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Search, RefreshCw, Loader2, Sparkles } from "lucide-react";
 import { getStoredData, getCurrentDayNumber, getDefaultData } from "@/lib/storage";
 import { getRegistration } from "@/lib/registration";
-import { getMealPlan, saveMealPlan, DynamicMeal, MealPlanData } from "@/lib/meal-plan";
+import { getMealPlan, saveMealPlan, DynamicMeal, MealPlanData, getAllergyKeywords } from "@/lib/meal-plan";
 import { FoodPhotoCapture } from "@/components/FoodPhotoCapture";
 import { FoodJournal } from "@/components/FoodJournal";
 import { DynamicMealCard } from "@/components/DynamicMealCard";
