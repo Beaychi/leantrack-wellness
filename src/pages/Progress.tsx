@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getStoredData, getCurrentDayNumber } from "@/lib/storage";
-import { CheckCircle2, Calendar, Flame, TrendingUp, Award } from "lucide-react";
+import { CheckCircle2, Calendar, Flame, TrendingUp, Award, Trophy } from "lucide-react";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import WeightTracker from "@/components/WeightTracker";
