@@ -110,7 +110,7 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
       case 0: return true; // Welcome
       case 1: return data.firstName.trim().length >= 2 && data.lastName.trim().length >= 2;
       case 2: return !!data.age && !!data.gender;
-      case 3: return !!data.height;
+      case 3: return !!data.height && !!data.currentWeight;
       case 4: return data.country.length > 0;
       case 5: return true; // Allergies optional
       case 6: return true; // Schedule has defaults
