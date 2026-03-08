@@ -151,7 +151,7 @@ export default function Home() {
           </div>
 
           <div className="bg-primary-foreground/10 backdrop-blur-sm rounded-2xl p-4 mt-4">
-            <p className="text-center font-medium">{randomQuote}</p>
+            <p className="text-center font-medium">{getGreeting()}</p>
           </div>
         </div>
       </div>
