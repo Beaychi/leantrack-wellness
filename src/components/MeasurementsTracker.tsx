@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Ruler, Plus, TrendingDown, TrendingUp, Minus, ChevronDown, ChevronUp } from "lucide-react";
+import { Ruler, Plus, TrendingDown, TrendingUp, Minus, ChevronDown, ChevronUp, Target, CircleDot, Footprints, Dumbbell, Shirt } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { getStoredData, saveStoredData } from "@/lib/storage";
 import { toast } from "sonner";
