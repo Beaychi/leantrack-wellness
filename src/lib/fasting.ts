@@ -16,7 +16,7 @@ export const FASTING_PROTOCOLS: FastingProtocol[] = [
     fastingHours: 16,
     eatingHours: 8,
     description: 'Most popular beginner-friendly protocol',
-    icon: '🌅',
+    icon: 'sunrise',
   },
   {
     id: '18-6',
