@@ -284,7 +284,7 @@ export const FastingPortal = ({ isOpen, onClose, onStartFast }: FastingPortalPro
                           animate={{ scale: [1, 1.05, 1] }}
                           transition={{ duration: 1.5, repeat: Infinity }}
                         >
-                          🚀 Start Fasting Now
+                          <Rocket className="h-5 w-5 mr-1" /> Start Fasting Now
                         </motion.span>
                       </Button>
                     </motion.div>

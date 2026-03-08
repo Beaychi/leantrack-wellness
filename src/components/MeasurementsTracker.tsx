@@ -41,12 +41,12 @@ const MEASUREMENT_LABELS: Record<MeasurementType, string> = {
   chest: "Chest",
 };
 
-const MEASUREMENT_ICONS: Record<MeasurementType, string> = {
-  waist: "🎯",
-  hips: "🍑",
-  thighs: "🦵",
-  arms: "💪",
-  chest: "👕",
+const MEASUREMENT_ICONS: Record<MeasurementType, React.ReactNode> = {
+  waist: <Target className="h-4 w-4" />,
+  hips: <CircleDot className="h-4 w-4" />,
+  thighs: <Footprints className="h-4 w-4" />,
+  arms: <Dumbbell className="h-4 w-4" />,
+  chest: <Shirt className="h-4 w-4" />,
 };
 
 export default function MeasurementsTracker() {

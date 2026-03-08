@@ -446,7 +446,7 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
               <Alert variant="destructive" className="mb-2">
                 <AlertTriangle className="h-4 w-4" />
                 <AlertDescription>
-                  ⚠️ <strong>{getViolationLabel(detectedViolation)}</strong> detected! 
+                  <strong>{getViolationLabel(detectedViolation)}</strong> detected! 
                   This will be logged as a violation and <strong>reset your streak</strong>.
                 </AlertDescription>
               </Alert>
