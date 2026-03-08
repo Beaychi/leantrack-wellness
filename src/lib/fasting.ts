@@ -32,7 +32,7 @@ export const FASTING_PROTOCOLS: FastingProtocol[] = [
     fastingHours: 20,
     eatingHours: 4,
     description: 'Warrior Diet - One meal a day approach',
-    icon: '⚔️',
+    icon: 'sword',
   },
   {
     id: '23-1',
