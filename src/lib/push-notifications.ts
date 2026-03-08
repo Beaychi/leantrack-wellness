@@ -193,10 +193,14 @@ export async function saveNotificationSettings(
     throw new Error('Subscription not found');
   }
 
+  // Always include timezone offset (minutes from UTC, e.g. Nigeria WAT = 60)
+  const timezoneOffset = -(new Date().getTimezoneOffset()); // Convert to positive-east convention
+
   const { error } = await supabase
     .from('notification_settings')
     .upsert({
       subscription_id: subscription.id,
+      timezone_offset: timezoneOffset,
       ...settings,
     }, {
       onConflict: 'subscription_id',
@@ -206,6 +210,8 @@ export async function saveNotificationSettings(
     console.error('Failed to save notification settings:', error);
     throw error;
   }
+
+  console.log(`Notification settings saved with timezone offset: ${timezoneOffset} minutes`);
 }
 
 // Send a test push notification
