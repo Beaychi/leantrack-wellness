@@ -1,28 +1,38 @@
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Activity } from "lucide-react";
+import { Activity, Info } from "lucide-react";
 import { getWeightLogs } from "@/lib/storage";
 
 interface BMICalculatorProps {
   heightValue: string;
+  heightInches?: string;
   heightUnit: "cm" | "ft";
 }
 
 const getBMICategory = (bmi: number) => {
-  if (bmi < 18.5) return { label: "Underweight", color: "text-blue-500", bg: "bg-blue-500", position: (bmi / 40) * 100 };
-  if (bmi < 25) return { label: "Normal", color: "text-emerald-500", bg: "bg-emerald-500", position: (bmi / 40) * 100 };
-  if (bmi < 30) return { label: "Overweight", color: "text-amber-500", bg: "bg-amber-500", position: (bmi / 40) * 100 };
-  return { label: "Obese", color: "text-red-500", bg: "bg-red-500", position: Math.min((bmi / 40) * 100, 100) };
+  if (bmi < 18.5) return { label: "Underweight", color: "text-blue-500", position: (bmi / 40) * 100 };
+  if (bmi < 25) return { label: "Normal", color: "text-emerald-500", position: (bmi / 40) * 100 };
+  if (bmi < 30) return { label: "Overweight", color: "text-amber-500", position: (bmi / 40) * 100 };
+  return { label: "Obese", color: "text-red-500", position: Math.min((bmi / 40) * 100, 100) };
 };
 
-export default function BMICalculator({ heightValue, heightUnit }: BMICalculatorProps) {
+export default function BMICalculator({ heightValue, heightInches, heightUnit }: BMICalculatorProps) {
   const bmiData = useMemo(() => {
     const weightLogs = getWeightLogs();
     if (!heightValue || weightLogs.length === 0) return null;
 
     const latestWeight = weightLogs[weightLogs.length - 1];
     const weightKg = latestWeight.unit === "lbs" ? latestWeight.weight * 0.453592 : latestWeight.weight;
-    const heightCm = heightUnit === "ft" ? parseFloat(heightValue) * 30.48 : parseFloat(heightValue);
+
+    let heightCm: number;
+    if (heightUnit === "ft") {
+      const feet = parseFloat(heightValue) || 0;
+      const inches = parseFloat(heightInches || "0") || 0;
+      const totalInches = feet * 12 + inches;
+      heightCm = totalInches * 2.54;
+    } else {
+      heightCm = parseFloat(heightValue);
+    }
 
     if (!heightCm || heightCm <= 0) return null;
 
@@ -33,9 +43,12 @@ export default function BMICalculator({ heightValue, heightUnit }: BMICalculator
       bmi: Math.round(bmi * 10) / 10,
       weight: latestWeight.weight,
       weightUnit: latestWeight.unit,
+      heightDisplay: heightUnit === "ft"
+        ? `${heightValue}'${heightInches || 0}"`
+        : `${heightValue} cm`,
       category: getBMICategory(bmi),
     };
-  }, [heightValue, heightUnit]);
+  }, [heightValue, heightInches, heightUnit]);
 
   if (!bmiData) {
     return (
@@ -72,7 +85,7 @@ export default function BMICalculator({ heightValue, heightUnit }: BMICalculator
             {bmiData.category.label}
           </div>
           <p className="text-xs text-muted-foreground mt-1">
-            Based on {bmiData.weight} {bmiData.weightUnit}
+            {bmiData.heightDisplay} · {bmiData.weight} {bmiData.weightUnit}
           </p>
         </div>
 
@@ -84,7 +97,6 @@ export default function BMICalculator({ heightValue, heightUnit }: BMICalculator
             <div className="flex-1 bg-amber-400" />
             <div className="flex-1 bg-red-400" />
           </div>
-          {/* Marker */}
           <div className="relative h-2">
             <div
               className="absolute -top-3 w-3 h-3 rounded-full border-2 border-foreground bg-background shadow"
@@ -92,11 +104,19 @@ export default function BMICalculator({ heightValue, heightUnit }: BMICalculator
             />
           </div>
           <div className="flex justify-between text-[10px] text-muted-foreground mt-1">
-            <span>Underweight</span>
+            <span>Under</span>
             <span>Normal</span>
-            <span>Overweight</span>
+            <span>Over</span>
             <span>Obese</span>
           </div>
+        </div>
+
+        {/* Disclaimer */}
+        <div className="flex gap-2 p-3 rounded-lg bg-muted/50">
+          <Info className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
+            BMI is a rough estimate and doesn't account for muscle mass, bone density, age, gender, or body composition. Athletes and muscular individuals often score higher despite being healthy.
+          </p>
         </div>
       </CardContent>
     </Card>
