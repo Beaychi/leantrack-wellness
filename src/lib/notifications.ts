@@ -225,7 +225,7 @@ export const stopNotificationService = () => {
 // Send a test notification with sound
 export const sendTestNotification = () => {
   sendNotification(
-    "✅ Notifications Enabled!",
+    "Notifications Enabled!",
     "You'll receive reminders for meals, movement, and bedtime. Let's do this!",
   );
 };
