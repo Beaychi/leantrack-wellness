@@ -343,6 +343,9 @@ export default function Profile() {
           </Card>
         )}
 
+        {/* BMI Calculator */}
+        <BMICalculator heightValue={profile.height} heightUnit={profile.heightUnit} />
+
         {/* Body Measurements */}
         <MeasurementsTracker />
 
