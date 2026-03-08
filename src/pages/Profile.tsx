@@ -276,12 +276,19 @@ export default function Profile() {
                 <div>
                   <Label htmlFor="height">Height</Label>
                   <div className="flex gap-2">
-                    <Input id="height" type="number" placeholder="Height" value={editProfile.height} onChange={e => setEditProfile(prev => ({ ...prev, height: e.target.value }))} className="flex-1" />
-                    <Select value={editProfile.heightUnit} onValueChange={(v: "cm" | "ft") => setEditProfile(prev => ({ ...prev, heightUnit: v }))}>
+                    {editProfile.heightUnit === "ft" ? (
+                      <>
+                        <Input id="height" type="number" min="1" max="8" placeholder="ft" value={editProfile.height} onChange={e => setEditProfile(prev => ({ ...prev, height: e.target.value }))} className="flex-1" />
+                        <Input type="number" min="0" max="11" placeholder="in" value={editProfile.heightInches} onChange={e => setEditProfile(prev => ({ ...prev, heightInches: e.target.value }))} className="w-16" />
+                      </>
+                    ) : (
+                      <Input id="height" type="number" placeholder="cm" value={editProfile.height} onChange={e => setEditProfile(prev => ({ ...prev, height: e.target.value }))} className="flex-1" />
+                    )}
+                    <Select value={editProfile.heightUnit} onValueChange={(v: "cm" | "ft") => setEditProfile(prev => ({ ...prev, heightUnit: v, heightInches: "" }))}>
                       <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="cm">cm</SelectItem>
-                        <SelectItem value="ft">ft</SelectItem>
+                        <SelectItem value="ft">ft/in</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
