@@ -56,12 +56,15 @@ serve(async (req: Request) => {
 
     console.log(`Found ${subscriptions.length} subscriptions`);
 
+    // Use unique tag with timestamp so multiple notifications stack instead of replacing each other
+    const uniqueTag = `${tag || 'leantrack'}-${Date.now()}`;
+
     const notificationPayload = JSON.stringify({
       title,
       body,
       icon: icon || '/pwa-192x192.png',
       badge: '/pwa-192x192.png',
-      tag: tag || 'leantrack-notification',
+      tag: uniqueTag,
       vibrate: [200, 100, 200],
       requireInteraction: true,
       data: { url: '/' },
