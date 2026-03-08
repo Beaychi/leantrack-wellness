@@ -38,7 +38,7 @@ export default function Home() {
     if (navigator.vibrate) {
       navigator.vibrate([200, 100, 200, 100, 300]);
     }
-    toast.success("🎉 All meals completed!", {
+    toast.success("All meals completed!", {
       description: "Amazing job! You've finished all your meals for today!",
       duration: 5000,
     });
