@@ -133,7 +133,9 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
       case 4: return data.country.length > 0;
       case 5: return true; // Allergies optional
       case 6: return true; // Schedule has defaults
-      case 7: return true; // Email optional
+      case 7: return agreedToRules; // Must agree to cheat rules
+      case 8: return true; // Custom cheat items optional
+      case 9: return true; // Email optional
       default: return false;
     }
   };
