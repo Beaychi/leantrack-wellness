@@ -107,6 +107,7 @@ export type Database = {
           movement_sound: string
           notifications_enabled: boolean
           subscription_id: string | null
+          timezone_offset: number
           updated_at: string
           wakeup_sound: string
           wakeup_time: string
@@ -128,6 +129,7 @@ export type Database = {
           movement_sound?: string
           notifications_enabled?: boolean
           subscription_id?: string | null
+          timezone_offset?: number
           updated_at?: string
           wakeup_sound?: string
           wakeup_time?: string
@@ -149,6 +151,7 @@ export type Database = {
           movement_sound?: string
           notifications_enabled?: boolean
           subscription_id?: string | null
+          timezone_offset?: number
           updated_at?: string
           wakeup_sound?: string
           wakeup_time?: string
@@ -157,7 +160,7 @@ export type Database = {
           {
             foreignKeyName: "notification_settings_subscription_id_fkey"
             columns: ["subscription_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "push_subscriptions"
             referencedColumns: ["id"]
           },
