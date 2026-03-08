@@ -373,11 +373,6 @@ const generateExcelReport = async (reportData: EmailReportRequest["reportData"],
         cell.font = { bold: true, color: { argb: w.glasses >= 8 ? "2E7D32" : "F57F17" } };
       }
     });
-
-    // Visual bar using conditional fill on glasses column
-    if (colNum => 2) {
-      const glassCell = waterSheet.getCell(i + 4, 2);
-    }
   });
 
   if (waterData.length === 0) {
