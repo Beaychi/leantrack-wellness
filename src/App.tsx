@@ -24,15 +24,16 @@ import { registerServiceWorker } from "./lib/push-notifications";
 const queryClient = new QueryClient();
 
 const App = () => {
-  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showRegistration, setShowRegistration] = useState(false);
 
   useEffect(() => {
     const data = getStoredData();
+    const registration = getRegistration();
     if (!data) {
       saveStoredData(getDefaultData());
-      setShowOnboarding(true);
-    } else if (!data.onboardingCompleted) {
-      setShowOnboarding(true);
+      setShowRegistration(true);
+    } else if (!data.onboardingCompleted || !registration?.registrationCompleted) {
+      setShowRegistration(true);
     }
 
     // Register service worker for push notifications
