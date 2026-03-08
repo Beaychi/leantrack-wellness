@@ -64,6 +64,7 @@ export default function Meals() {
           country: registration.country,
           allergies: [...new Set(allergyKeywords)],
           schedule: registration.schedule,
+          mealTypes: selectedMealTypes,
         },
       });
 
