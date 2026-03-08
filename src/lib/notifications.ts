@@ -144,7 +144,7 @@ export const checkAndSendScheduledNotifications = (schedule: NotificationSchedul
     !hasNotificationBeenSentToday("lunch")
   ) {
     sendNotification(
-      "☀️ Lunch Time!",
+      "Lunch Time!",
       "Time to refuel with your healthy lunch. Stay on track!",
     );
     markNotificationAsSent("lunch");
