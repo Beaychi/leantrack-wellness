@@ -203,14 +203,13 @@ export default function Meals() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={generateMealPlan}
+                onClick={() => {
+                  setRegenerateMealTypes([...selectedMealTypes]);
+                  setShowRegenerateDialog(true);
+                }}
                 disabled={isGenerating}
               >
-                {isGenerating ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                )}
+                <RefreshCw className="h-4 w-4 mr-2" />
                 Regenerate Plan
               </Button>
             </div>
