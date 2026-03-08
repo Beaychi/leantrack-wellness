@@ -88,7 +88,7 @@ export const checkFastingNotifications = () => {
   if (percentage >= 100 && !notifState.eatingWindowOpenNotified) {
     notifState.eatingWindowOpenNotified = true;
     showNotification(
-      "🎉 Eating Window Open!",
+      "Eating Window Open!",
       "Congratulations! Your fast is complete. Time to refuel with nutritious food!",
       "fasting-eating-open"
     );
