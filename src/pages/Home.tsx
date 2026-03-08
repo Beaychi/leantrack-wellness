@@ -142,7 +142,7 @@ export default function Home() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h1 className="text-3xl font-bold mb-1">LeanTrack</h1>
-              <p className="text-primary-foreground/90 text-sm">{getGreeting()}</p>
+              <p className="text-primary-foreground/90 text-sm">Your wellness journey</p>
             </div>
             <div className="text-right">
               <div className="text-2xl font-bold">Day {dayNumber}</div>
