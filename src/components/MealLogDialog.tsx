@@ -202,7 +202,7 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
       });
 
       if (shouldReset) {
-        toast.error("🚨 Streak reset! Violation detected. Let's start fresh!", {
+        toast.error("Streak reset! Violation detected. Let's start fresh!", {
           duration: 5000
         });
       } else {
