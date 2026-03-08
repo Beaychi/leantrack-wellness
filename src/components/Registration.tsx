@@ -153,6 +153,22 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
     };
     localStorage.setItem("leantrack_profile", JSON.stringify(profileData));
 
+    // Save current weight to weight tracker
+    if (data.currentWeight) {
+      const weight = parseFloat(data.currentWeight);
+      if (!isNaN(weight) && weight > 0) {
+        logWeight(weight, data.weightUnit);
+      }
+    }
+
+    // Save goal weight to weight tracker
+    if (data.goalWeight) {
+      const goalW = parseFloat(data.goalWeight);
+      if (!isNaN(goalW) && goalW > 0) {
+        setGoalWeight(goalW, data.weightUnit);
+      }
+    }
+
     // Save schedule
     saveStoredData({
       onboardingCompleted: true,
