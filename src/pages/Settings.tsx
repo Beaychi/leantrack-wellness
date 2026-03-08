@@ -41,6 +41,7 @@ export default function Settings() {
   const [showResetDialog, setShowResetDialog] = useState(false);
   const [isSendingExport, setIsSendingExport] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [isSendingTestPush, setIsSendingTestPush] = useState(false);
 
   useEffect(() => {
     const data = getStoredData();
@@ -338,6 +339,50 @@ export default function Settings() {
                     </div>
                   )}
                 </div>
+              </>
+            )}
+
+            {settings.notificationsEnabled && (
+              <>
+                <Separator />
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  disabled={isSendingTestPush}
+                  onClick={async () => {
+                    setIsSendingTestPush(true);
+                    try {
+                      const { data, error } = await supabase.functions.invoke('send-push-notification', {
+                        body: {
+                          title: 'LeanTrack Test 🎉',
+                          body: 'Background push is working! You\'ll get reminders even when the app is closed.',
+                          tag: 'leantrack-test',
+                        },
+                      });
+                      if (error) throw error;
+                      if (data?.sent > 0) {
+                        toast.success("Test push sent! Check your notification bar.");
+                      } else {
+                        toast.error("No active push subscription found. Try toggling notifications off and on.");
+                      }
+                    } catch (e: any) {
+                      console.error('Test push error:', e);
+                      toast.error("Failed to send test push: " + (e.message || 'Unknown error'));
+                    } finally {
+                      setIsSendingTestPush(false);
+                    }
+                  }}
+                >
+                  {isSendingTestPush ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Bell className="mr-2 h-4 w-4" />
+                  )}
+                  Send Test Background Push
+                </Button>
+                <p className="text-xs text-muted-foreground text-center">
+                  Sends a real push notification via the server — works even when the app is closed
+                </p>
               </>
             )}
           </CardContent>

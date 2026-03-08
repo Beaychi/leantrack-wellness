@@ -19,5 +19,14 @@ verify_jwt = false
 [functions.unsubscribe-email]
 verify_jwt = false
  
- [functions.analyze-food]
- verify_jwt = false
+[functions.analyze-food]
+verify_jwt = false
+
+[functions.send-scheduled-notifications]
+verify_jwt = false
+
+[functions.generate-meal-plan]
+verify_jwt = false
+
+[functions.generate-vapid-keys]
+verify_jwt = false
