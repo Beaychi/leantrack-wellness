@@ -163,7 +163,7 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
       if (violation) {
         toast.warning(`Violation detected: ${getViolationLabel(violation)}! This will reset your streak.`, { duration: 5000 });
       } else {
-        toast.success('Food analyzed! Review and confirm below 🍽️');
+        toast.success('Food analyzed! Review and confirm below');
       }
     } catch (err) {
       console.error('Error analyzing food:', err);
