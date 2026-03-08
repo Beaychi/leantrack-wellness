@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, RefreshCw, Loader2, Sparkles } from "lucide-react";
+import { Search, RefreshCw, Loader2, Sparkles, Sunrise, Sun, Moon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getStoredData, getCurrentDayNumber, getDefaultData } from "@/lib/storage";
 import { getRegistration, COMMON_ALLERGIES } from "@/lib/registration";
@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Lock } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export default function Meals() {
   const [searchTerm, setSearchTerm] = useState("");
