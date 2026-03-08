@@ -206,6 +206,20 @@ export default function Settings() {
       }, settings.movementReminders);
     }
     toast.success(`${meal.charAt(0).toUpperCase() + meal.slice(1)} time updated!`);
+
+    // Sync to backend for background notifications
+    syncSettingsToBackend({ [`${meal}_time`]: time });
+  };
+
+  const syncSettingsToBackend = async (partialSettings: Record<string, any>) => {
+    try {
+      const subscription = await getSubscription();
+      if (subscription) {
+        await saveNotificationSettings(subscription.endpoint, partialSettings);
+      }
+    } catch (e) {
+      console.error('Failed to sync settings to backend:', e);
+    }
   };
 
   const handleToggleMovementReminders = (enabled: boolean) => {
@@ -221,6 +235,7 @@ export default function Settings() {
         movementInterval: settings.movementInterval || 45,
       }, enabled);
     }
+    syncSettingsToBackend({ movement_enabled: enabled });
     toast.success(enabled ? "Movement reminders enabled!" : "Movement reminders disabled");
   };
 
