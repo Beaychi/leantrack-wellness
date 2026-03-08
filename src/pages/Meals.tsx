@@ -161,9 +161,9 @@ export default function Meals() {
                 <p className="text-sm font-medium text-foreground">Which meals do you want?</p>
                 <div className="flex flex-wrap gap-2 justify-center">
                   {[
-                    { id: 'breakfast', label: '🌅 Morning', desc: 'Breakfast' },
-                    { id: 'lunch', label: '☀️ Afternoon', desc: 'Lunch' },
-                    { id: 'dinner', label: '🌙 Night', desc: 'Dinner' },
+                    { id: 'breakfast', label: 'Morning', desc: 'Breakfast', Icon: Sunrise },
+                    { id: 'lunch', label: 'Afternoon', desc: 'Lunch', Icon: Sun },
+                    { id: 'dinner', label: 'Night', desc: 'Dinner', Icon: Moon },
                   ].map(type => {
                     const isSelected = selectedMealTypes.includes(type.id);
                     return (
