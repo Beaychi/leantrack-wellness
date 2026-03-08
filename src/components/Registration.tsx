@@ -56,7 +56,7 @@ import {
   COMMON_ALLERGIES,
   COUNTRIES_BY_REGION,
 } from "@/lib/registration";
-import { saveStoredData } from "@/lib/storage";
+import { saveStoredData, logWeight, setGoalWeight } from "@/lib/storage";
 import { supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 
