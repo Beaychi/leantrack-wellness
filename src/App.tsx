@@ -60,10 +60,10 @@ const App = () => {
           <Toaster />
           <Sonner />
           <BrowserRouter>
-            {showOnboarding && (
-              <Onboarding onComplete={() => setShowOnboarding(false)} />
+            {showRegistration && (
+              <Registration onComplete={() => setShowRegistration(false)} />
             )}
-            <div className={showOnboarding ? "hidden" : ""}>
+            <div className={showRegistration ? "hidden" : ""}>
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/meals" element={<Meals />} />
