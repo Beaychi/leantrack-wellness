@@ -203,6 +203,11 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
       },
     });
 
+    // Save custom cheat items if any were added
+    if (customCheatItems.length > 0) {
+      localStorage.setItem(CUSTOM_CHEAT_ITEMS_KEY, JSON.stringify(customCheatItems));
+    }
+
     // Save email subscription if provided
     if (data.email.trim()) {
       try {
