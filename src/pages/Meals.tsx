@@ -258,7 +258,7 @@ export default function Meals() {
                             )}
                           </h3>
                           <div className="text-sm text-muted-foreground flex items-center gap-2">
-                            💧 {day.waterIntake}
+                            <Droplets className="h-4 w-4 text-primary" /> {day.waterIntake}
                           </div>
                         </div>
                         <p className="text-sm text-muted-foreground">{day.notes}</p>
