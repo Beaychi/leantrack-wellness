@@ -142,6 +142,7 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
       true // with sound
     );
     toast.success(`${exerciseName} complete!`);
+    pushEvents.exerciseCompleted(exerciseName);
   };
 
   const handleStartPause = () => {
