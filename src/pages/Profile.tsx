@@ -22,6 +22,7 @@ import { startNotificationService } from "@/lib/notifications";
 import { supabase } from "@/integrations/supabase/client";
 import { gatherExportData } from "@/lib/export-data";
 import MeasurementsTracker from "@/components/MeasurementsTracker";
+import BMICalculator from "@/components/BMICalculator";
 
 const PROFILE_STORAGE_KEY = "leantrack_profile";
 
@@ -341,6 +342,9 @@ export default function Profile() {
             </CardContent>
           </Card>
         )}
+
+        {/* BMI Calculator */}
+        <BMICalculator heightValue={profile.height} heightUnit={profile.heightUnit} />
 
         {/* Body Measurements */}
         <MeasurementsTracker />
