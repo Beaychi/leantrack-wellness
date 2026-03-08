@@ -14,7 +14,41 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChevronRight, ChevronLeft, User, Globe, ShieldAlert, Clock, Sparkles } from "lucide-react";
+import {
+  ChevronRight,
+  ChevronLeft,
+  User,
+  Globe,
+  ShieldAlert,
+  Clock,
+  Rocket,
+  Heart,
+  Ruler,
+  Target,
+  Mail,
+  Bell,
+  Fish,
+  Milk,
+  Egg,
+  Nut,
+  Wheat,
+  Bean,
+  Shell,
+  Beef,
+  Bird,
+  Flame,
+  Banana,
+  Carrot,
+  X,
+  Plus,
+  Briefcase,
+  Sunrise,
+  Sun,
+  Moon,
+  Coffee,
+  UtensilsCrossed,
+  BedDouble,
+} from "lucide-react";
 import {
   UserRegistration,
   getDefaultRegistration,
@@ -23,16 +57,51 @@ import {
   COUNTRIES_BY_REGION,
 } from "@/lib/registration";
 import { saveStoredData } from "@/lib/storage";
+import { supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface RegistrationProps {
   onComplete: () => void;
 }
 
-const TOTAL_STEPS = 5;
+const TOTAL_STEPS = 8;
+
+const ALLERGY_ICONS: Record<string, React.ReactNode> = {
+  fish: <Fish className="h-5 w-5" />,
+  dairy: <Milk className="h-5 w-5" />,
+  eggs: <Egg className="h-5 w-5" />,
+  nuts: <Nut className="h-5 w-5" />,
+  gluten: <Wheat className="h-5 w-5" />,
+  soy: <Bean className="h-5 w-5" />,
+  shellfish: <Shell className="h-5 w-5" />,
+  'red-meat': <Beef className="h-5 w-5" />,
+  poultry: <Bird className="h-5 w-5" />,
+  spicy: <Flame className="h-5 w-5" />,
+  plantain: <Banana className="h-5 w-5" />,
+  yam: <Carrot className="h-5 w-5" />,
+};
+
+const stepVariants = {
+  enter: (direction: number) => ({
+    x: direction > 0 ? 80 : -80,
+    opacity: 0,
+    scale: 0.95,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+    scale: 1,
+  },
+  exit: (direction: number) => ({
+    x: direction < 0 ? 80 : -80,
+    opacity: 0,
+    scale: 0.95,
+  }),
+};
 
 export const Registration = ({ onComplete }: RegistrationProps) => {
   const [step, setStep] = useState(0);
+  const [direction, setDirection] = useState(1);
   const [data, setData] = useState<UserRegistration>(getDefaultRegistration());
   const [customAllergyInput, setCustomAllergyInput] = useState("");
 
@@ -40,15 +109,19 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
     switch (step) {
       case 0: return true; // Welcome
       case 1: return data.firstName.trim().length >= 2 && data.lastName.trim().length >= 2;
-      case 2: return data.country.length > 0;
-      case 3: return true; // Allergies are optional
-      case 4: return true; // Schedule has defaults
+      case 2: return !!data.age && !!data.gender;
+      case 3: return !!data.height;
+      case 4: return data.country.length > 0;
+      case 5: return true; // Allergies optional
+      case 6: return true; // Schedule has defaults
+      case 7: return true; // Email optional
       default: return false;
     }
   };
 
   const handleNext = () => {
     if (step < TOTAL_STEPS - 1) {
+      setDirection(1);
       setStep(step + 1);
     } else {
       handleFinish();
@@ -56,28 +129,31 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
   };
 
   const handleBack = () => {
-    if (step > 0) setStep(step - 1);
+    if (step > 0) {
+      setDirection(-1);
+      setStep(step - 1);
+    }
   };
 
-  const handleFinish = () => {
+  const handleFinish = async () => {
     const finalData = { ...data, registrationCompleted: true };
     saveRegistration(finalData);
 
-    // Also save to profile storage for backward compatibility
+    // Save profile to localStorage
     const profileData = {
       fullName: `${data.firstName} ${data.lastName}`,
-      age: "",
-      gender: "",
-      height: "",
-      heightInches: "",
-      heightUnit: "cm" as const,
-      goalWeight: "",
-      weightUnit: "kg" as const,
+      age: data.age,
+      gender: data.gender,
+      height: data.height,
+      heightInches: data.heightInches,
+      heightUnit: data.heightUnit,
+      goalWeight: data.goalWeight,
+      weightUnit: data.weightUnit,
       avatar: null,
     };
     localStorage.setItem("leantrack_profile", JSON.stringify(profileData));
 
-    // Save schedule data to main storage
+    // Save schedule
     saveStoredData({
       onboardingCompleted: true,
       bedtime: data.schedule.bedTime,
@@ -88,6 +164,18 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
         dinner: data.schedule.dinnerTime,
       },
     });
+
+    // Save email subscription if provided
+    if (data.email.trim()) {
+      try {
+        await supabase.from('email_subscriptions').upsert(
+          { email: data.email, weekly_reports: data.weeklyReports, monthly_reports: data.monthlyReports },
+          { onConflict: 'email' }
+        );
+      } catch (e) {
+        console.error('Failed to save email subscription:', e);
+      }
+    }
 
     onComplete();
   };
@@ -124,13 +212,52 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
       case 0:
         return (
           <div className="text-center space-y-6">
-            <div className="inline-flex p-5 rounded-full bg-gradient-to-br from-primary to-accent">
-              <Sparkles className="h-14 w-14 text-primary-foreground" />
-            </div>
-            <h2 className="text-3xl font-bold">Welcome to LeanTrack</h2>
-            <p className="text-muted-foreground text-lg leading-relaxed max-w-md mx-auto">
-              Let's set up your personalized wellness plan. We'll ask a few questions to create a meal schedule that's perfect for you.
-            </p>
+            <motion.div
+              initial={{ scale: 0, rotate: -180 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.1 }}
+              className="inline-flex p-6 rounded-full bg-primary/10"
+            >
+              <Heart className="h-16 w-16 text-primary" />
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+            >
+              <h2 className="text-3xl font-bold text-foreground">Welcome to LeanTrack</h2>
+            </motion.div>
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 }}
+              className="text-muted-foreground text-lg leading-relaxed max-w-md mx-auto"
+            >
+              Your personalized wellness journey starts here. Let's get to know you so we can build the perfect plan.
+            </motion.p>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.7 }}
+              className="flex justify-center gap-6 text-muted-foreground"
+            >
+              {[
+                { icon: <UtensilsCrossed className="h-5 w-5" />, label: "Custom Meals" },
+                { icon: <Target className="h-5 w-5" />, label: "Track Progress" },
+                { icon: <Bell className="h-5 w-5" />, label: "Smart Reminders" },
+              ].map((item, i) => (
+                <motion.div
+                  key={item.label}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.8 + i * 0.15 }}
+                  className="flex flex-col items-center gap-1.5"
+                >
+                  <div className="p-2 rounded-lg bg-muted">{item.icon}</div>
+                  <span className="text-xs font-medium">{item.label}</span>
+                </motion.div>
+              ))}
+            </motion.div>
           </div>
         );
 
@@ -138,14 +265,19 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
         return (
           <div className="space-y-6">
             <div className="text-center mb-6">
-              <div className="inline-flex p-4 rounded-full bg-gradient-to-br from-primary to-accent mb-3">
-                <User className="h-10 w-10 text-primary-foreground" />
-              </div>
-              <h2 className="text-2xl font-bold">What's your name?</h2>
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 250, damping: 15 }}
+                className="inline-flex p-4 rounded-full bg-primary/10 mb-3"
+              >
+                <User className="h-10 w-10 text-primary" />
+              </motion.div>
+              <h2 className="text-2xl font-bold text-foreground">What's your name?</h2>
               <p className="text-muted-foreground">So we can personalize your experience</p>
             </div>
             <div className="space-y-4">
-              <div>
+              <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 }}>
                 <Label htmlFor="firstName">First Name</Label>
                 <Input
                   id="firstName"
@@ -154,9 +286,10 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
                   onChange={e => setData(prev => ({ ...prev, firstName: e.target.value }))}
                   maxLength={50}
                   autoFocus
+                  className="h-12 text-base"
                 />
-              </div>
-              <div>
+              </motion.div>
+              <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 }}>
                 <Label htmlFor="lastName">Last Name</Label>
                 <Input
                   id="lastName"
@@ -164,8 +297,9 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
                   value={data.lastName}
                   onChange={e => setData(prev => ({ ...prev, lastName: e.target.value }))}
                   maxLength={50}
+                  className="h-12 text-base"
                 />
-              </div>
+              </motion.div>
             </div>
           </div>
         );
@@ -174,16 +308,128 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
         return (
           <div className="space-y-6">
             <div className="text-center mb-6">
-              <div className="inline-flex p-4 rounded-full bg-gradient-to-br from-secondary to-primary mb-3">
-                <Globe className="h-10 w-10 text-primary-foreground" />
-              </div>
-              <h2 className="text-2xl font-bold">Where are you from?</h2>
-              <p className="text-muted-foreground">This helps us recommend meals from your cuisine</p>
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 250, damping: 15 }}
+                className="inline-flex p-4 rounded-full bg-primary/10 mb-3"
+              >
+                <Heart className="h-10 w-10 text-primary" />
+              </motion.div>
+              <h2 className="text-2xl font-bold text-foreground">About you</h2>
+              <p className="text-muted-foreground">Help us tailor your health insights</p>
             </div>
-            <div>
+            <div className="space-y-4">
+              <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 }}>
+                <Label htmlFor="age">Age</Label>
+                <Input
+                  id="age"
+                  type="number"
+                  min="1"
+                  max="120"
+                  placeholder="Enter your age"
+                  value={data.age}
+                  onChange={e => setData(prev => ({ ...prev, age: e.target.value }))}
+                  className="h-12 text-base"
+                />
+              </motion.div>
+              <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}>
+                <Label>Gender</Label>
+                <div className="grid grid-cols-2 gap-2 mt-1">
+                  {['Male', 'Female', 'Other', 'Prefer not to say'].map((g, i) => (
+                    <motion.button
+                      key={g}
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: 0.25 + i * 0.05 }}
+                      onClick={() => setData(prev => ({ ...prev, gender: g }))}
+                      className={`p-3 rounded-xl text-sm font-medium transition-all border-2 ${
+                        data.gender === g
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border bg-card hover:border-muted-foreground/30 text-foreground'
+                      }`}
+                    >
+                      {g}
+                    </motion.button>
+                  ))}
+                </div>
+              </motion.div>
+            </div>
+          </div>
+        );
+
+      case 3:
+        return (
+          <div className="space-y-6">
+            <div className="text-center mb-6">
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 250, damping: 15 }}
+                className="inline-flex p-4 rounded-full bg-primary/10 mb-3"
+              >
+                <Ruler className="h-10 w-10 text-primary" />
+              </motion.div>
+              <h2 className="text-2xl font-bold text-foreground">Your measurements</h2>
+              <p className="text-muted-foreground">For accurate health calculations</p>
+            </div>
+            <div className="space-y-4">
+              <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 }}>
+                <Label htmlFor="height">Height</Label>
+                <div className="flex gap-2">
+                  {data.heightUnit === "ft" ? (
+                    <>
+                      <Input id="height" type="number" min="1" max="8" placeholder="ft" value={data.height} onChange={e => setData(prev => ({ ...prev, height: e.target.value }))} className="flex-1 h-12" />
+                      <Input type="number" min="0" max="11" placeholder="in" value={data.heightInches} onChange={e => setData(prev => ({ ...prev, heightInches: e.target.value }))} className="w-20 h-12" />
+                    </>
+                  ) : (
+                    <Input id="height" type="number" placeholder="cm" value={data.height} onChange={e => setData(prev => ({ ...prev, height: e.target.value }))} className="flex-1 h-12" />
+                  )}
+                  <Select value={data.heightUnit} onValueChange={(v: "cm" | "ft") => setData(prev => ({ ...prev, heightUnit: v, heightInches: "" }))}>
+                    <SelectTrigger className="w-24 h-12"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cm">cm</SelectItem>
+                      <SelectItem value="ft">ft/in</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </motion.div>
+              <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}>
+                <Label htmlFor="goalWeight">Goal Weight (optional)</Label>
+                <div className="flex gap-2">
+                  <Input id="goalWeight" type="number" placeholder="Enter goal weight" value={data.goalWeight} onChange={e => setData(prev => ({ ...prev, goalWeight: e.target.value }))} className="flex-1 h-12" />
+                  <Select value={data.weightUnit} onValueChange={(v: "kg" | "lbs") => setData(prev => ({ ...prev, weightUnit: v }))}>
+                    <SelectTrigger className="w-24 h-12"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="kg">kg</SelectItem>
+                      <SelectItem value="lbs">lbs</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </motion.div>
+            </div>
+          </div>
+        );
+
+      case 4:
+        return (
+          <div className="space-y-6">
+            <div className="text-center mb-6">
+              <motion.div
+                initial={{ scale: 0, rotate: -90 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: "spring", stiffness: 250, damping: 15 }}
+                className="inline-flex p-4 rounded-full bg-primary/10 mb-3"
+              >
+                <Globe className="h-10 w-10 text-primary" />
+              </motion.div>
+              <h2 className="text-2xl font-bold text-foreground">Where are you from?</h2>
+              <p className="text-muted-foreground">We'll recommend meals from your cuisine</p>
+            </div>
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
               <Label>Country</Label>
               <Select value={data.country} onValueChange={v => setData(prev => ({ ...prev, country: v }))}>
-                <SelectTrigger>
+                <SelectTrigger className="h-12 text-base">
                   <SelectValue placeholder="Select your country" />
                 </SelectTrigger>
                 <SelectContent className="max-h-64">
@@ -197,38 +443,56 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </motion.div>
             {data.country && (
-              <p className="text-sm text-muted-foreground text-center">
-                🍽️ We'll create meals inspired by <span className="font-semibold text-foreground">{data.country}</span> cuisine
-              </p>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="flex items-center gap-2 p-3 rounded-xl bg-primary/5 border border-primary/20"
+              >
+                <UtensilsCrossed className="h-5 w-5 text-primary" />
+                <span className="text-sm text-foreground">
+                  Meals inspired by <span className="font-semibold text-primary">{data.country}</span> cuisine
+                </span>
+              </motion.div>
             )}
           </div>
         );
 
-      case 3:
+      case 5:
         return (
           <div className="space-y-6">
             <div className="text-center mb-4">
-              <div className="inline-flex p-4 rounded-full bg-gradient-to-br from-destructive/80 to-secondary mb-3">
-                <ShieldAlert className="h-10 w-10 text-primary-foreground" />
-              </div>
-              <h2 className="text-2xl font-bold">Any food allergies?</h2>
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 250, damping: 15 }}
+                className="inline-flex p-4 rounded-full bg-destructive/10 mb-3"
+              >
+                <ShieldAlert className="h-10 w-10 text-destructive" />
+              </motion.div>
+              <h2 className="text-2xl font-bold text-foreground">Any food allergies?</h2>
               <p className="text-muted-foreground">We'll exclude these from your meal plans</p>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              {COMMON_ALLERGIES.map(allergy => (
-                <button
+              {COMMON_ALLERGIES.map((allergy, i) => (
+                <motion.button
                   key={allergy.id}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: i * 0.03 }}
                   onClick={() => toggleAllergy(allergy.id)}
-                  className={`p-3 rounded-xl text-left text-sm font-medium transition-all border-2 ${
+                  className={`p-3 rounded-xl text-left text-sm font-medium transition-all border-2 flex items-center gap-2 ${
                     data.allergies.includes(allergy.id)
                       ? 'border-destructive bg-destructive/10 text-destructive'
-                      : 'border-border bg-card hover:border-muted-foreground/30'
+                      : 'border-border bg-card hover:border-muted-foreground/30 text-foreground'
                   }`}
                 >
+                  <span className={data.allergies.includes(allergy.id) ? 'text-destructive' : 'text-muted-foreground'}>
+                    {ALLERGY_ICONS[allergy.id]}
+                  </span>
                   {allergy.label}
-                </button>
+                </motion.button>
               ))}
             </div>
             <div className="space-y-2">
@@ -239,9 +503,10 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
                   value={customAllergyInput}
                   onChange={e => setCustomAllergyInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && addCustomAllergy()}
+                  className="h-10"
                 />
-                <Button variant="outline" onClick={addCustomAllergy} disabled={!customAllergyInput.trim()}>
-                  Add
+                <Button variant="outline" onClick={addCustomAllergy} disabled={!customAllergyInput.trim()} size="icon" className="h-10 w-10 shrink-0">
+                  <Plus className="h-4 w-4" />
                 </Button>
               </div>
               {data.customAllergies.length > 0 && (
@@ -250,10 +515,11 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
                     <Badge
                       key={allergy}
                       variant="secondary"
-                      className="cursor-pointer hover:bg-destructive/20"
+                      className="cursor-pointer hover:bg-destructive/20 gap-1"
                       onClick={() => removeCustomAllergy(allergy)}
                     >
-                      {allergy} ✕
+                      {allergy}
+                      <X className="h-3 w-3" />
                     </Badge>
                   ))}
                 </div>
@@ -262,62 +528,146 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
           </div>
         );
 
-      case 4:
+      case 6:
         return (
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div className="text-center mb-4">
-              <div className="inline-flex p-4 rounded-full bg-gradient-to-br from-accent to-secondary mb-3">
-                <Clock className="h-10 w-10 text-primary-foreground" />
-              </div>
-              <h2 className="text-2xl font-bold">Your daily schedule</h2>
-              <p className="text-muted-foreground">So we can plan meals around your day</p>
+              <motion.div
+                initial={{ scale: 0, rotate: 90 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: "spring", stiffness: 250, damping: 15 }}
+                className="inline-flex p-4 rounded-full bg-primary/10 mb-3"
+              >
+                <Clock className="h-10 w-10 text-primary" />
+              </motion.div>
+              <h2 className="text-2xl font-bold text-foreground">Your daily schedule</h2>
+              <p className="text-muted-foreground">We'll plan meals around your day</p>
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-xl border bg-card">
-              <div>
-                <Label className="font-medium">Do you work outside?</Label>
-                <p className="text-xs text-muted-foreground">This helps plan lunch timing</p>
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex items-center justify-between p-3 rounded-xl border bg-card"
+            >
+              <div className="flex items-center gap-2">
+                <Briefcase className="h-5 w-5 text-muted-foreground" />
+                <div>
+                  <Label className="font-medium">Work outside?</Label>
+                  <p className="text-xs text-muted-foreground">Helps plan lunch timing</p>
+                </div>
               </div>
               <Switch
                 checked={data.schedule.worksOutside}
                 onCheckedChange={v => setData(prev => ({ ...prev, schedule: { ...prev.schedule, worksOutside: v } }))}
               />
+            </motion.div>
+
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { id: 'wakeUp', label: 'Wake Up', icon: <Sunrise className="h-4 w-4" />, key: 'wakeUpTime' as const },
+                { id: 'breakfast', label: 'Breakfast', icon: <Coffee className="h-4 w-4" />, key: 'breakfastTime' as const },
+                ...(data.schedule.worksOutside ? [{ id: 'workStart', label: 'Work Start', icon: <Briefcase className="h-4 w-4" />, key: 'workStartTime' as const }] : []),
+                { id: 'lunch', label: 'Lunch', icon: <Sun className="h-4 w-4" />, key: 'lunchTime' as const },
+                ...(data.schedule.worksOutside ? [{ id: 'workEnd', label: 'Work End', icon: <Briefcase className="h-4 w-4" />, key: 'workEndTime' as const }] : []),
+                { id: 'dinner', label: 'Dinner', icon: <UtensilsCrossed className="h-4 w-4" />, key: 'dinnerTime' as const },
+                { id: 'bedTime', label: 'Bedtime', icon: <BedDouble className="h-4 w-4" />, key: 'bedTime' as const },
+              ].map((item, i) => (
+                <motion.div
+                  key={item.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.05 + i * 0.05 }}
+                >
+                  <Label htmlFor={item.id} className="flex items-center gap-1.5 text-xs mb-1 text-muted-foreground">
+                    {item.icon} {item.label}
+                  </Label>
+                  <Input
+                    id={item.id}
+                    type="time"
+                    value={data.schedule[item.key]}
+                    onChange={e => setData(prev => ({ ...prev, schedule: { ...prev.schedule, [item.key]: e.target.value } }))}
+                    className="h-10"
+                  />
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 7:
+        return (
+          <div className="space-y-6">
+            <div className="text-center mb-6">
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 250, damping: 15 }}
+                className="inline-flex p-4 rounded-full bg-primary/10 mb-3"
+              >
+                <Mail className="h-10 w-10 text-primary" />
+              </motion.div>
+              <h2 className="text-2xl font-bold text-foreground">Stay in the loop</h2>
+              <p className="text-muted-foreground">Get progress reports sent to your inbox</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="wakeUp">⏰ Wake Up</Label>
-                <Input id="wakeUp" type="time" value={data.schedule.wakeUpTime} onChange={e => setData(prev => ({ ...prev, schedule: { ...prev.schedule, wakeUpTime: e.target.value } }))} />
-              </div>
-              <div>
-                <Label htmlFor="breakfast">🍳 Breakfast</Label>
-                <Input id="breakfast" type="time" value={data.schedule.breakfastTime} onChange={e => setData(prev => ({ ...prev, schedule: { ...prev.schedule, breakfastTime: e.target.value } }))} />
-              </div>
-              {data.schedule.worksOutside && (
-                <div>
-                  <Label htmlFor="workStart">💼 Work Start</Label>
-                  <Input id="workStart" type="time" value={data.schedule.workStartTime} onChange={e => setData(prev => ({ ...prev, schedule: { ...prev.schedule, workStartTime: e.target.value } }))} />
-                </div>
-              )}
-              <div>
-                <Label htmlFor="lunch">🥗 Lunch</Label>
-                <Input id="lunch" type="time" value={data.schedule.lunchTime} onChange={e => setData(prev => ({ ...prev, schedule: { ...prev.schedule, lunchTime: e.target.value } }))} />
-              </div>
-              {data.schedule.worksOutside && (
-                <div>
-                  <Label htmlFor="workEnd">🏠 Work End</Label>
-                  <Input id="workEnd" type="time" value={data.schedule.workEndTime} onChange={e => setData(prev => ({ ...prev, schedule: { ...prev.schedule, workEndTime: e.target.value } }))} />
-                </div>
-              )}
-              <div>
-                <Label htmlFor="dinner">🍽️ Dinner</Label>
-                <Input id="dinner" type="time" value={data.schedule.dinnerTime} onChange={e => setData(prev => ({ ...prev, schedule: { ...prev.schedule, dinnerTime: e.target.value } }))} />
-              </div>
-              <div>
-                <Label htmlFor="bedTime">🌙 Bedtime</Label>
-                <Input id="bedTime" type="time" value={data.schedule.bedTime} onChange={e => setData(prev => ({ ...prev, schedule: { ...prev.schedule, bedTime: e.target.value } }))} />
-              </div>
-            </div>
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+              <Label htmlFor="email">Email Address</Label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="you@example.com"
+                value={data.email}
+                onChange={e => setData(prev => ({ ...prev, email: e.target.value }))}
+                className="h-12 text-base"
+              />
+              <p className="text-xs text-muted-foreground mt-1">Optional — we'll send your wellness reports here</p>
+            </motion.div>
+
+            {data.email.trim() && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                className="space-y-3"
+              >
+                <Label className="text-sm font-medium text-foreground">Report Preferences</Label>
+                <motion.div
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.1 }}
+                  className="flex items-center justify-between p-3 rounded-xl border bg-card"
+                >
+                  <div className="flex items-center gap-2">
+                    <Bell className="h-5 w-5 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm font-medium text-foreground">Weekly Reports</p>
+                      <p className="text-xs text-muted-foreground">Every Monday morning</p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={data.weeklyReports}
+                    onCheckedChange={v => setData(prev => ({ ...prev, weeklyReports: v }))}
+                  />
+                </motion.div>
+                <motion.div
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.2 }}
+                  className="flex items-center justify-between p-3 rounded-xl border bg-card"
+                >
+                  <div className="flex items-center gap-2">
+                    <Mail className="h-5 w-5 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm font-medium text-foreground">Monthly Reports</p>
+                      <p className="text-xs text-muted-foreground">1st of every month</p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={data.monthlyReports}
+                    onCheckedChange={v => setData(prev => ({ ...prev, monthlyReports: v }))}
+                  />
+                </motion.div>
+              </motion.div>
+            )}
           </div>
         );
 
@@ -332,32 +682,34 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
     <div className="fixed inset-0 bg-background z-50 flex items-center justify-center p-4 overflow-y-auto">
       <Card className="w-full max-w-lg my-auto">
         <CardContent className="p-6 sm:p-8">
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" custom={direction}>
             <motion.div
               key={step}
-              initial={{ opacity: 0, x: 30 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -30 }}
-              transition={{ duration: 0.25 }}
+              custom={direction}
+              variants={stepVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.3, ease: "easeInOut" }}
             >
               {renderStep()}
             </motion.div>
           </AnimatePresence>
 
-          {/* Progress dots */}
-          <div className="flex justify-center gap-2 my-6">
-            {Array.from({ length: TOTAL_STEPS }).map((_, idx) => (
-              <div
-                key={idx}
-                className={`h-2 rounded-full transition-all ${
-                  idx === step
-                    ? "w-8 bg-primary"
-                    : idx < step
-                    ? "w-2 bg-success"
-                    : "w-2 bg-muted"
-                }`}
+          {/* Progress bar */}
+          <div className="mt-6 mb-4">
+            <div className="flex justify-between text-xs text-muted-foreground mb-2">
+              <span>Step {step + 1} of {TOTAL_STEPS}</span>
+              <span>{Math.round(((step + 1) / TOTAL_STEPS) * 100)}%</span>
+            </div>
+            <div className="h-2 rounded-full bg-muted overflow-hidden">
+              <motion.div
+                className="h-full rounded-full bg-primary"
+                initial={false}
+                animate={{ width: `${((step + 1) / TOTAL_STEPS) * 100}%` }}
+                transition={{ duration: 0.4, ease: "easeOut" }}
               />
-            ))}
+            </div>
           </div>
 
           {/* Navigation */}
@@ -374,8 +726,17 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
               size="lg"
               disabled={!canProceed()}
             >
-              {isLastStep ? "🚀 Let's Go!" : "Next"}
-              {!isLastStep && <ChevronRight className="ml-1 h-5 w-5" />}
+              {isLastStep ? (
+                <>
+                  <Rocket className="h-5 w-5 mr-2" />
+                  Let's Go!
+                </>
+              ) : (
+                <>
+                  Next
+                  <ChevronRight className="ml-1 h-5 w-5" />
+                </>
+              )}
             </Button>
           </div>
 
