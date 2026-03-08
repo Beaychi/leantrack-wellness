@@ -91,11 +91,11 @@ serve(async (req: Request) => {
       } catch (e: any) {
         console.error(`Error sending to subscription ${sub.id}:`, e.message, e.statusCode);
         
-        // Remove expired/invalid subscriptions
-        if (e.statusCode === 410 || e.statusCode === 404) {
-          console.log(`Subscription expired, removing: ${sub.id}`);
-          await supabase.from('push_subscriptions').delete().eq('id', sub.id);
+        // Remove expired/invalid/mismatched subscriptions
+        if (e.statusCode === 410 || e.statusCode === 404 || e.statusCode === 403) {
+          console.log(`Subscription invalid (${e.statusCode}), removing: ${sub.id}`);
           await supabase.from('notification_settings').delete().eq('subscription_id', sub.id);
+          await supabase.from('push_subscriptions').delete().eq('id', sub.id);
         }
         
         errors.push(`${e.statusCode || 'unknown'}: ${e.message}`);
