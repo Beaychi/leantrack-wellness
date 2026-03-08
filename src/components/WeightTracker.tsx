@@ -10,10 +10,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Scale, TrendingDown, TrendingUp, Minus, Plus, Target, Download } from "lucide-react";
+import { Scale, TrendingDown, TrendingUp, Minus, Plus, Target } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
 import { logWeight, getWeightLogs, WeightLog, setGoalWeight, getGoalWeight } from "@/lib/storage";
-import { downloadCSV } from "@/lib/export-data";
 import { toast } from "sonner";
 import { format, subDays } from "date-fns";
 
@@ -67,10 +66,6 @@ export default function WeightTracker() {
     setShowGoalInput(false);
   };
 
-  const handleExportData = () => {
-    downloadCSV();
-    toast.success("Progress report downloaded!");
-  };
 
   // Get last 30 days of data for chart
   const chartData = logs
@@ -136,10 +131,6 @@ export default function WeightTracker() {
             <Scale className="h-5 w-5" />
             Weight Tracker
           </CardTitle>
-          <Button variant="ghost" size="sm" onClick={handleExportData}>
-            <Download className="h-4 w-4 mr-1" />
-            Export
-          </Button>
         </div>
       </CardHeader>
       <CardContent className="space-y-6">

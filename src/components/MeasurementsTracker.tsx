@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Ruler, Plus, TrendingDown, TrendingUp, Minus, ChevronDown, ChevronUp, Target, CircleDot, Footprints, Dumbbell, Shirt } from "lucide-react";
+import { Ruler, Plus, TrendingDown, TrendingUp, Minus, ChevronDown, ChevronUp } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { getStoredData, saveStoredData } from "@/lib/storage";
 import { toast } from "sonner";
@@ -41,13 +41,6 @@ const MEASUREMENT_LABELS: Record<MeasurementType, string> = {
   chest: "Chest",
 };
 
-const MEASUREMENT_ICONS: Record<MeasurementType, React.ReactNode> = {
-  waist: <Target className="h-4 w-4" />,
-  hips: <CircleDot className="h-4 w-4" />,
-  thighs: <Footprints className="h-4 w-4" />,
-  arms: <Dumbbell className="h-4 w-4" />,
-  chest: <Shirt className="h-4 w-4" />,
-};
 
 export default function MeasurementsTracker() {
   const [measurements, setMeasurements] = useState<BodyMeasurements>({
@@ -191,7 +184,6 @@ export default function MeasurementsTracker() {
                     : "bg-muted/50 hover:bg-muted"
                 }`}
               >
-                <span className="text-lg">{MEASUREMENT_ICONS[type]}</span>
                 <p className="text-xs font-medium truncate">{MEASUREMENT_LABELS[type]}</p>
                 {latest ? (
                   <p className="text-sm font-bold">
