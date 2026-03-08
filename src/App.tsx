@@ -61,7 +61,10 @@ const App = () => {
           <Sonner />
           <BrowserRouter>
             {showRegistration && (
-              <Registration onComplete={() => setShowRegistration(false)} />
+              <Registration onComplete={() => {
+                setShowRegistration(false);
+                window.location.href = '/';
+              }} />
             )}
             <div className={showRegistration ? "hidden" : ""}>
               <Routes>
