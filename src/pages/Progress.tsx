@@ -5,7 +5,7 @@ import { CheckCircle2, Calendar, Flame, TrendingUp, Award, Trophy } from "lucide
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import WeightTracker from "@/components/WeightTracker";
-import MeasurementsTracker from "@/components/MeasurementsTracker";
+
 import { AnimatedStat, AnimatedCard } from "@/components/AnimatedStat";
 import { useStorageSync } from "@/hooks/use-storage-sync";
 
