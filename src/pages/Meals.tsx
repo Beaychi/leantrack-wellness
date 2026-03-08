@@ -153,7 +153,41 @@ export default function Meals() {
               <p className="text-muted-foreground max-w-md mx-auto">
                 We'll create a personalized 7-day meal plan based on your country's cuisine and dietary needs.
               </p>
-              <Button onClick={generateMealPlan} size="lg" className="min-w-48">
+
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-foreground">Which meals do you want?</p>
+                <div className="flex flex-wrap gap-2 justify-center">
+                  {[
+                    { id: 'breakfast', label: '🌅 Morning', desc: 'Breakfast' },
+                    { id: 'lunch', label: '☀️ Afternoon', desc: 'Lunch' },
+                    { id: 'dinner', label: '🌙 Night', desc: 'Dinner' },
+                  ].map(type => {
+                    const isSelected = selectedMealTypes.includes(type.id);
+                    return (
+                      <button
+                        key={type.id}
+                        onClick={() => {
+                          setSelectedMealTypes(prev =>
+                            isSelected
+                              ? prev.filter(t => t !== type.id)
+                              : [...prev, type.id]
+                          );
+                        }}
+                        className={`flex flex-col items-center gap-1 px-5 py-3 rounded-xl border-2 transition-all duration-200 ${
+                          isSelected
+                            ? 'border-primary bg-primary/10 text-primary shadow-sm'
+                            : 'border-muted bg-muted/30 text-muted-foreground hover:border-primary/40'
+                        }`}
+                      >
+                        <span className="text-lg">{type.label}</span>
+                        <span className="text-xs">{type.desc}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <Button onClick={generateMealPlan} size="lg" className="min-w-48" disabled={selectedMealTypes.length === 0}>
                 <Sparkles className="h-5 w-5 mr-2" />
                 Generate Meal Plan
               </Button>

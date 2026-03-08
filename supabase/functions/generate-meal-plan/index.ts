@@ -12,24 +12,51 @@ serve(async (req) => {
   }
 
   try {
-    const { country, allergies, schedule } = await req.json();
+    const { country, allergies, schedule, mealTypes } = await req.json();
+
+    const selectedMeals = mealTypes && mealTypes.length > 0 ? mealTypes : ['breakfast', 'lunch', 'dinner'];
+    const mealCount = selectedMeals.length;
 
     const allergyText = allergies.length > 0
       ? `The user is allergic to or cannot eat: ${allergies.join(', ')}. COMPLETELY EXCLUDE any meals containing these ingredients.`
       : 'The user has no food allergies.';
 
-    const scheduleText = schedule
-      ? `Breakfast at ${schedule.breakfastTime}, Lunch at ${schedule.lunchTime}, Dinner at ${schedule.dinnerTime}.`
-      : 'Standard meal times.';
+    const mealTimesText = selectedMeals.map((type: string) => {
+      if (type === 'breakfast') return `Breakfast at ${schedule?.breakfastTime || '07:30'}`;
+      if (type === 'lunch') return `Lunch at ${schedule?.lunchTime || '13:00'}`;
+      if (type === 'dinner') return `Dinner at ${schedule?.dinnerTime || '19:00'}`;
+      return '';
+    }).filter(Boolean).join(', ');
+
+    const mealExamples = selectedMeals.map((type: string, idx: number) => {
+      const time = type === 'breakfast' ? (schedule?.breakfastTime || '07:30')
+        : type === 'lunch' ? (schedule?.lunchTime || '13:00')
+        : (schedule?.dinnerTime || '19:00');
+      return `        {
+          "id": "d1-${type}",
+          "type": "${type}",
+          "name": "Meal Name",
+          "description": "Short description",
+          "time": "${time}",
+          "ingredients": ["ingredient 1", "ingredient 2"],
+          "instructions": ["step 1", "step 2"],
+          "nutritionalInfo": {
+            "calories": 350,
+            "protein": "20g",
+            "carbs": "40g",
+            "fats": "10g"
+          }
+        }`;
+    }).join(',\n');
 
     const prompt = `Generate a 7-day meal plan for someone from ${country}. The meals should be inspired by ${country}'s cuisine and local foods.
 
 ${allergyText}
 
-Schedule: ${scheduleText}
+Schedule: ${mealTimesText}.
 
 IMPORTANT RULES:
-- Each day must have exactly 3 meals: breakfast, lunch, and dinner
+- Each day must have exactly ${mealCount} meal(s): ${selectedMeals.join(', ')}
 - All meals must be healthy and suitable for weight loss
 - Keep portions moderate
 - Use ingredients commonly available in ${country}
@@ -43,41 +70,7 @@ Return ONLY valid JSON in this exact format (no markdown, no explanation):
     {
       "day": 1,
       "meals": [
-        {
-          "id": "d1-breakfast",
-          "type": "breakfast",
-          "name": "Meal Name",
-          "description": "Short description",
-          "time": "${schedule?.breakfastTime || '07:30'}",
-          "ingredients": ["ingredient 1", "ingredient 2"],
-          "instructions": ["step 1", "step 2"],
-          "nutritionalInfo": {
-            "calories": 350,
-            "protein": "20g",
-            "carbs": "40g",
-            "fats": "10g"
-          }
-        },
-        {
-          "id": "d1-lunch",
-          "type": "lunch",
-          "name": "Meal Name",
-          "description": "Short description",
-          "time": "${schedule?.lunchTime || '13:00'}",
-          "ingredients": ["ingredient 1"],
-          "instructions": ["step 1"],
-          "nutritionalInfo": { "calories": 450, "protein": "25g", "carbs": "50g", "fats": "12g" }
-        },
-        {
-          "id": "d1-dinner",
-          "type": "dinner",
-          "name": "Meal Name",
-          "description": "Short description",
-          "time": "${schedule?.dinnerTime || '19:00'}",
-          "ingredients": ["ingredient 1"],
-          "instructions": ["step 1"],
-          "nutritionalInfo": { "calories": 400, "protein": "22g", "carbs": "45g", "fats": "10g" }
-        }
+${mealExamples}
       ],
       "waterIntake": "2-3 liters",
       "notes": "Motivational note for the day"
