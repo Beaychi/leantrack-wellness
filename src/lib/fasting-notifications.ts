@@ -78,7 +78,7 @@ export const checkFastingNotifications = () => {
   if (percentage >= 50 && !notifState.halfwayNotified) {
     notifState.halfwayNotified = true;
     showNotification(
-      "🔥 Halfway There!",
+      "Halfway There!",
       "You're 50% through your fast. Fat burning is ramping up. Keep going!",
       "fasting-halfway"
     );
