@@ -1,9 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar, Flame, TrendingUp, Dumbbell } from "lucide-react";
-import { MealCard } from "@/components/MealCard";
 import { NotificationPrompt } from "@/components/NotificationPrompt";
 import { CheatLogDialog } from "@/components/CheatLogDialog";
 import { WaterTracker } from "@/components/WaterTracker";
@@ -12,8 +11,9 @@ import { InstallPrompt } from "@/components/InstallPrompt";
 import { AnimatedStat, AnimatedCard } from "@/components/AnimatedStat";
 import CalorieDashboard from "@/components/CalorieDashboard";
 import { FastingCard } from "@/components/fasting/FastingCard";
+import { DynamicMealCard } from "@/components/DynamicMealCard";
 import { getCurrentDayNumber, getStoredData } from "@/lib/storage";
-import { getTodaysMeals, getDayPlan } from "@/lib/dietPlan";
+import { getMealPlan, getDynamicTodaysMeals, DynamicMeal } from "@/lib/meal-plan";
 import { useStorageSync } from "@/hooks/use-storage-sync";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
@@ -21,26 +21,23 @@ import { toast } from "sonner";
 export default function Home() {
   const navigate = useNavigate();
   const [dayNumber, setDayNumber] = useState(1);
-  const [todaysMeals, setTodaysMeals] = useState(getTodaysMeals(1));
+  const [todaysMeals, setTodaysMeals] = useState<DynamicMeal[]>([]);
   const [streak, setStreak] = useState(0);
   const [completedMealsCount, setCompletedMealsCount] = useState(0);
   const [showNotificationPrompt, setShowNotificationPrompt] = useState(false);
   const [celebratedAllMeals, setCelebratedAllMeals] = useState(false);
+  const [hasMealPlan, setHasMealPlan] = useState(false);
 
   const triggerAllMealsCelebration = useCallback(() => {
-    // Confetti burst
     confetti({
       particleCount: 150,
       spread: 100,
       origin: { y: 0.6 },
       colors: ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'],
     });
-    
-    // Vibration
     if (navigator.vibrate) {
       navigator.vibrate([200, 100, 200, 100, 300]);
     }
-    
     toast.success("🎉 All meals completed!", {
       description: "Amazing job! You've finished all your meals for today!",
       duration: 5000,
@@ -52,14 +49,17 @@ export default function Home() {
     if (data) {
       const currentDay = getCurrentDayNumber(data.startDate);
       setDayNumber(currentDay);
-      setTodaysMeals(getTodaysMeals(currentDay));
       setStreak(data.streakDays || 0);
+      
+      const mealPlan = getMealPlan();
+      setHasMealPlan(!!mealPlan);
+      const meals = getDynamicTodaysMeals(currentDay);
+      setTodaysMeals(meals);
       
       const today = new Date().toISOString().split('T')[0];
       const todayCompletedCount = data.completedMeals[today]?.length || 0;
       setCompletedMealsCount(todayCompletedCount);
       
-      // Show notification prompt if not enabled and onboarding completed
       if (data.onboardingCompleted && !data.notificationsEnabled) {
         setShowNotificationPrompt(true);
       }
@@ -70,7 +70,6 @@ export default function Home() {
     loadData();
   }, [loadData]);
 
-  // Listen for all meals completed event
   useEffect(() => {
     const handleAllMealsCompleted = () => {
       if (!celebratedAllMeals) {
@@ -78,12 +77,10 @@ export default function Home() {
         triggerAllMealsCelebration();
       }
     };
-
     window.addEventListener('allMealsCompleted', handleAllMealsCompleted);
     return () => window.removeEventListener('allMealsCompleted', handleAllMealsCompleted);
   }, [celebratedAllMeals, triggerAllMealsCelebration]);
 
-  // Reset celebration flag at midnight
   useEffect(() => {
     const checkDate = () => {
       const now = new Date();
@@ -91,16 +88,12 @@ export default function Home() {
         setCelebratedAllMeals(false);
       }
     };
-    
-    const interval = setInterval(checkDate, 60000); // Check every minute
+    const interval = setInterval(checkDate, 60000);
     return () => clearInterval(interval);
   }, []);
 
-  // Listen for real-time updates
-  useStorageSync(['mealCompleted', 'dataUpdated', 'waterUpdated', 'exerciseCompleted'], loadData);
+  useStorageSync(['mealCompleted', 'dataUpdated', 'waterUpdated', 'exerciseCompleted', 'mealPlanUpdated'], loadData);
 
-  const dayPlan = getDayPlan(dayNumber);
-  // Get profile name
   const getProfileName = (): string => {
     try {
       const data = localStorage.getItem("leantrack_profile");
@@ -123,16 +116,6 @@ export default function Home() {
     if (hour < 20) return `🌇 Good evening${nameStr}! How was your day?`;
     return `🌙 Wind down${nameStr}. You earned some rest tonight.`;
   };
-
-  const motivationalQuotes = [
-    "Every meal is a step closer to your goal!",
-    "You're doing amazing! Keep it up!",
-    "Small progress is still progress!",
-    "Believe in yourself! You've got this!",
-    "Your body is a temple. Fuel it right!",
-  ];
-
-  const randomQuote = motivationalQuotes[Math.floor(Math.random() * motivationalQuotes.length)];
 
   return (
     <div className="min-h-screen pb-20 md:pb-8">
@@ -157,10 +140,8 @@ export default function Home() {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 space-y-6">
-        {/* Install PWA Prompt */}
         <InstallPrompt />
 
-        {/* Notification Prompt */}
         {showNotificationPrompt && (
           <NotificationPrompt onDismiss={() => setShowNotificationPrompt(false)} />
         )}
@@ -196,7 +177,7 @@ export default function Home() {
               <CardContent className="p-4 text-center">
                 <TrendingUp className="h-6 w-6 mx-auto mb-2 text-success" />
                 <AnimatedStat value={completedMealsCount} className="text-2xl font-bold">
-                  {completedMealsCount}/{todaysMeals.length}
+                  {completedMealsCount}/{todaysMeals.length || 3}
                 </AnimatedStat>
                 <div className="text-xs text-muted-foreground">Meals Done</div>
               </CardContent>
@@ -210,54 +191,44 @@ export default function Home() {
           <DailyHistoryDialog />
         </div>
 
-        {/* Calorie Dashboard */}
         <CalorieDashboard />
-
-        {/* Intermittent Fasting */}
         <FastingCard />
-
-        {/* Today's Note */}
-        {dayPlan.notes && (
-          <Card className="bg-muted/50">
-            <CardContent className="p-4">
-              <p className="text-sm font-medium text-center">{dayPlan.notes}</p>
-            </CardContent>
-          </Card>
-        )}
 
         {/* Today's Meals */}
         <div>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold">Today's Meals</h2>
             <Button variant="link" size="sm" onClick={() => navigate('/meals')}>
-              View All Days
+              {hasMealPlan ? 'View All Days' : 'Generate Plan'}
             </Button>
           </div>
-          <div className="space-y-3">
-            {todaysMeals.map((meal) => (
-              <MealCard key={meal.id} meal={meal} />
-            ))}
-          </div>
+          {todaysMeals.length > 0 ? (
+            <div className="space-y-3">
+              {todaysMeals.map((meal) => (
+                <DynamicMealCard key={meal.id} meal={meal} />
+              ))}
+            </div>
+          ) : (
+            <Card className="border-dashed border-2 border-primary/20">
+              <CardContent className="p-6 text-center">
+                <p className="text-muted-foreground mb-3">No meal plan yet. Generate one to get started!</p>
+                <Button onClick={() => navigate('/meals')} variant="outline">
+                  Go to Meals
+                </Button>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Quick Actions */}
         <div className="grid grid-cols-2 gap-3">
-          <Button
-            variant="outline"
-            className="h-20"
-            onClick={() => navigate('/exercises')}
-          >
+          <Button variant="outline" className="h-20" onClick={() => navigate('/exercises')}>
             <div className="text-center">
               <Dumbbell className="h-6 w-6 mx-auto mb-1 text-primary" />
               <div className="text-sm font-medium">Exercises</div>
             </div>
           </Button>
-
-          <Button
-            variant="outline"
-            className="h-20"
-            onClick={() => navigate('/progress')}
-          >
+          <Button variant="outline" className="h-20" onClick={() => navigate('/progress')}>
             <div className="text-center">
               <TrendingUp className="h-6 w-6 mx-auto mb-1 text-primary" />
               <div className="text-sm font-medium">Progress</div>
@@ -265,7 +236,6 @@ export default function Home() {
           </Button>
         </div>
 
-        {/* Cheat Log Button */}
         <CheatLogDialog />
       </div>
     </div>

@@ -3,20 +3,24 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Clock, Flame } from "lucide-react";
-import { dietPlan } from "@/lib/dietPlan";
+import { getMealPlan } from "@/lib/meal-plan";
 
 export default function RecipeDetails() {
   const { mealId } = useParams();
   const navigate = useNavigate();
 
-  const meal = dietPlan
+  const mealPlan = getMealPlan();
+  const meal = mealPlan?.plan
     .flatMap(day => day.meals)
     .find(m => m.id === mealId);
 
   if (!meal) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p>Meal not found</p>
+        <div className="text-center">
+          <p className="text-muted-foreground mb-4">Meal not found</p>
+          <Button onClick={() => navigate(-1)} variant="outline">Go Back</Button>
+        </div>
       </div>
     );
   }
@@ -40,7 +44,6 @@ export default function RecipeDetails() {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 space-y-6">
-        {/* Quick Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Card>
             <CardContent className="p-4 text-center">
@@ -69,7 +72,6 @@ export default function RecipeDetails() {
           </Card>
         </div>
 
-        {/* Meal Time */}
         <Card>
           <CardContent className="p-4 flex items-center gap-2">
             <Clock className="h-5 w-5 text-primary" />
@@ -78,11 +80,8 @@ export default function RecipeDetails() {
           </CardContent>
         </Card>
 
-        {/* Ingredients */}
         <Card>
-          <CardHeader>
-            <CardTitle>Ingredients</CardTitle>
-          </CardHeader>
+          <CardHeader><CardTitle>Ingredients</CardTitle></CardHeader>
           <CardContent>
             <ul className="space-y-2">
               {meal.ingredients.map((ingredient, idx) => (
@@ -95,11 +94,8 @@ export default function RecipeDetails() {
           </CardContent>
         </Card>
 
-        {/* Instructions */}
         <Card>
-          <CardHeader>
-            <CardTitle>Cooking Instructions</CardTitle>
-          </CardHeader>
+          <CardHeader><CardTitle>Cooking Instructions</CardTitle></CardHeader>
           <CardContent>
             <ol className="space-y-3">
               {meal.instructions.map((instruction, idx) => (
@@ -112,12 +108,9 @@ export default function RecipeDetails() {
           </CardContent>
         </Card>
 
-        {/* Important Notes */}
         <Card className="bg-accent/10 border-accent/30">
           <CardContent className="p-4">
-            <h3 className="font-semibold mb-2 flex items-center gap-2">
-              💡 Important Notes
-            </h3>
+            <h3 className="font-semibold mb-2 flex items-center gap-2">💡 Important Notes</h3>
             <ul className="text-sm text-muted-foreground space-y-1">
               <li>• Keep oil usage minimal</li>
               <li>• Eat slowly to aid digestion</li>

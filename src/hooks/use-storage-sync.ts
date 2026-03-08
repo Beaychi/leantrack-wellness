@@ -7,7 +7,8 @@ type StorageEventType =
   | 'goalWeightUpdated'
   | 'mealCompleted'
   | 'dataUpdated'
-  | 'foodEntryAdded';
+  | 'foodEntryAdded'
+  | 'mealPlanUpdated';
 
 /**
  * Hook to listen for storage update events and trigger re-renders

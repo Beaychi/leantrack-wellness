@@ -14,24 +14,26 @@ import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 import Install from "./pages/Install";
 import NotFound from "./pages/NotFound";
-import { Onboarding } from "./components/Onboarding";
+import { Registration } from "./components/Registration";
 import { BottomNav } from "./components/BottomNav";
 import { getStoredData, getDefaultData, saveStoredData } from "./lib/storage";
+import { getRegistration } from "./lib/registration";
 import { startNotificationService, initializeNotificationTracking } from "./lib/notifications";
 import { registerServiceWorker } from "./lib/push-notifications";
 
 const queryClient = new QueryClient();
 
 const App = () => {
-  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showRegistration, setShowRegistration] = useState(false);
 
   useEffect(() => {
     const data = getStoredData();
+    const registration = getRegistration();
     if (!data) {
       saveStoredData(getDefaultData());
-      setShowOnboarding(true);
-    } else if (!data.onboardingCompleted) {
-      setShowOnboarding(true);
+      setShowRegistration(true);
+    } else if (!data.onboardingCompleted || !registration?.registrationCompleted) {
+      setShowRegistration(true);
     }
 
     // Register service worker for push notifications
@@ -58,10 +60,10 @@ const App = () => {
           <Toaster />
           <Sonner />
           <BrowserRouter>
-            {showOnboarding && (
-              <Onboarding onComplete={() => setShowOnboarding(false)} />
+            {showRegistration && (
+              <Registration onComplete={() => setShowRegistration(false)} />
             )}
-            <div className={showOnboarding ? "hidden" : ""}>
+            <div className={showRegistration ? "hidden" : ""}>
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/meals" element={<Meals />} />

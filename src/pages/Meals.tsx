@@ -1,39 +1,80 @@
- import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Lock } from "lucide-react";
-import { MealCard } from "@/components/MealCard";
-import { dietPlan } from "@/lib/dietPlan";
+import { Search, RefreshCw, Loader2, Sparkles } from "lucide-react";
 import { getStoredData, getCurrentDayNumber, getDefaultData } from "@/lib/storage";
- import { FoodPhotoCapture } from "@/components/FoodPhotoCapture";
- import { FoodJournal } from "@/components/FoodJournal";
+import { getRegistration } from "@/lib/registration";
+import { getMealPlan, saveMealPlan, DynamicMeal, MealPlanData, getAllergyKeywords } from "@/lib/meal-plan";
+import { FoodPhotoCapture } from "@/components/FoodPhotoCapture";
+import { FoodJournal } from "@/components/FoodJournal";
+import { DynamicMealCard } from "@/components/DynamicMealCard";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Lock } from "lucide-react";
 
 export default function Meals() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDay, setSelectedDay] = useState("1");
   const [currentDay, setCurrentDay] = useState(1);
-   const [journalRefresh, setJournalRefresh] = useState(0);
+  const [journalRefresh, setJournalRefresh] = useState(0);
+  const [mealPlan, setMealPlan] = useState<MealPlanData | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
 
   useEffect(() => {
     const data = getStoredData() || getDefaultData();
     const dayNum = getCurrentDayNumber(data.startDate);
     setCurrentDay(dayNum);
     setSelectedDay(dayNum.toString());
+    
+    const existingPlan = getMealPlan();
+    setMealPlan(existingPlan);
   }, []);
- 
-   const handleFoodLogged = useCallback(() => {
-     setJournalRefresh(prev => prev + 1);
-   }, []);
 
-  const filteredMeals = dietPlan
-    .find((d) => d.day === parseInt(selectedDay))
-    ?.meals.filter((meal) =>
-      meal.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      meal.description.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+  const handleFoodLogged = useCallback(() => {
+    setJournalRefresh(prev => prev + 1);
+  }, []);
 
-  const currentDayPlan = dietPlan.find((d) => d.day === parseInt(selectedDay));
+  const generateMealPlan = async () => {
+    const registration = getRegistration();
+    if (!registration || !registration.country) {
+      toast.error("Please complete your profile setup first");
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      const allergyKeywords = getAllergyKeywords();
+      
+      const { data, error } = await supabase.functions.invoke('generate-meal-plan', {
+        body: {
+          country: registration.country,
+          allergies: [...allergyKeywords, ...registration.customAllergies],
+          schedule: registration.schedule,
+        },
+      });
+
+      if (error) throw error;
+
+      const planData: MealPlanData = {
+        country: registration.country,
+        allergies: allergyKeywords,
+        plan: data.plan,
+        generatedAt: new Date().toISOString(),
+      };
+
+      saveMealPlan(planData);
+      setMealPlan(planData);
+      toast.success("Your personalized meal plan is ready! 🎉");
+    } catch (error: any) {
+      console.error('Error generating meal plan:', error);
+      toast.error("Failed to generate meal plan. Please try again.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   const isDayLocked = (day: number) => day > currentDay;
 
   const handleDaySelect = (day: string) => {
@@ -43,107 +84,163 @@ export default function Meals() {
     }
   };
 
+  const currentDayPlan = mealPlan?.plan.find(d => d.day === parseInt(selectedDay));
+  const filteredMeals = currentDayPlan?.meals.filter(meal =>
+    meal.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    meal.description.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <div className="min-h-screen pb-20 md:pb-8">
       <div className="bg-secondary text-secondary-foreground p-6 rounded-b-3xl mb-6">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-3xl font-bold mb-2">Meal Plans</h1>
-          <p className="text-secondary-foreground/90">7-day rotating Nigerian diet plan</p>
+          <p className="text-secondary-foreground/90">
+            {mealPlan ? `Personalized ${mealPlan.country} cuisine` : 'Generate your personalized meal plan'}
+          </p>
         </div>
       </div>
 
       <div className="max-w-4xl mx-auto px-4 space-y-6">
-        {/* Search */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search meals..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-9"
-          />
-        </div>
+        {!mealPlan ? (
+          /* No meal plan yet - show generation prompt */
+          <Card className="border-2 border-dashed border-primary/30">
+            <CardContent className="p-8 text-center space-y-4">
+              <div className="inline-flex p-4 rounded-full bg-primary/10 mb-2">
+                <Sparkles className="h-10 w-10 text-primary" />
+              </div>
+              <h3 className="text-xl font-bold">Generate Your Meal Plan</h3>
+              <p className="text-muted-foreground max-w-md mx-auto">
+                We'll create a personalized 7-day meal plan based on your country's cuisine and dietary needs.
+              </p>
+              <Button
+                onClick={generateMealPlan}
+                disabled={isGenerating}
+                size="lg"
+                className="min-w-48"
+              >
+                {isGenerating ? (
+                  <>
+                    <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-5 w-5 mr-2" />
+                    Generate Meal Plan
+                  </>
+                )}
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <>
+            {/* Regenerate button */}
+            <div className="flex justify-end">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={generateMealPlan}
+                disabled={isGenerating}
+              >
+                {isGenerating ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                )}
+                Regenerate Plan
+              </Button>
+            </div>
 
-        {/* Day Tabs */}
-        <Tabs value={selectedDay} onValueChange={handleDaySelect}>
-          <TabsList className="w-full grid grid-cols-7 mb-6">
-            {dietPlan.map((day) => {
-              const locked = isDayLocked(day.day);
-              return (
-                <TabsTrigger 
-                  key={day.day} 
-                  value={day.day.toString()}
-                  disabled={locked}
-                  className={locked ? "opacity-50 cursor-not-allowed" : ""}
-                >
-                  {locked ? (
-                    <Lock className="h-3 w-3" />
-                  ) : (
-                    `D${day.day}`
-                  )}
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
+            {/* Search */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search meals..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-9"
+              />
+            </div>
 
-          {dietPlan.map((day) => (
-            <TabsContent key={day.day} value={day.day.toString()}>
-              <div className="space-y-6">
-                {/* Day Info Card */}
-                <Card className="bg-muted/50">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="font-semibold text-lg">
-                        Day {day.day}
-                        {day.day === currentDay && (
-                          <span className="ml-2 text-xs bg-primary text-primary-foreground px-2 py-1 rounded-full">
-                            Today
-                          </span>
-                        )}
-                      </h3>
-                      <div className="text-sm text-muted-foreground flex items-center gap-2">
-                        💧 {day.waterIntake}
-                      </div>
-                    </div>
-                    <p className="text-sm text-muted-foreground">{day.notes}</p>
-                  </CardContent>
-                </Card>
+            {/* Day Tabs */}
+            <Tabs value={selectedDay} onValueChange={handleDaySelect}>
+              <TabsList className="w-full grid grid-cols-7 mb-6">
+                {Array.from({ length: 7 }, (_, i) => i + 1).map(day => {
+                  const locked = isDayLocked(day);
+                  return (
+                    <TabsTrigger
+                      key={day}
+                      value={day.toString()}
+                      disabled={locked}
+                      className={locked ? "opacity-50 cursor-not-allowed" : ""}
+                    >
+                      {locked ? <Lock className="h-3 w-3" /> : `D${day}`}
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
 
-                {/* Meals */}
-                <div className="space-y-3">
-                  {filteredMeals && filteredMeals.length > 0 ? (
-                    filteredMeals.map((meal) => (
-                      <MealCard key={meal.id} meal={meal} />
-                    ))
-                  ) : (
-                    <Card>
-                      <CardContent className="p-8 text-center">
-                        <p className="text-muted-foreground">No meals found matching "{searchTerm}"</p>
+              {mealPlan.plan.map(day => (
+                <TabsContent key={day.day} value={day.day.toString()}>
+                  <div className="space-y-6">
+                    <Card className="bg-muted/50">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <h3 className="font-semibold text-lg">
+                            Day {day.day}
+                            {day.day === currentDay && (
+                              <span className="ml-2 text-xs bg-primary text-primary-foreground px-2 py-1 rounded-full">
+                                Today
+                              </span>
+                            )}
+                          </h3>
+                          <div className="text-sm text-muted-foreground flex items-center gap-2">
+                            💧 {day.waterIntake}
+                          </div>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{day.notes}</p>
                       </CardContent>
                     </Card>
-                  )}
-                </div>
-              </div>
-            </TabsContent>
-          ))}
-        </Tabs>
 
-        {/* Water Reminder */}
-        <Card className="bg-primary/10 border-primary/30">
-          <CardContent className="p-4 text-center">
-            <div className="text-3xl mb-2">💧</div>
-            <h3 className="font-semibold mb-1">Don't Forget Water!</h3>
-            <p className="text-sm text-muted-foreground">
-              Aim for {currentDayPlan?.waterIntake} throughout the day
-            </p>
-          </CardContent>
-        </Card>
- 
-       {/* AI Food Scanner */}
-       <FoodPhotoCapture onFoodLogged={handleFoodLogged} />
- 
-       {/* Food Journal */}
-       <FoodJournal refreshTrigger={journalRefresh} />
+                    <div className="space-y-3">
+                      {filteredMeals && filteredMeals.length > 0 ? (
+                        filteredMeals.map(meal => (
+                          <DynamicMealCard key={meal.id} meal={meal} />
+                        ))
+                      ) : (
+                        <Card>
+                          <CardContent className="p-8 text-center">
+                            <p className="text-muted-foreground">
+                              {searchTerm ? `No meals found matching "${searchTerm}"` : 'No meals for this day'}
+                            </p>
+                          </CardContent>
+                        </Card>
+                      )}
+                    </div>
+                  </div>
+                </TabsContent>
+              ))}
+            </Tabs>
+
+            {/* Water Reminder */}
+            <Card className="bg-primary/10 border-primary/30">
+              <CardContent className="p-4 text-center">
+                <div className="text-3xl mb-2">💧</div>
+                <h3 className="font-semibold mb-1">Don't Forget Water!</h3>
+                <p className="text-sm text-muted-foreground">
+                  Aim for {currentDayPlan?.waterIntake || '2-3 liters'} throughout the day
+                </p>
+              </CardContent>
+            </Card>
+          </>
+        )}
+
+        {/* AI Food Scanner */}
+        <FoodPhotoCapture onFoodLogged={handleFoodLogged} />
+
+        {/* Food Journal */}
+        <FoodJournal refreshTrigger={journalRefresh} />
       </div>
     </div>
   );
