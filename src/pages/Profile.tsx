@@ -75,6 +75,28 @@ export default function Profile() {
     loadEmailSubscription();
   }, []);
 
+  // Also check registration data as fallback for email/preferences
+  useEffect(() => {
+    const loadRegistrationFallback = async () => {
+      // Wait a tick to let loadEmailSubscription run first
+      await new Promise(r => setTimeout(r, 500));
+      if (!email) {
+        try {
+          const regData = localStorage.getItem('leantrack_registration');
+          if (regData) {
+            const reg = JSON.parse(regData);
+            if (reg.email && reg.email.trim()) {
+              setEmail(reg.email);
+              setWeeklyReports(reg.weeklyReports ?? true);
+              setMonthlyReports(reg.monthlyReports ?? true);
+            }
+          }
+        } catch {}
+      }
+    };
+    loadRegistrationFallback();
+  }, []);
+
   const loadEmailSubscription = async () => {
     try {
       const { data, error } = await supabase
