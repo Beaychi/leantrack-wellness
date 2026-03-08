@@ -22,6 +22,7 @@ export default function Meals() {
   const [journalRefresh, setJournalRefresh] = useState(0);
   const [mealPlan, setMealPlan] = useState<MealPlanData | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [selectedMealTypes, setSelectedMealTypes] = useState<string[]>(['breakfast', 'lunch', 'dinner']);
 
   useEffect(() => {
     const data = getStoredData() || getDefaultData();
