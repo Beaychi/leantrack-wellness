@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search, RefreshCw, Loader2, Sparkles } from "lucide-react";
 import { getStoredData, getCurrentDayNumber, getDefaultData } from "@/lib/storage";
-import { getRegistration } from "@/lib/registration";
-import { getMealPlan, saveMealPlan, DynamicMeal, MealPlanData, getAllergyKeywords } from "@/lib/meal-plan";
+import { getRegistration, COMMON_ALLERGIES } from "@/lib/registration";
+import { getMealPlan, saveMealPlan, MealPlanData } from "@/lib/meal-plan";
 import { FoodPhotoCapture } from "@/components/FoodPhotoCapture";
 import { FoodJournal } from "@/components/FoodJournal";
 import { DynamicMealCard } from "@/components/DynamicMealCard";
@@ -45,12 +45,18 @@ export default function Meals() {
 
     setIsGenerating(true);
     try {
-      const allergyKeywords = getAllergyKeywords();
+      // Build allergy keywords inline
+      const allergyKeywords: string[] = [];
+      registration.allergies.forEach(allergyId => {
+        const allergy = COMMON_ALLERGIES.find(a => a.id === allergyId);
+        if (allergy) allergyKeywords.push(...allergy.keywords);
+      });
+      allergyKeywords.push(...registration.customAllergies.map(a => a.toLowerCase()));
       
       const { data, error } = await supabase.functions.invoke('generate-meal-plan', {
         body: {
           country: registration.country,
-          allergies: [...allergyKeywords, ...registration.customAllergies],
+          allergies: [...new Set(allergyKeywords)],
           schedule: registration.schedule,
         },
       });
