@@ -56,7 +56,7 @@ import {
   COMMON_ALLERGIES,
   COUNTRIES_BY_REGION,
 } from "@/lib/registration";
-import { saveStoredData } from "@/lib/storage";
+import { saveStoredData, logWeight, setGoalWeight } from "@/lib/storage";
 import { supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -110,7 +110,7 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
       case 0: return true; // Welcome
       case 1: return data.firstName.trim().length >= 2 && data.lastName.trim().length >= 2;
       case 2: return !!data.age && !!data.gender;
-      case 3: return !!data.height;
+      case 3: return !!data.height && !!data.currentWeight;
       case 4: return data.country.length > 0;
       case 5: return true; // Allergies optional
       case 6: return true; // Schedule has defaults
@@ -152,6 +152,22 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
       avatar: null,
     };
     localStorage.setItem("leantrack_profile", JSON.stringify(profileData));
+
+    // Save current weight to weight tracker
+    if (data.currentWeight) {
+      const weight = parseFloat(data.currentWeight);
+      if (!isNaN(weight) && weight > 0) {
+        logWeight(weight, data.weightUnit);
+      }
+    }
+
+    // Save goal weight to weight tracker
+    if (data.goalWeight) {
+      const goalW = parseFloat(data.goalWeight);
+      if (!isNaN(goalW) && goalW > 0) {
+        setGoalWeight(goalW, data.weightUnit);
+      }
+    }
 
     // Save schedule
     saveStoredData({
@@ -395,9 +411,9 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
                 </div>
               </motion.div>
               <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}>
-                <Label htmlFor="goalWeight">Goal Weight (optional)</Label>
+                <Label htmlFor="currentWeight">Current Weight</Label>
                 <div className="flex gap-2">
-                  <Input id="goalWeight" type="number" placeholder="Enter goal weight" value={data.goalWeight} onChange={e => setData(prev => ({ ...prev, goalWeight: e.target.value }))} className="flex-1 h-12" />
+                  <Input id="currentWeight" type="number" placeholder="Enter current weight" value={data.currentWeight} onChange={e => setData(prev => ({ ...prev, currentWeight: e.target.value }))} className="flex-1 h-12" />
                   <Select value={data.weightUnit} onValueChange={(v: "kg" | "lbs") => setData(prev => ({ ...prev, weightUnit: v }))}>
                     <SelectTrigger className="w-24 h-12"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -405,6 +421,12 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
                       <SelectItem value="lbs">lbs</SelectItem>
                     </SelectContent>
                   </Select>
+                </div>
+              </motion.div>
+              <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 }}>
+                <Label htmlFor="goalWeight">Goal Weight (optional)</Label>
+                <div className="flex gap-2">
+                  <Input id="goalWeight" type="number" placeholder="Enter goal weight" value={data.goalWeight} onChange={e => setData(prev => ({ ...prev, goalWeight: e.target.value }))} className="flex-1 h-12" />
                 </div>
               </motion.div>
             </div>
