@@ -14,7 +14,6 @@ import { Scale, TrendingDown, TrendingUp, Minus, Plus, Target } from "lucide-rea
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
 import { logWeight, getWeightLogs, WeightLog, setGoalWeight, getGoalWeight } from "@/lib/storage";
 import { toast } from "sonner";
-import { toast } from "sonner";
 import { format, subDays } from "date-fns";
 
 export default function WeightTracker() {
