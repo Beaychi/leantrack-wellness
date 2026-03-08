@@ -31,6 +31,7 @@ interface UserProfile {
   age: string;
   gender: string;
   height: string;
+  heightInches: string;
   heightUnit: "cm" | "ft";
   goalWeight: string;
   weightUnit: "kg" | "lbs";
