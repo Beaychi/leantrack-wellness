@@ -428,6 +428,7 @@ export default function Meals() {
                     saveMealPlan(planData);
                     setMealPlan(planData);
                     toast.success("Your personalized meal plan is ready!");
+                    sendMealPlanEmail(planData);
                   }).catch((err: any) => {
                     console.error('Error generating meal plan:', err);
                     toast.error("Failed to generate meal plan. Please try again.");
