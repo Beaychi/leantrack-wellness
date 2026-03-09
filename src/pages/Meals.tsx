@@ -42,6 +42,37 @@ export default function Meals() {
     setJournalRefresh(prev => prev + 1);
   }, []);
 
+  const sendMealPlanEmail = useCallback(async (planData: MealPlanData) => {
+    const registration = getRegistration();
+    if (!registration?.email) return;
+    
+    try {
+      const { error } = await supabase.functions.invoke('send-meal-plan-email', {
+        body: {
+          email: registration.email,
+          firstName: registration.firstName || 'there',
+          country: planData.country,
+          plan: planData.plan,
+        },
+      });
+      
+      if (error) {
+        console.error('Failed to send meal plan email:', error);
+        return;
+      }
+      
+      toast.success("Meal plan timetable sent to your email! 📧");
+      
+      await sendEventPush(
+        "Meal Plan Emailed! 📧",
+        `Your detailed 7-day ${planData.country} meal timetable has been sent to ${registration.email}`,
+        "leantrack-meal-plan-email"
+      );
+    } catch (err) {
+      console.error('Error sending meal plan email:', err);
+    }
+  }, []);
+
   const generateMealPlan = async () => {
     const registration = getRegistration();
     if (!registration || !registration.country) {
