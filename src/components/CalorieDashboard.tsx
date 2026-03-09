@@ -291,15 +291,15 @@ export default function CalorieDashboard() {
 
         {/* Macro Pie Chart */}
         {totalMacroGrams > 0 && (
-          <div className="h-48 bg-muted/30 rounded-xl p-4 border border-border">
+          <div className="h-56 bg-muted/30 rounded-xl p-2 border border-border overflow-hidden">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
+              <PieChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
                 <Pie
                   data={macroData}
                   cx="50%"
                   cy="50%"
-                  innerRadius={40}
-                  outerRadius={65}
+                  innerRadius={35}
+                  outerRadius={55}
                   paddingAngle={3}
                   dataKey="value"
                   strokeWidth={2}
@@ -308,6 +308,7 @@ export default function CalorieDashboard() {
                     `${name} ${(percent * 100).toFixed(0)}%`
                   }
                   labelLine={{ stroke: 'hsl(var(--muted-foreground))', strokeWidth: 1 }}
+                  fontSize={11}
                 >
                   {macroData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
