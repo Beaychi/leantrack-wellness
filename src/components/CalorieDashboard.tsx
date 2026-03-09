@@ -8,6 +8,7 @@ import { Flame, Beef, Wheat, Droplets, Settings2 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { getStoredData, saveStoredData, getCurrentDayNumber } from "@/lib/storage";
 import { getDayPlan } from "@/lib/dietPlan";
+import { getMealPlan } from "@/lib/meal-plan";
 import { useStorageSync } from "@/hooks/use-storage-sync";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
