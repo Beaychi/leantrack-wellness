@@ -56,6 +56,10 @@ export default function CalorieDashboard() {
     let totalCarbs = 0;
     let totalFats = 0;
 
+    // Also check dynamic meal plan
+    const dynamicPlan = getMealPlan();
+    const dynamicDayPlan = dynamicPlan?.plan.find(d => d.day === dayNumber);
+
     // Add nutrition from completed planned meals
     completedMealIds.forEach((mealId) => {
       const alternative = alternativeMeals.find((alt) => alt.mealId === mealId);
@@ -67,8 +71,12 @@ export default function CalorieDashboard() {
         totalCarbs += alternative.carbs || 0;
         totalFats += alternative.fats || 0;
       } else {
-        // Find the planned meal
-        const meal = dayPlan.meals.find((m) => m.id === mealId);
+        // Try fixed diet plan first
+        let meal = dayPlan.meals.find((m) => m.id === mealId);
+        // Then try dynamic meal plan
+        if (!meal && dynamicDayPlan) {
+          meal = dynamicDayPlan.meals.find((m) => m.id === mealId) as any;
+        }
         if (meal) {
           totalCalories += meal.nutritionalInfo.calories;
           totalProtein += parseInt(meal.nutritionalInfo.protein) || 0;
