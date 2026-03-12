@@ -233,7 +233,7 @@ export default function Meals() {
                 </div>
               </div>
 
-              <Button onClick={generateMealPlan} size="lg" className="min-w-48" disabled={selectedMealTypes.length === 0}>
+              <Button onClick={() => setShowQuestionnaire(true)} size="lg" className="min-w-48" disabled={selectedMealTypes.length === 0}>
                 <Sparkles className="h-5 w-5 mr-2" />
                 Generate Meal Plan
               </Button>
