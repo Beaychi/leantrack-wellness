@@ -76,20 +76,20 @@ export default function Meals() {
     }
   }, []);
 
-  const generateMealPlan = async () => {
+  const generateMealPlan = async (prefs?: MealPreferences, overrideMealTypes?: string[]) => {
     const registration = getRegistration();
     if (!registration || !registration.country) {
       toast.error("Please complete your profile setup first");
       return;
     }
-    if (selectedMealTypes.length === 0) {
+    const mealsToUse = overrideMealTypes || selectedMealTypes;
+    if (mealsToUse.length === 0) {
       toast.error("Please select at least one meal type");
       return;
     }
 
     setIsGenerating(true);
     try {
-      // Build allergy keywords inline
       const allergyKeywords: string[] = [];
       registration.allergies.forEach(allergyId => {
         const allergy = COMMON_ALLERGIES.find(a => a.id === allergyId);
@@ -102,7 +102,8 @@ export default function Meals() {
           country: registration.country,
           allergies: [...new Set(allergyKeywords)],
           schedule: registration.schedule,
-          mealTypes: selectedMealTypes,
+          mealTypes: mealsToUse,
+          preferences: prefs || mealPreferences || undefined,
         },
       });
 
@@ -125,6 +126,12 @@ export default function Meals() {
     } finally {
       setIsGenerating(false);
     }
+  };
+
+  const handleQuestionnaireSubmit = (prefs: MealPreferences) => {
+    setMealPreferences(prefs);
+    setShowQuestionnaire(false);
+    generateMealPlan(prefs);
   };
 
   const isDayLocked = (day: number) => day > currentDay;
