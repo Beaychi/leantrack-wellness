@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Lock } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { sendEventPush } from "@/lib/push-events";
+import { MealPlanQuestionnaire, MealPreferences } from "@/components/MealPlanQuestionnaire";
 
 export default function Meals() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -27,6 +28,8 @@ export default function Meals() {
   const [selectedMealTypes, setSelectedMealTypes] = useState<string[]>(['breakfast', 'lunch', 'dinner']);
   const [showRegenerateDialog, setShowRegenerateDialog] = useState(false);
   const [regenerateMealTypes, setRegenerateMealTypes] = useState<string[]>([]);
+  const [showQuestionnaire, setShowQuestionnaire] = useState(false);
+  const [mealPreferences, setMealPreferences] = useState<MealPreferences | null>(null);
 
   useEffect(() => {
     const data = getStoredData() || getDefaultData();

@@ -89,6 +89,13 @@ serve(async (req) => {
 
 ${allergyText}
 
+USER PREFERENCES:
+- Diet: The user follows ${dietText}.
+- ${sourceText}
+- ${skillText}
+- ${budgetText}
+- ${prepText}
+
 Schedule: ${mealTimesText}.
 
 IMPORTANT RULES:
@@ -98,7 +105,10 @@ IMPORTANT RULES:
 - Use ingredients commonly available in ${country}
 - Each meal should include nutritional estimates
 - DO NOT include any ingredient the user is allergic to
-- Make meals practical and easy to prepare
+- Make meals practical based on the user's cooking skill and food source
+- AVOID weird or unusual food combinations - stick to traditional, well-known pairings from ${country}'s cuisine
+- For each meal, suggest a fruit or vegetable side dish that complements the meal (include it in the description like "Serve with sliced mango" or "Side: steamed spinach")
+- If the user mostly buys food, describe what to order or buy rather than detailed cooking instructions
 
 Return ONLY valid JSON in this exact format (no markdown, no explanation):
 {
