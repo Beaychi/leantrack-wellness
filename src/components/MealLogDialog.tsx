@@ -552,6 +552,27 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
             >
               {detectedViolation ? `Log Violation (Resets Streak)` : 'Log Meal'}
             </Button>
+
+            {mode === 'photo' && analysis && imagePreview && !detectedViolation && (
+              <Button
+                variant="outline"
+                className="w-full gap-2"
+                disabled={isSavingToJournal}
+                onClick={saveToFoodJournal}
+              >
+                {isSavingToJournal ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Saving to Journal...
+                  </>
+                ) : (
+                  <>
+                    <Camera className="h-4 w-4" />
+                    Also Save to Food Journal
+                  </>
+                )}
+              </Button>
+            )}
           </div>
         )}
       </DialogContent>
