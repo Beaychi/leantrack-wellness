@@ -396,7 +396,7 @@ export default function Meals() {
                 className="flex-1"
                 onClick={() => {
                   setShowRegenerateDialog(false);
-                  generateMealPlan();
+                  generateMealPlan(mealPreferences || undefined);
                 }}
               >
                 Keep Same
@@ -407,44 +407,7 @@ export default function Meals() {
                 onClick={() => {
                   setSelectedMealTypes(regenerateMealTypes);
                   setShowRegenerateDialog(false);
-                  // Need to use regenerateMealTypes directly since setState is async
-                  const registration = getRegistration();
-                  if (!registration || !registration.country) {
-                    toast.error("Please complete your profile setup first");
-                    return;
-                  }
-                  setIsGenerating(true);
-                  const allergyKeywords: string[] = [];
-                  registration.allergies.forEach(allergyId => {
-                    const allergy = COMMON_ALLERGIES.find(a => a.id === allergyId);
-                    if (allergy) allergyKeywords.push(...allergy.keywords);
-                  });
-                  allergyKeywords.push(...(registration.customAllergies || []).map(a => a.toLowerCase()));
-                  supabase.functions.invoke('generate-meal-plan', {
-                    body: {
-                      country: registration.country,
-                      allergies: [...new Set(allergyKeywords)],
-                      schedule: registration.schedule,
-                      mealTypes: regenerateMealTypes,
-                    },
-                  }).then(({ data, error }) => {
-                    if (error) throw error;
-                    const planData: MealPlanData = {
-                      country: registration.country,
-                      allergies: allergyKeywords,
-                      plan: data.plan,
-                      generatedAt: new Date().toISOString(),
-                    };
-                    saveMealPlan(planData);
-                    setMealPlan(planData);
-                    toast.success("Your personalized meal plan is ready!");
-                    sendMealPlanEmail(planData);
-                  }).catch((err: any) => {
-                    console.error('Error generating meal plan:', err);
-                    toast.error("Failed to generate meal plan. Please try again.");
-                  }).finally(() => {
-                    setIsGenerating(false);
-                  });
+                  generateMealPlan(mealPreferences || undefined, regenerateMealTypes);
                 }}
               >
                 <Sparkles className="h-4 w-4 mr-1" />
@@ -454,6 +417,14 @@ export default function Meals() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Pre-generation questionnaire */}
+      <MealPlanQuestionnaire
+        open={showQuestionnaire}
+        onOpenChange={setShowQuestionnaire}
+        onSubmit={handleQuestionnaireSubmit}
+        isGenerating={isGenerating}
+      />
     </div>
   );
 }
