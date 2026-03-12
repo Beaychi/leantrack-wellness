@@ -59,7 +59,7 @@ export const MealLogDialog = ({ mealId, onAlternativeLogged }: MealLogDialogProp
   const [analysis, setAnalysis] = useState<FoodAnalysis | null>(null);
   const [detectedViolation, setDetectedViolation] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const [isSavingToJournal, setIsSavingToJournal] = useState(false);
 
   const resetForm = () => {
     setMode('choose');
