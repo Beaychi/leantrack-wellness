@@ -7,6 +7,7 @@ import { Timer, Play, Pause, RotateCcw, Trophy, ArrowRight, X } from "lucide-rea
 import { sendNotification } from "@/lib/notifications";
 import { toast } from "sonner";
 import { pushEvents } from "@/lib/push-events";
+import { startExerciseTimerNotification, stopExerciseTimerNotification } from "@/lib/timer-notifications";
 import { logExerciseCompletion } from "@/lib/storage";
 import confetti from "canvas-confetti";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
