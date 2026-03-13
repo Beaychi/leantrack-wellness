@@ -62,6 +62,7 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
 
   const handleFastComplete = () => {
     endFastingSession(true);
+    stopFastingTimerNotification();
     
     // Celebration!
     confetti({
