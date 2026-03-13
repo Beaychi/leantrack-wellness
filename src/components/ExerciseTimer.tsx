@@ -219,6 +219,7 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
     pausedTimeLeftRef.current = defaultDuration * 60;
     startTimeRef.current = null;
     setShowStopConfirm(false);
+    stopExerciseTimerNotification();
   };
 
   const formatTime = (seconds: number) => {
