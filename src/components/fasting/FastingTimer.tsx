@@ -42,6 +42,17 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
       document.body.style.overflow = 'hidden';
       updateProgress();
       const interval = setInterval(updateProgress, 1000);
+
+      // Start persistent fasting timer notification
+      const state = getFastingState();
+      const proto = state.currentSession
+        ? FASTING_PROTOCOLS.find(p => p.id === state.currentSession?.protocolId)
+        : null;
+      startFastingTimerNotification(proto?.name || 'Custom', () => {
+        const p = getFastingProgress();
+        return p ? { remaining: p.remaining, percentage: p.percentage } : null;
+      });
+
       return () => {
         clearInterval(interval);
         document.body.style.overflow = '';
