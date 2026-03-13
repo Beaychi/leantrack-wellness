@@ -90,6 +90,7 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
 
   const handleEndEarly = () => {
     endFastingSession(false, "Ended early");
+    stopFastingTimerNotification();
     toast.info("Fast ended. Great effort!", { duration: 3000 });
     onClose();
   };
