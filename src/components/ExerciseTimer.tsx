@@ -118,6 +118,7 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
   const handleTimerComplete = () => {
     setIsRunning(false);
     startTimeRef.current = null;
+    stopExerciseTimerNotification();
     
     // Trigger vibration alert
     triggerVibration();
