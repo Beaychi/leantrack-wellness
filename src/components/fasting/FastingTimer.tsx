@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import { pushEvents } from "@/lib/push-events";
+import { startFastingTimerNotification, stopFastingTimerNotification } from "@/lib/timer-notifications";
 
 interface FastingTimerProps {
   isOpen: boolean;
