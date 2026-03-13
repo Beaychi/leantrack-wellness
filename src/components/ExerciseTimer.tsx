@@ -172,6 +172,7 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
     startTimeRef.current = null;
     setShowComplete(false);
     setHasCompleted(false);
+    stopExerciseTimerNotification();
   };
 
   const handleContinue = () => {
