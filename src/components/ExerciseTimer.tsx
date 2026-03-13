@@ -151,9 +151,16 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
       // Pausing - save current time left
       pausedTimeLeftRef.current = timeLeft;
       startTimeRef.current = null;
+      stopExerciseTimerNotification();
     } else {
       // Starting - reset start time
       startTimeRef.current = Date.now();
+      // Start persistent timer notification
+      startExerciseTimerNotification(exerciseName, () => {
+        if (startTimeRef.current === null) return pausedTimeLeftRef.current;
+        const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
+        return Math.max(0, pausedTimeLeftRef.current - elapsed);
+      });
     }
     setIsRunning(!isRunning);
   };
