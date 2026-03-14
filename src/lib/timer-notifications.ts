@@ -109,12 +109,13 @@ export const startExerciseTimerNotification = (
   exerciseInterval = window.setInterval(() => {
     const timeLeft = getTimeLeft();
     if (timeLeft <= 0) {
-      // Completion alert (with sound/vibration)
+      // Completion alert (with sound/vibration, no actions needed)
       updateTimerNotification(
         `✅ ${exerciseName} — Done!`,
         `Great job! You completed your exercise! 💪`,
         EXERCISE_TAG,
-        true
+        true,
+        false
       );
       if (exerciseInterval) {
         window.clearInterval(exerciseInterval);
