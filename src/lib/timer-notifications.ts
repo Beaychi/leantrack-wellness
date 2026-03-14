@@ -37,9 +37,15 @@ const updateTimerNotification = async (
   title: string,
   body: string,
   tag: string,
-  isAlert: boolean = false
+  isAlert: boolean = false,
+  showActions: boolean = true
 ) => {
   if (typeof Notification === 'undefined' || Notification.permission !== "granted") return;
+
+  const actions = showActions ? [
+    { action: 'pause', title: '⏸ Pause' },
+    { action: 'cancel', title: '✕ Stop' },
+  ] : [];
 
   try {
     const reg = await navigator.serviceWorker?.ready;
@@ -51,6 +57,7 @@ const updateTimerNotification = async (
         silent: !isAlert,
         renotify: isAlert,
         requireInteraction: true,
+        actions,
       } as NotificationOptions);
     }
   } catch (e) {
@@ -102,12 +109,13 @@ export const startExerciseTimerNotification = (
   exerciseInterval = window.setInterval(() => {
     const timeLeft = getTimeLeft();
     if (timeLeft <= 0) {
-      // Completion alert (with sound/vibration)
+      // Completion alert (with sound/vibration, no actions needed)
       updateTimerNotification(
         `✅ ${exerciseName} — Done!`,
         `Great job! You completed your exercise! 💪`,
         EXERCISE_TAG,
-        true
+        true,
+        false
       );
       if (exerciseInterval) {
         window.clearInterval(exerciseInterval);
@@ -162,7 +170,8 @@ export const startFastingTimerNotification = (
         `✅ ${protocolName} Fast — Complete!`,
         `Amazing discipline! Your fast is done! 🎉`,
         FASTING_TAG,
-        true
+        true,
+        false
       );
       if (fastingInterval) {
         window.clearInterval(fastingInterval);
