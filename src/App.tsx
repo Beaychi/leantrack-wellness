@@ -79,6 +79,7 @@ const App = () => {
                 <Route path="/install" element={<Install />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
+              <FloatingTimerWidget />
               <BottomNav />
             </div>
           </BrowserRouter>
