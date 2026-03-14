@@ -23,7 +23,6 @@ import { startNotificationService, initializeNotificationTracking } from "./lib/
 import { registerServiceWorker } from "./lib/push-notifications";
 import { setActiveTimer } from "./lib/active-timer";
 import { stopExerciseTimerNotification, stopFastingTimerNotification } from "./lib/timer-notifications";
-import { registerServiceWorker } from "./lib/push-notifications";
 
 const queryClient = new QueryClient();
 
