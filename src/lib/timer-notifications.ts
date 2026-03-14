@@ -170,7 +170,8 @@ export const startFastingTimerNotification = (
         `✅ ${protocolName} Fast — Complete!`,
         `Amazing discipline! Your fast is done! 🎉`,
         FASTING_TAG,
-        true
+        true,
+        false
       );
       if (fastingInterval) {
         window.clearInterval(fastingInterval);
