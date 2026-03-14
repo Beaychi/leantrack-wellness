@@ -16,6 +16,7 @@ import Install from "./pages/Install";
 import NotFound from "./pages/NotFound";
 import { Registration } from "./components/Registration";
 import { BottomNav } from "./components/BottomNav";
+import { FloatingTimerWidget } from "./components/FloatingTimerWidget";
 import { getStoredData, getDefaultData, saveStoredData } from "./lib/storage";
 import { getRegistration } from "./lib/registration";
 import { startNotificationService, initializeNotificationTracking } from "./lib/notifications";
