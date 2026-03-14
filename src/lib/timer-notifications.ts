@@ -37,9 +37,15 @@ const updateTimerNotification = async (
   title: string,
   body: string,
   tag: string,
-  isAlert: boolean = false
+  isAlert: boolean = false,
+  showActions: boolean = true
 ) => {
   if (typeof Notification === 'undefined' || Notification.permission !== "granted") return;
+
+  const actions = showActions ? [
+    { action: 'pause', title: '⏸ Pause' },
+    { action: 'cancel', title: '✕ Stop' },
+  ] : [];
 
   try {
     const reg = await navigator.serviceWorker?.ready;
@@ -51,6 +57,7 @@ const updateTimerNotification = async (
         silent: !isAlert,
         renotify: isAlert,
         requireInteraction: true,
+        actions,
       } as NotificationOptions);
     }
   } catch (e) {
