@@ -80,6 +80,7 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
   const handleFastComplete = () => {
     endFastingSession(true);
     stopFastingTimerNotification();
+    setActiveTimer(null);
     
     // Celebration!
     confetti({
@@ -108,6 +109,7 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
   const handleEndEarly = () => {
     endFastingSession(false, "Ended early");
     stopFastingTimerNotification();
+    setActiveTimer(null);
     toast.info("Fast ended. Great effort!", { duration: 3000 });
     onClose();
   };
