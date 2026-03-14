@@ -57,6 +57,25 @@ const App = () => {
     }
   }, []);
 
+  // Listen for service worker timer action messages
+  useEffect(() => {
+    const handler = (event: MessageEvent) => {
+      if (event.data?.type === 'TIMER_ACTION') {
+        const { action } = event.data;
+        if (action === 'pause' || action === 'cancel') {
+          window.dispatchEvent(new CustomEvent('floatingTimerAction', { detail: { action } }));
+          if (action === 'cancel') {
+            setActiveTimer(null);
+            stopExerciseTimerNotification();
+            stopFastingTimerNotification();
+          }
+        }
+      }
+    };
+    navigator.serviceWorker?.addEventListener('message', handler);
+    return () => navigator.serviceWorker?.removeEventListener('message', handler);
+  }, []);
+
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
       <QueryClientProvider client={queryClient}>
