@@ -146,6 +146,7 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
     );
     toast.success(`${exerciseName} complete!`);
     pushEvents.exerciseCompleted(exerciseName);
+    setActiveTimer(null);
   };
 
   const handleStartPause = () => {
@@ -154,6 +155,14 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
       pausedTimeLeftRef.current = timeLeft;
       startTimeRef.current = null;
       stopExerciseTimerNotification();
+      setActiveTimer({
+        type: 'exercise',
+        name: exerciseName,
+        startedAt: Date.now(),
+        totalDuration: defaultDuration * 60,
+        elapsedBefore: defaultDuration * 60 - timeLeft,
+        paused: true,
+      });
     } else {
       // Starting - reset start time
       startTimeRef.current = Date.now();
@@ -163,9 +172,33 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
         const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
         return Math.max(0, pausedTimeLeftRef.current - elapsed);
       });
+      setActiveTimer({
+        type: 'exercise',
+        name: exerciseName,
+        startedAt: Date.now(),
+        totalDuration: defaultDuration * 60,
+        elapsedBefore: defaultDuration * 60 - timeLeft,
+        paused: false,
+      });
     }
     setIsRunning(!isRunning);
   };
+
+  // Listen for floating widget actions
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail.action === 'pause' && isRunning) {
+        handleStartPause();
+      } else if (detail.action === 'resume' && !isRunning) {
+        handleStartPause();
+      } else if (detail.action === 'cancel') {
+        handleCloseTimer();
+      }
+    };
+    window.addEventListener('floatingTimerAction', handler);
+    return () => window.removeEventListener('floatingTimerAction', handler);
+  }, [isRunning]);
 
   const handleReset = () => {
     setIsRunning(false);
