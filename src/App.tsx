@@ -21,6 +21,9 @@ import { getStoredData, getDefaultData, saveStoredData } from "./lib/storage";
 import { getRegistration } from "./lib/registration";
 import { startNotificationService, initializeNotificationTracking } from "./lib/notifications";
 import { registerServiceWorker } from "./lib/push-notifications";
+import { setActiveTimer } from "./lib/active-timer";
+import { stopExerciseTimerNotification, stopFastingTimerNotification } from "./lib/timer-notifications";
+import { registerServiceWorker } from "./lib/push-notifications";
 
 const queryClient = new QueryClient();
 
