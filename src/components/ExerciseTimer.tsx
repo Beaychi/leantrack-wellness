@@ -255,6 +255,7 @@ export const ExerciseTimer = ({ exerciseId, exerciseName, defaultDuration }: Exe
     startTimeRef.current = null;
     setShowStopConfirm(false);
     stopExerciseTimerNotification();
+    setActiveTimer(null);
   };
 
   const formatTime = (seconds: number) => {
