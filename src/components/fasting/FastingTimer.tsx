@@ -49,10 +49,26 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
       const proto = state.currentSession
         ? FASTING_PROTOCOLS.find(p => p.id === state.currentSession?.protocolId)
         : null;
-      startFastingTimerNotification(proto?.name || 'Custom', () => {
+      const protocolName = proto?.name || 'Custom';
+      const totalDuration = (proto?.fastingHours || 16) * 3600;
+      
+      startFastingTimerNotification(protocolName, () => {
         const p = getFastingProgress();
         return p ? { remaining: p.remaining, percentage: p.percentage } : null;
       });
+
+      // Set active timer for floating widget
+      const currentProgress = getFastingProgress();
+      if (currentProgress && currentProgress.remaining > 0) {
+        setActiveTimer({
+          type: 'fasting',
+          name: `${protocolName} Fast`,
+          startedAt: Date.now(),
+          totalDuration: totalDuration,
+          elapsedBefore: currentProgress.elapsed,
+          paused: false,
+        });
+      }
 
       return () => {
         clearInterval(interval);
