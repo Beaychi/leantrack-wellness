@@ -14,7 +14,6 @@ import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import { pushEvents } from "@/lib/push-events";
 import { startFastingTimerNotification, stopFastingTimerNotification } from "@/lib/timer-notifications";
-import { setActiveTimer } from "@/lib/active-timer";
 
 interface FastingTimerProps {
   isOpen: boolean;
@@ -49,26 +48,10 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
       const proto = state.currentSession
         ? FASTING_PROTOCOLS.find(p => p.id === state.currentSession?.protocolId)
         : null;
-      const protocolName = proto?.name || 'Custom';
-      const totalDuration = (proto?.fastingHours || 16) * 3600;
-      
-      startFastingTimerNotification(protocolName, () => {
+      startFastingTimerNotification(proto?.name || 'Custom', () => {
         const p = getFastingProgress();
         return p ? { remaining: p.remaining, percentage: p.percentage } : null;
       });
-
-      // Set active timer for floating widget
-      const currentProgress = getFastingProgress();
-      if (currentProgress && currentProgress.remaining > 0) {
-        setActiveTimer({
-          type: 'fasting',
-          name: `${protocolName} Fast`,
-          startedAt: Date.now(),
-          totalDuration: totalDuration,
-          elapsedBefore: currentProgress.elapsed,
-          paused: false,
-        });
-      }
 
       return () => {
         clearInterval(interval);
@@ -78,10 +61,17 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
   }, [isOpen, updateProgress]);
 
   const handleFastComplete = () => {
+    // Get fresh state to avoid stale closure issues
+    const currentState = getFastingState();
+    const currentProtocol = currentState.currentSession
+      ? FASTING_PROTOCOLS.find(p => p.id === currentState.currentSession?.protocolId)
+      : null;
+    const protocolName = currentProtocol?.name || 'Custom';
+
     endFastingSession(true);
     stopFastingTimerNotification();
     setActiveTimer(null);
-    
+
     // Celebration!
     confetti({
       particleCount: 200,
@@ -100,7 +90,6 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
     });
 
     // Send background push notification
-    const protocolName = protocol?.name || 'Custom';
     pushEvents.fastingComplete(protocolName);
 
     onFastComplete();
@@ -109,7 +98,6 @@ export const FastingTimer = ({ isOpen, onClose, onFastComplete }: FastingTimerPr
   const handleEndEarly = () => {
     endFastingSession(false, "Ended early");
     stopFastingTimerNotification();
-    setActiveTimer(null);
     toast.info("Fast ended. Great effort!", { duration: 3000 });
     onClose();
   };
