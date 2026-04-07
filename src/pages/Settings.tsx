@@ -22,6 +22,9 @@ import {
   Loader2,
   Trash2,
   FileSpreadsheet,
+  Palette,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { getStoredData, saveStoredData, resetCycle, getDefaultData, type SoundSettings as SoundSettingsType } from "@/lib/storage";
 import { toast } from "sonner";
