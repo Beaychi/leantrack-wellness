@@ -83,14 +83,9 @@ export default function Settings() {
 
     try {
       await supabase.from('food_entries').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-      await supabase.from('email_subscriptions').delete().neq('id', '00000000-0000-0000-0000-000000000000');
       await supabase.from('notification_settings').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-      await supabase.from('push_subscriptions').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-
-      const { data: files } = await supabase.storage.from('food-photos').list();
-      if (files && files.length > 0) {
-        await supabase.storage.from('food-photos').remove(files.map(f => f.name));
-      }
+      // email_subscriptions and push_subscriptions DELETE restricted to service_role; skip client-side cleanup
+      localStorage.removeItem('leantrack_email_prefs');
     } catch (error) {
       console.error('Error clearing cloud data:', error);
     }
