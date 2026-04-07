@@ -40,6 +40,7 @@ import { useTheme } from "next-themes";
 
 export default function Settings() {
   const navigate = useNavigate();
+  const { theme, setTheme } = useTheme();
   const [settings, setSettings] = useState(getStoredData() || getDefaultData());
   const [showResetCycleDialog, setShowResetCycleDialog] = useState(false);
   const [showResetDialog, setShowResetDialog] = useState(false);
