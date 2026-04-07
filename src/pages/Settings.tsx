@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { SoundSettings } from "@/components/SoundSettings";
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { 
   RotateCcw, 
@@ -41,7 +41,7 @@ export default function Settings() {
   const [showResetDialog, setShowResetDialog] = useState(false);
   const [isSendingExport, setIsSendingExport] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
-  const [isSendingTestPush, setIsSendingTestPush] = useState(false);
+  
 
   useEffect(() => {
     const data = getStoredData();
@@ -267,11 +267,6 @@ export default function Settings() {
     toast.success(`Movement reminder set to every ${interval} minutes`);
   };
 
-  const handleSoundChange = (type: keyof SoundSettingsType, sound: SoundOption) => {
-    const newSoundSettings = { ...settings.soundSettings, [type]: sound };
-    saveStoredData({ soundSettings: newSoundSettings });
-    setSettings({ ...settings, soundSettings: newSoundSettings });
-  };
 
   const savedEmail = getEmailFromStorage();
 
