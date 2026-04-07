@@ -117,18 +117,19 @@ export default function Profile() {
     setIsSavingEmail(true);
     try {
       const isFirstSave = !emailSubscriptionId;
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('email_subscriptions')
-        .upsert({ email, weekly_reports: weeklyReports, monthly_reports: monthlyReports }, { onConflict: 'email' })
-        .select().single();
+        .upsert({ email, weekly_reports: weeklyReports, monthly_reports: monthlyReports }, { onConflict: 'email' });
       if (error) throw error;
-      setEmailSubscriptionId(data.id);
+      // Generate a local reference ID since SELECT is restricted
+      const localId = emailSubscriptionId || crypto.randomUUID();
+      setEmailSubscriptionId(localId);
       setSavedEmail(email);
       setSavedWeeklyReports(weeklyReports);
       setSavedMonthlyReports(monthlyReports);
       // Cache preferences locally since table is not publicly readable
       localStorage.setItem('leantrack_email_prefs', JSON.stringify({
-        email, weeklyReports, monthlyReports, subscriptionId: data.id
+        email, weeklyReports, monthlyReports, subscriptionId: localId
       }));
       toast.success(isFirstSave ? "Email preferences saved!" : "Preferences updated!");
     } catch (error: any) {
