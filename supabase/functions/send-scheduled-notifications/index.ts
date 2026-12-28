@@ -23,6 +23,16 @@ const NOTIFICATION_MESSAGES: Record<string, { title: string; body: string }> = {
   streak_motivation: { title: "Keep Your Streak! 🔥", body: "Don't break your streak! Log your meals today to keep it going." },
 };
 
+/** Where tapping the notification goes; Home unless listed. */
+const PAGES: Record<string, string> = {
+  breakfast: '/meals',
+  lunch: '/meals',
+  dinner: '/meals',
+  movement: '/exercises',
+  exercise_reminder: '/exercises',
+  weekly_progress: '/progress',
+};
+
 // Water reminder schedule (in LOCAL hours)
 const WATER_REMINDERS = [
   { hour: 7, type: 'water_morning' },
@@ -37,6 +47,9 @@ const EXTRA_REMINDERS = [
   { hour: 16, minute: 0, type: 'exercise_reminder' },
   { hour: 8, minute: 30, type: 'streak_motivation' },
 ];
+
+/** A reminder still goes out if the scheduler was up to this many minutes late. */
+const LATE_BY_MINUTES = 9;
 
 /** Convert UTC hour/minute to local hour/minute given a timezone offset in minutes */
 function utcToLocal(utcHour: number, utcMinute: number, offsetMinutes: number): { hour: number; minute: number } {
@@ -99,11 +112,25 @@ serve(async (req: Request) => {
       const localHour = local.hour;
       const localMinute = local.minute;
 
-      console.log(`User timezone offset: ${tzOffset}min, local time: ${localHour}:${String(localMinute).padStart(2, '0')}`);
 
-      const sendPush = async (type: string) => {
+      const localNow = new Date(now.getTime() + tzOffset * 60_000);
+      const localDate = localNow.toISOString().slice(0, 10);
+      const minutesNow = localHour * 60 + localMinute;
+      const isDue = (at: number) => minutesNow >= at && minutesNow - at <= LATE_BY_MINUTES;
+
+      /** `slot` tells apart several reminders of one type on the same day. */
+      const sendPush = async (type: string, slot = '') => {
         const message = NOTIFICATION_MESSAGES[type];
         if (!message) return;
+
+        // Claim it first: if the row exists, this reminder already went out today.
+        const { error: claimed } = await supabase
+          .from('sent_notifications')
+          .insert({ subscription_id: subId, key: `${localDate}:${type}${slot}` });
+        if (claimed) {
+          if (claimed.code !== '23505') console.error(`Could not record ${type}:`, claimed.message);
+          return;
+        }
 
         try {
           const pushResponse = await fetch(`${supabaseUrl}/functions/v1/send-push-notification`, {
@@ -116,6 +143,7 @@ serve(async (req: Request) => {
               title: message.title,
               body: message.body,
               tag: `leantrack-${type}`,
+              url: PAGES[type] ?? '/',
               subscriptionId: subId,
             }),
           });
@@ -145,38 +173,41 @@ serve(async (req: Request) => {
         if (!time) continue;
         const [schedHour, schedMinute] = time.split(':').map(Number);
         // Compare against LOCAL time
-        if (schedHour === localHour && Math.abs(schedMinute - localMinute) <= 1) {
-          console.log(`Matched ${type} at ${time} (local ${localHour}:${localMinute})`);
-          await sendPush(type);
-        }
+        if (isDue(schedHour * 60 + schedMinute)) await sendPush(type);
       }
 
       // Water reminders (LOCAL hours)
       for (const reminder of WATER_REMINDERS) {
-        if (localHour === reminder.hour && localMinute === 0) {
+        if (isDue(reminder.hour * 60)) {
           await sendPush(reminder.type);
         }
       }
 
       // Extra reminders (LOCAL hours)
       for (const reminder of EXTRA_REMINDERS) {
-        if (localHour === reminder.hour && Math.abs(localMinute - reminder.minute) <= 1) {
+        if (isDue(reminder.hour * 60 + reminder.minute)) {
           await sendPush(reminder.type);
         }
       }
 
       // Weekly progress (Sunday at 9 AM LOCAL)
-      if (now.getUTCDay() === 0 && localHour === 9 && localMinute === 0) {
+      if (localNow.getUTCDay() === 0 && isDue(9 * 60)) {
         await sendPush('weekly_progress');
       }
 
       // Movement reminders (during LOCAL work hours 9-18)
       if (setting.movement_enabled && localHour >= 9 && localHour < 18) {
         const interval = setting.movement_interval || 45;
-        if (localMinute % interval === 0) {
-          await sendPush('movement');
+        // Counted from 9:00, so 45 minutes really means every 45 minutes
+        const slot = Math.floor((minutesNow - 9 * 60) / interval);
+        if (slot > 0 && isDue(9 * 60 + slot * interval)) {
+          await sendPush('movement', `:${slot}`);
         }
       }
+    }
+
+    if (currentMinuteUTC === 0) {
+      await supabase.from('sent_notifications').delete().lt('sent_at', new Date(now.getTime() - 3 * 86_400_000).toISOString());
     }
 
     return new Response(

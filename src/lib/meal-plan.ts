@@ -29,6 +29,8 @@ export interface MealPlanData {
   allergies: string[];
   plan: DynamicDayPlan[];
   generatedAt: string;
+  /** Plans saved before this field existed came from the AI planner */
+  source?: 'ai' | 'builtin';
 }
 
 const MEAL_PLAN_KEY = 'leantrack_meal_plan';
@@ -40,6 +42,41 @@ export const getMealPlan = (): MealPlanData | null => {
   } catch {
     return null;
   }
+};
+
+/** The AI occasionally drops fields or repeats ids; make its answer safe to render. */
+export const normalizePlan = (raw: unknown): DynamicDayPlan[] | null => {
+  if (!Array.isArray(raw)) return null;
+  const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+  const days = raw.map((d, i): DynamicDayPlan => {
+    const day = Number(d?.day) || i + 1;
+    const seen = new Set<string>();
+    const meals = (Array.isArray(d?.meals) ? d.meals : [])
+      .filter((m: { name?: unknown }) => m?.name)
+      .map((m: Record<string, unknown>): DynamicMeal => {
+        const type = (['breakfast', 'lunch', 'dinner'].includes(String(m.type)) ? m.type : 'lunch') as DynamicMeal['type'];
+        let id = `d${day}-${type}`;
+        while (seen.has(id)) id += 'x';
+        seen.add(id);
+        const n = (m.nutritionalInfo ?? {}) as Record<string, unknown>;
+        return {
+          id, type,
+          name: String(m.name),
+          description: String(m.description ?? ''),
+          time: String(m.time ?? ''),
+          ingredients: list(m.ingredients),
+          instructions: list(m.instructions),
+          nutritionalInfo: {
+            calories: Math.round(Number(n.calories) || 0),
+            protein: String(n.protein ?? '0g'),
+            carbs: String(n.carbs ?? '0g'),
+            fats: String(n.fats ?? '0g'),
+          },
+        };
+      });
+    return { day, meals, waterIntake: String(d?.waterIntake ?? '2-3 liters'), notes: String(d?.notes ?? '') };
+  });
+  return days.length === 7 && days.every((d) => d.meals.length > 0) ? days : null;
 };
 
 export const saveMealPlan = (plan: MealPlanData) => {

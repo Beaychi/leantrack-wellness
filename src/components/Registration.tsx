@@ -6,15 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AllergyPicker } from "@/components/AllergyPicker";
+import { CountrySelect } from "@/components/CountrySelect";
 import {
   ChevronRight,
   ChevronLeft,
@@ -28,18 +22,6 @@ import {
   Target,
   Mail,
   Bell,
-  Fish,
-  Milk,
-  Egg,
-  Nut,
-  Wheat,
-  Bean,
-  Shell,
-  Beef,
-  Bird,
-  Flame,
-  Banana,
-  Carrot,
   X,
   Plus,
   Briefcase,
@@ -54,11 +36,12 @@ import {
   UserRegistration,
   getDefaultRegistration,
   saveRegistration,
-  COMMON_ALLERGIES,
-  COUNTRIES_BY_REGION,
 } from "@/lib/registration";
+import { isValidEmail, saveEmailPreferences } from "@/lib/email-preferences";
+import { getHeightCm, getProfile, saveProfile } from "@/lib/profile";
 import { saveStoredData, logWeight, setGoalWeight } from "@/lib/storage";
-import { supabase } from "@/integrations/supabase/client";
+import { CUSTOM_CHEAT_ITEMS_KEY, STREAK_RESET_RULES } from "@/lib/violations";
+import { isRealisticWeight } from "@/lib/weight";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface RegistrationProps {
@@ -66,36 +49,6 @@ interface RegistrationProps {
 }
 
 const TOTAL_STEPS = 10;
-
-// Fixed cheat violation items that reset your streak
-const FIXED_CHEAT_ITEMS = [
-  { id: 'sugary-drink', label: 'Sugary Drinks', description: 'Soda, energy drinks, sweetened beverages' },
-  { id: 'alcohol', label: 'Alcohol', description: 'Beer, wine, spirits, cocktails' },
-  { id: 'peanuts', label: 'Peanuts', description: 'Peanuts, groundnuts, peanut butter' },
-  { id: 'pizza', label: 'Pizza', description: 'All pizza types' },
-  { id: 'pasta', label: 'Pasta & Noodles', description: 'Spaghetti, noodles, macaroni, ramen' },
-  { id: 'fast-food', label: 'Fast Food', description: 'McDonald\'s, KFC, Burger King, etc.' },
-  { id: 'fried-food', label: 'Fried Foods', description: 'French fries, fried chicken, deep-fried items' },
-  { id: 'junk-food', label: 'Junk Food & Sweets', description: 'Chips, candy, cake, ice cream, cookies' },
-  { id: 'processed-meat', label: 'Processed Meat', description: 'Hot dogs, sausage, bacon, salami' },
-];
-
-const CUSTOM_CHEAT_ITEMS_KEY = 'leantrack_custom_cheat_items';
-
-const ALLERGY_ICONS: Record<string, React.ReactNode> = {
-  fish: <Fish className="h-5 w-5" />,
-  dairy: <Milk className="h-5 w-5" />,
-  eggs: <Egg className="h-5 w-5" />,
-  nuts: <Nut className="h-5 w-5" />,
-  gluten: <Wheat className="h-5 w-5" />,
-  soy: <Bean className="h-5 w-5" />,
-  shellfish: <Shell className="h-5 w-5" />,
-  'red-meat': <Beef className="h-5 w-5" />,
-  poultry: <Bird className="h-5 w-5" />,
-  spicy: <Flame className="h-5 w-5" />,
-  plantain: <Banana className="h-5 w-5" />,
-  yam: <Carrot className="h-5 w-5" />,
-};
 
 const stepVariants = {
   enter: (direction: number) => ({
@@ -119,23 +72,27 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
   const [data, setData] = useState<UserRegistration>(getDefaultRegistration());
-  const [customAllergyInput, setCustomAllergyInput] = useState("");
   const [customCheatInput, setCustomCheatInput] = useState("");
   const [customCheatItems, setCustomCheatItems] = useState<string[]>([]);
   const [agreedToRules, setAgreedToRules] = useState(false);
 
+  const heightOk = getHeightCm({ ...getProfile(), height: data.height, heightInches: data.heightInches, heightUnit: data.heightUnit }) !== null;
+  const weightOk = isRealisticWeight(Number(data.currentWeight), data.weightUnit);
+  const goalOk = !data.goalWeight || isRealisticWeight(Number(data.goalWeight), data.weightUnit);
+  const emailOk = !data.email.trim() || isValidEmail(data.email);
+
   const canProceed = (): boolean => {
     switch (step) {
       case 0: return true; // Welcome
-      case 1: return data.firstName.trim().length >= 2 && data.lastName.trim().length >= 2;
-      case 2: return !!data.age && !!data.gender;
-      case 3: return !!data.height && !!data.currentWeight;
+      case 1: return data.firstName.trim().length >= 1 && data.lastName.trim().length >= 1;
+      case 2: return Number(data.age) >= 10 && Number(data.age) <= 120 && !!data.gender;
+      case 3: return heightOk && weightOk && goalOk;
       case 4: return data.country.length > 0;
       case 5: return true; // Allergies optional
       case 6: return true; // Schedule has defaults
       case 7: return agreedToRules; // Must agree to cheat rules
       case 8: return true; // Custom cheat items optional
-      case 9: return true; // Email optional
+      case 9: return emailOk; // Email optional
       default: return false;
     }
   };
@@ -160,9 +117,8 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
     const finalData = { ...data, registrationCompleted: true };
     saveRegistration(finalData);
 
-    // Save profile to localStorage
-    const profileData = {
-      fullName: `${data.firstName} ${data.lastName}`,
+    saveProfile({
+      fullName: `${data.firstName.trim()} ${data.lastName.trim()}`,
       age: data.age,
       gender: data.gender,
       height: data.height,
@@ -171,8 +127,7 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
       goalWeight: data.goalWeight,
       weightUnit: data.weightUnit,
       avatar: null,
-    };
-    localStorage.setItem("leantrack_profile", JSON.stringify(profileData));
+    });
 
     // Save current weight to weight tracker
     if (data.currentWeight) {
@@ -207,46 +162,24 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
       localStorage.setItem(CUSTOM_CHEAT_ITEMS_KEY, JSON.stringify(customCheatItems));
     }
 
-    // Save email subscription if provided
-    if (data.email.trim()) {
-      try {
-        await supabase.from('email_subscriptions').upsert(
-          { email: data.email, weekly_reports: data.weeklyReports, monthly_reports: data.monthlyReports },
-          { onConflict: 'email' }
-        );
-      } catch (e) {
-        console.error('Failed to save email subscription:', e);
-      }
+    // Don't keep anyone waiting on the email service. Profile only shows the
+    // reports as on once the service has really accepted them.
+    const email = data.email.trim();
+    if (email) {
+      saveEmailPreferences(email, data.weeklyReports, data.monthlyReports).then(ok => {
+        if (ok) {
+          localStorage.setItem('leantrack_email_prefs', JSON.stringify({ email, weeklyReports: data.weeklyReports, monthlyReports: data.monthlyReports }));
+        }
+      });
     }
 
     onComplete();
   };
 
-  const toggleAllergy = (id: string) => {
-    setData(prev => ({
-      ...prev,
-      allergies: prev.allergies.includes(id)
-        ? prev.allergies.filter(a => a !== id)
-        : [...prev.allergies, id],
-    }));
-  };
-
-  const addCustomAllergy = () => {
-    const trimmed = customAllergyInput.trim();
-    if (trimmed && !data.customAllergies.includes(trimmed)) {
-      setData(prev => ({
-        ...prev,
-        customAllergies: [...prev.customAllergies, trimmed],
-      }));
-      setCustomAllergyInput("");
-    }
-  };
-
-  const removeCustomAllergy = (allergy: string) => {
-    setData(prev => ({
-      ...prev,
-      customAllergies: prev.customAllergies.filter(a => a !== allergy),
-    }));
+  const addCheatItem = () => {
+    const trimmed = customCheatInput.trim();
+    if (trimmed && !customCheatItems.includes(trimmed)) setCustomCheatItems(prev => [...prev, trimmed]);
+    setCustomCheatInput("");
   };
 
   const renderStep = () => {
@@ -475,22 +408,8 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
               <p className="text-muted-foreground">We'll recommend meals from your cuisine</p>
             </div>
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-              <Label>Country</Label>
-              <Select value={data.country} onValueChange={v => setData(prev => ({ ...prev, country: v }))}>
-                <SelectTrigger className="h-12 text-base">
-                  <SelectValue placeholder="Select your country" />
-                </SelectTrigger>
-                <SelectContent className="max-h-64">
-                  {Object.entries(COUNTRIES_BY_REGION).map(([region, countries]) => (
-                    <SelectGroup key={region}>
-                      <SelectLabel className="font-bold text-primary">{region}</SelectLabel>
-                      {countries.map(country => (
-                        <SelectItem key={country} value={country}>{country}</SelectItem>
-                      ))}
-                    </SelectGroup>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="country">Country</Label>
+              <CountrySelect id="country" value={data.country} onChange={country => setData(prev => ({ ...prev, country }))} />
             </motion.div>
             {data.country && (
               <motion.div
@@ -522,57 +441,11 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
               <h2 className="text-2xl font-bold text-foreground">Any food allergies?</h2>
               <p className="text-muted-foreground">We'll exclude these from your meal plans</p>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              {COMMON_ALLERGIES.map((allergy, i) => (
-                <motion.button
-                  key={allergy.id}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: i * 0.03 }}
-                  onClick={() => toggleAllergy(allergy.id)}
-                  className={`p-3 rounded-xl text-left text-sm font-medium transition-all border-2 flex items-center gap-2 ${
-                    data.allergies.includes(allergy.id)
-                      ? 'border-destructive bg-destructive/10 text-destructive'
-                      : 'border-border bg-card hover:border-muted-foreground/30 text-foreground'
-                  }`}
-                >
-                  <span className={data.allergies.includes(allergy.id) ? 'text-destructive' : 'text-muted-foreground'}>
-                    {ALLERGY_ICONS[allergy.id]}
-                  </span>
-                  {allergy.label}
-                </motion.button>
-              ))}
-            </div>
-            <div className="space-y-2">
-              <Label>Other allergies or restrictions</Label>
-              <div className="flex gap-2">
-                <Input
-                  placeholder="e.g., coconut, okra..."
-                  value={customAllergyInput}
-                  onChange={e => setCustomAllergyInput(e.target.value)}
-                  onKeyDown={e => e.key === 'Enter' && addCustomAllergy()}
-                  className="h-10"
-                />
-                <Button variant="outline" onClick={addCustomAllergy} disabled={!customAllergyInput.trim()} size="icon" className="h-10 w-10 shrink-0">
-                  <Plus className="h-4 w-4" />
-                </Button>
-              </div>
-              {data.customAllergies.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {data.customAllergies.map(allergy => (
-                    <Badge
-                      key={allergy}
-                      variant="secondary"
-                      className="cursor-pointer hover:bg-destructive/20 gap-1"
-                      onClick={() => removeCustomAllergy(allergy)}
-                    >
-                      {allergy}
-                      <X className="h-3 w-3" />
-                    </Badge>
-                  ))}
-                </div>
-              )}
-            </div>
+            <AllergyPicker
+              selected={data.allergies}
+              custom={data.customAllergies}
+              onChange={(allergies, customAllergies) => setData(prev => ({ ...prev, allergies, customAllergies }))}
+            />
           </div>
         );
 
@@ -658,7 +531,7 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
               <p className="text-muted-foreground">Eating or drinking any of these will reset your streak to Day 1</p>
             </div>
             <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
-              {FIXED_CHEAT_ITEMS.map((item, i) => (
+              {STREAK_RESET_RULES.map((item, i) => (
                 <motion.div
                   key={item.id}
                   initial={{ opacity: 0, x: -20 }}
@@ -680,9 +553,8 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.5 }}
-              className="flex items-center gap-3 p-4 rounded-xl border-2 border-primary/30 bg-primary/5 cursor-pointer"
-              onClick={() => setAgreedToRules(!agreedToRules)}
             >
+              <label className="flex items-center gap-3 p-4 rounded-xl border-2 border-primary/30 bg-primary/5 cursor-pointer">
               <Checkbox
                 checked={agreedToRules}
                 onCheckedChange={(checked) => setAgreedToRules(checked === true)}
@@ -690,6 +562,7 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
               <span className="text-sm font-medium text-foreground">
                 I understand and agree to follow these rules
               </span>
+              </label>
             </motion.div>
           </div>
         );
@@ -704,7 +577,7 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
                 transition={{ type: "spring", stiffness: 250, damping: 15 }}
                 className="inline-flex p-4 rounded-full bg-accent/10 mb-3"
               >
-                <Plus className="h-10 w-10 text-accent-foreground" />
+                <Plus className="h-10 w-10 text-accent" />
               </motion.div>
               <h2 className="text-2xl font-bold text-foreground">Add More Items?</h2>
               <p className="text-muted-foreground">Optionally add your own items that should also reset your streak</p>
@@ -718,25 +591,14 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
                   value={customCheatInput}
                   onChange={e => setCustomCheatInput(e.target.value)}
                   onKeyDown={e => {
-                    if (e.key === 'Enter') {
-                      const trimmed = customCheatInput.trim();
-                      if (trimmed && !customCheatItems.includes(trimmed)) {
-                        setCustomCheatItems(prev => [...prev, trimmed]);
-                        setCustomCheatInput("");
-                      }
-                    }
+                    if (e.key === 'Enter') addCheatItem();
                   }}
                   className="h-12 text-base"
                 />
                 <Button
                   variant="outline"
-                  onClick={() => {
-                    const trimmed = customCheatInput.trim();
-                    if (trimmed && !customCheatItems.includes(trimmed)) {
-                      setCustomCheatItems(prev => [...prev, trimmed]);
-                      setCustomCheatInput("");
-                    }
-                  }}
+                  onClick={addCheatItem}
+                  aria-label="Add item"
                   disabled={!customCheatInput.trim()}
                   size="icon"
                   className="h-12 w-12 shrink-0"
@@ -809,7 +671,9 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
                 onChange={e => setData(prev => ({ ...prev, email: e.target.value }))}
                 className="h-12 text-base"
               />
-              <p className="text-xs text-muted-foreground mt-1">Optional — we'll send your wellness reports here</p>
+              <p className={`text-xs mt-1 ${emailOk ? 'text-muted-foreground' : 'text-destructive'}`}>
+                {emailOk ? "Optional. Your wellness reports go here." : "That email address doesn't look complete"}
+              </p>
             </motion.div>
 
             {data.email.trim() && (
@@ -868,7 +732,7 @@ export const Registration = ({ onComplete }: RegistrationProps) => {
   const isLastStep = step === TOTAL_STEPS - 1;
 
   return (
-    <div className="fixed inset-0 bg-background z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div className="min-h-dvh bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-lg my-auto">
         <CardContent className="p-6 sm:p-8">
           <AnimatePresence mode="wait" custom={direction}>

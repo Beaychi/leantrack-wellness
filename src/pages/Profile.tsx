@@ -1,443 +1,231 @@
-import { useState, useEffect, useRef } from "react";
-import { useTheme } from "next-themes";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useRef, useState } from "react";
+import { Camera, Pencil, Settings } from "lucide-react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { AllergyPicker } from "@/components/AllergyPicker";
+import { CountrySelect } from "@/components/CountrySelect";
+import { EmailReports } from "@/components/EmailReports";
+import { PageBody, PageHeader } from "@/components/layout/PageHeader";
+import { Row, Section } from "@/components/layout/Section";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { 
-  User, Moon, Sun, Palette, Mail, Send, Camera, Pencil, Save, CheckCircle2
-} from "lucide-react";
-import { getStoredData, saveStoredData, getDefaultData } from "@/lib/storage";
-import { toast } from "sonner";
-import { startNotificationService } from "@/lib/notifications";
-import { supabase } from "@/integrations/supabase/client";
-import { gatherExportData } from "@/lib/export-data";
-import MeasurementsTracker from "@/components/MeasurementsTracker";
-import BMICalculator from "@/components/BMICalculator";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useStored } from "@/hooks/use-stored";
+import { compressImage } from "@/lib/image";
+import { formatHeight, getHeightCm, getProfile, saveProfile, type UserProfile } from "@/lib/profile";
+import { syncPush } from "@/lib/push-notifications";
+import { COMMON_ALLERGIES, getDefaultRegistration, getRegistration, saveRegistration } from "@/lib/registration";
+import { getDefaultData, getGoalWeight, getStoredData, saveStoredData, setGoalWeight } from "@/lib/storage";
+import { isRealisticWeight, type WeightUnit } from "@/lib/weight";
 
-const PROFILE_STORAGE_KEY = "leantrack_profile";
+const STORAGE_FULL = "This device's storage is full, so that couldn't be saved.";
 
-interface UserProfile {
-  fullName: string;
-  age: string;
-  gender: string;
-  height: string;
-  heightInches: string;
-  heightUnit: "cm" | "ft";
-  goalWeight: string;
-  weightUnit: "kg" | "lbs";
-  avatar: string | null;
-}
+const DetailsDialog = () => {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState<UserProfile>(getProfile);
+  const set = (values: Partial<UserProfile>) => setForm((f) => ({ ...f, ...values }));
 
-const getProfile = (): UserProfile => {
-  try {
-    const data = localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (data) return JSON.parse(data);
-  } catch {}
-  return { fullName: "", age: "", gender: "", height: "", heightInches: "", heightUnit: "cm", goalWeight: "", weightUnit: "kg", avatar: null };
-};
-
-const saveProfile = (profile: UserProfile) => {
-  localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-};
-
-export default function Profile() {
-  const { theme, setTheme } = useTheme();
-  const [settings, setSettings] = useState(getStoredData() || getDefaultData());
-  const [profile, setProfile] = useState<UserProfile>(getProfile());
-  const [isEditing, setIsEditing] = useState(false);
-  const [editProfile, setEditProfile] = useState<UserProfile>(profile);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  
-  // Email reports state
-  const [email, setEmail] = useState("");
-  const [weeklyReports, setWeeklyReports] = useState(true);
-  const [monthlyReports, setMonthlyReports] = useState(true);
-  const [isSavingEmail, setIsSavingEmail] = useState(false);
-  const [isSendingReport, setIsSendingReport] = useState(false);
-  const [emailSubscriptionId, setEmailSubscriptionId] = useState<string | null>(null);
-  const [savedEmail, setSavedEmail] = useState("");
-  const [savedWeeklyReports, setSavedWeeklyReports] = useState(true);
-  const [savedMonthlyReports, setSavedMonthlyReports] = useState(true);
-
-  useEffect(() => {
-    const data = getStoredData();
-    if (data) setSettings(data);
-    initEmail();
-  }, []);
-
-  const initEmail = async () => {
-    // Load email preferences from localStorage (email_subscriptions table is not publicly readable)
-    try {
-      const savedPrefs = localStorage.getItem('leantrack_email_prefs');
-      if (savedPrefs) {
-        const prefs = JSON.parse(savedPrefs);
-        if (prefs.email?.trim()) {
-          setEmail(prefs.email);
-          setWeeklyReports(prefs.weeklyReports ?? true);
-          setMonthlyReports(prefs.monthlyReports ?? true);
-          setEmailSubscriptionId(prefs.subscriptionId || null);
-          setSavedEmail(prefs.email);
-          setSavedWeeklyReports(prefs.weeklyReports ?? true);
-          setSavedMonthlyReports(prefs.monthlyReports ?? true);
-          return;
-        }
-      }
-    } catch {}
-
-    // Fall back to registration data
-    try {
-      const regData = localStorage.getItem('leantrack_registration');
-      if (regData) {
-        const reg = JSON.parse(regData);
-        if (reg.email?.trim()) {
-          setEmail(reg.email);
-          setWeeklyReports(reg.weeklyReports ?? true);
-          setMonthlyReports(reg.monthlyReports ?? true);
-        }
-      }
-    } catch {}
-  };
-
-  const handleSaveEmail = async () => {
-    if (!email.trim()) { toast.error("Please enter a valid email address"); return; }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) { toast.error("Please enter a valid email address"); return; }
-    const isUnchanged = email === savedEmail && weeklyReports === savedWeeklyReports && monthlyReports === savedMonthlyReports;
-    if (isUnchanged && emailSubscriptionId) { toast.info("Preferences already saved"); return; }
-    setIsSavingEmail(true);
-    try {
-      const isFirstSave = !emailSubscriptionId;
-      const { error } = await supabase
-        .from('email_subscriptions')
-        .upsert({ email, weekly_reports: weeklyReports, monthly_reports: monthlyReports }, { onConflict: 'email' });
-      if (error) throw error;
-      // Generate a local reference ID since SELECT is restricted
-      const localId = emailSubscriptionId || crypto.randomUUID();
-      setEmailSubscriptionId(localId);
-      setSavedEmail(email);
-      setSavedWeeklyReports(weeklyReports);
-      setSavedMonthlyReports(monthlyReports);
-      // Cache preferences locally since table is not publicly readable
-      localStorage.setItem('leantrack_email_prefs', JSON.stringify({
-        email, weeklyReports, monthlyReports, subscriptionId: localId
-      }));
-      toast.success(isFirstSave ? "Email preferences saved!" : "Preferences updated!");
-    } catch (error: any) {
-      toast.error(error.message || "Failed to save email preferences");
-    } finally { setIsSavingEmail(false); }
-  };
-
-  const handleSendReport = async (reportType: "weekly" | "monthly") => {
-    if (!email.trim()) { toast.error("Please save your email first"); return; }
-    setIsSendingReport(true);
-    try {
-      const reportData = gatherExportData();
-      const { error } = await supabase.functions.invoke('send-email-report', {
-        body: { email, reportType, reportData, subscriptionId: emailSubscriptionId }
-      });
-      if (error) throw error;
-      toast.success(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} report sent to ${email}!`);
-    } catch (error: any) {
-      toast.error(error.message || "Failed to send report");
-    } finally { setIsSendingReport(false); }
-  };
-
-  const handleUnsubscribe = async () => {
-    if (!emailSubscriptionId) { toast.info("No subscription to remove"); return; }
-    setIsSavingEmail(true);
-    try {
-      // Use edge function for unsubscribe since DELETE is restricted to service_role
-      const { error } = await supabase.functions.invoke('unsubscribe-email', {
-        body: { subscriptionId: emailSubscriptionId }
-      });
-      if (error) throw error;
-      setEmail(""); setWeeklyReports(true); setMonthlyReports(true);
-      setEmailSubscriptionId(null); setSavedEmail(""); setSavedWeeklyReports(true); setSavedMonthlyReports(true);
-      localStorage.removeItem('leantrack_email_prefs');
-      toast.success("Successfully unsubscribed from email reports");
-    } catch (error: any) {
-      toast.error(error.message || "Failed to unsubscribe");
-    } finally { setIsSavingEmail(false); }
-  };
-
-  const handleBedtimeChange = (time: string) => {
-    saveStoredData({ bedtime: time });
-    setSettings({ ...settings, bedtime: time });
-    if (settings.notificationsEnabled) {
-      startNotificationService({ breakfast: settings.mealReminders.breakfast, lunch: settings.mealReminders.lunch, dinner: settings.mealReminders.dinner, bedtime: time, wakeupTime: settings.wakeupTime, movementInterval: settings.movementInterval || 45 }, settings.movementReminders);
+  const change = (next: boolean) => {
+    if (next) {
+      // The goal can also be changed on Progress, which is the copy that counts.
+      const goal = getGoalWeight();
+      setForm({ ...getProfile(), goalWeight: goal.weight ? String(goal.weight) : "", weightUnit: goal.unit });
     }
-    toast.success("Bedtime updated!");
+    setOpen(next);
   };
 
-  const handleWakeupTimeChange = (time: string) => {
-    saveStoredData({ wakeupTime: time });
-    setSettings({ ...settings, wakeupTime: time });
-    if (settings.notificationsEnabled) {
-      startNotificationService({ breakfast: settings.mealReminders.breakfast, lunch: settings.mealReminders.lunch, dinner: settings.mealReminders.dinner, bedtime: settings.bedtime, wakeupTime: time, movementInterval: settings.movementInterval || 45 }, settings.movementReminders);
-    }
-    toast.success("Wake-up time updated!");
+  const save = (e: React.FormEvent) => {
+    e.preventDefault();
+    const next = { ...form, fullName: form.fullName.trim() };
+    if (next.age && !(Number(next.age) >= 10 && Number(next.age) <= 120)) return toast.error("Please check your age");
+    if (next.height && !getHeightCm(next)) return toast.error("Please check your height and its unit");
+    if (next.goalWeight && !isRealisticWeight(Number(next.goalWeight), next.weightUnit)) return toast.error("Please check your goal weight and its unit");
+    if (!saveProfile(next)) return toast.error(STORAGE_FULL);
+    if (next.goalWeight) setGoalWeight(Number(next.goalWeight), next.weightUnit);
+    setOpen(false);
+    toast.success("Profile saved");
   };
-
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) { toast.error("Image must be under 2MB"); return; }
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const base64 = reader.result as string;
-      setEditProfile(prev => ({ ...prev, avatar: base64 }));
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleSaveProfile = () => {
-    const trimmed = { ...editProfile, fullName: editProfile.fullName.trim() };
-    if (trimmed.fullName.length > 100) { toast.error("Name must be under 100 characters"); return; }
-    saveProfile(trimmed);
-    setProfile(trimmed);
-    setIsEditing(false);
-    toast.success("Profile saved!");
-  };
-
-  const startEditing = () => {
-    setEditProfile({ ...profile });
-    setIsEditing(true);
-  };
-
-  const initials = profile.fullName
-    ? profile.fullName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)
-    : "?";
 
   return (
-    <div className="min-h-screen pb-20 md:pb-8">
-      {/* Header with avatar */}
-      <div className="bg-primary text-primary-foreground p-6 rounded-b-3xl mb-6">
-        <div className="max-w-4xl mx-auto flex items-center gap-4">
-          <div className="relative">
-            <div className="w-20 h-20 rounded-full bg-primary-foreground/20 flex items-center justify-center overflow-hidden border-2 border-primary-foreground/40">
-              {profile.avatar ? (
-                <img src={profile.avatar} alt="Avatar" className="w-full h-full object-cover" />
-              ) : (
-                <span className="text-2xl font-bold text-primary-foreground">{initials}</span>
-              )}
-            </div>
-            {isEditing && (
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-secondary text-secondary-foreground flex items-center justify-center shadow-md"
-              >
-                <Camera className="h-3.5 w-3.5" />
-              </button>
-            )}
-            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+    <Dialog open={open} onOpenChange={change}>
+      <DialogTrigger asChild><Button variant="ghost" size="sm" className="text-primary"><Pencil /> Edit</Button></DialogTrigger>
+      <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Your details</DialogTitle>
+          <DialogDescription>Used for your BMI and calorie estimates. Kept on this device.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={save} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="fullName">Full name</Label>
+            <Input id="fullName" autoComplete="name" value={form.fullName} onChange={(e) => set({ fullName: e.target.value })} maxLength={100} />
           </div>
-          <div className="flex-1">
-            <h1 className="text-2xl font-bold">{profile.fullName || "Your Profile"}</h1>
-            <p className="text-primary-foreground/80 text-sm">
-              {profile.age ? `${profile.age} yrs` : ""}{profile.age && profile.gender ? " · " : ""}{profile.gender || ""}
-              {profile.height ? ` · ${profile.heightUnit === "ft" ? `${profile.height}'${profile.heightInches || 0}"` : `${profile.height} cm`}` : ""}
-            </p>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="age">Age</Label>
+              <Input id="age" type="number" inputMode="numeric" value={form.age} onChange={(e) => set({ age: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="gender">Gender</Label>
+              <Select value={form.gender} onValueChange={(gender) => set({ gender })}>
+                <SelectTrigger id="gender"><SelectValue placeholder="Select" /></SelectTrigger>
+                <SelectContent>{["Male", "Female", "Other", "Prefer not to say"].map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-primary-foreground hover:bg-primary-foreground/10"
-            onClick={isEditing ? handleSaveProfile : startEditing}
-          >
-            {isEditing ? <Save className="h-5 w-5" /> : <Pencil className="h-5 w-5" />}
-          </Button>
-        </div>
-      </div>
-
-      <div className="max-w-4xl mx-auto px-4 space-y-6">
-        {/* Personal Info (edit mode) */}
-        {isEditing && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <User className="h-5 w-5" />
-                Personal Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="fullName">Full Name</Label>
-                <Input id="fullName" placeholder="Enter your full name" value={editProfile.fullName} onChange={e => setEditProfile(prev => ({ ...prev, fullName: e.target.value }))} maxLength={100} />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="age">Age</Label>
-                  <Input id="age" type="number" min="1" max="120" placeholder="Age" value={editProfile.age} onChange={e => setEditProfile(prev => ({ ...prev, age: e.target.value }))} />
-                </div>
-                <div>
-                  <Label>Gender</Label>
-                  <Select value={editProfile.gender} onValueChange={v => setEditProfile(prev => ({ ...prev, gender: v }))}>
-                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Male">Male</SelectItem>
-                      <SelectItem value="Female">Female</SelectItem>
-                      <SelectItem value="Other">Other</SelectItem>
-                      <SelectItem value="Prefer not to say">Prefer not to say</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="height">Height</Label>
-                  <div className="flex gap-2">
-                    {editProfile.heightUnit === "ft" ? (
-                      <>
-                        <Input id="height" type="number" min="1" max="8" placeholder="ft" value={editProfile.height} onChange={e => setEditProfile(prev => ({ ...prev, height: e.target.value }))} className="flex-1" />
-                        <Input type="number" min="0" max="11" placeholder="in" value={editProfile.heightInches} onChange={e => setEditProfile(prev => ({ ...prev, heightInches: e.target.value }))} className="w-16" />
-                      </>
-                    ) : (
-                      <Input id="height" type="number" placeholder="cm" value={editProfile.height} onChange={e => setEditProfile(prev => ({ ...prev, height: e.target.value }))} className="flex-1" />
-                    )}
-                    <Select value={editProfile.heightUnit} onValueChange={(v: "cm" | "ft") => setEditProfile(prev => ({ ...prev, heightUnit: v, heightInches: "" }))}>
-                      <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="cm">cm</SelectItem>
-                        <SelectItem value="ft">ft/in</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="goalWeight">Goal Weight</Label>
-                  <div className="flex gap-2">
-                    <Input id="goalWeight" type="number" placeholder="Goal" value={editProfile.goalWeight} onChange={e => setEditProfile(prev => ({ ...prev, goalWeight: e.target.value }))} className="flex-1" />
-                    <Select value={editProfile.weightUnit} onValueChange={(v: "kg" | "lbs") => setEditProfile(prev => ({ ...prev, weightUnit: v }))}>
-                      <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="kg">kg</SelectItem>
-                        <SelectItem value="lbs">lbs</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <Button className="flex-1" onClick={handleSaveProfile}>
-                  <Save className="h-4 w-4 mr-2" /> Save Profile
-                </Button>
-                <Button variant="outline" onClick={() => setIsEditing(false)}>Cancel</Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Profile summary when not editing */}
-        {!isEditing && (profile.fullName || profile.goalWeight) && (
-          <Card>
-            <CardContent className="pt-4">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {profile.age && (
-                  <div className="text-center p-3 rounded-lg bg-muted/50">
-                    <p className="text-xs text-muted-foreground">Age</p>
-                    <p className="text-lg font-bold">{profile.age}</p>
-                  </div>
-                )}
-                {profile.gender && (
-                  <div className="text-center p-3 rounded-lg bg-muted/50">
-                    <p className="text-xs text-muted-foreground">Gender</p>
-                    <p className="text-lg font-bold">{profile.gender}</p>
-                  </div>
-                )}
-                {profile.height && (
-                  <div className="text-center p-3 rounded-lg bg-muted/50">
-                    <p className="text-xs text-muted-foreground">Height</p>
-                    <p className="text-lg font-bold">{profile.heightUnit === "ft" ? `${profile.height}'${profile.heightInches || 0}"` : `${profile.height} cm`}</p>
-                  </div>
-                )}
-                {profile.goalWeight && (
-                  <div className="text-center p-3 rounded-lg bg-muted/50">
-                    <p className="text-xs text-muted-foreground">Goal Weight</p>
-                    <p className="text-lg font-bold">{profile.goalWeight} <span className="text-xs">{profile.weightUnit}</span></p>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* BMI Calculator */}
-        <BMICalculator heightValue={profile.height} heightInches={profile.heightInches} heightUnit={profile.heightUnit} />
-
-        {/* Body Measurements */}
-        <MeasurementsTracker />
-
-
-        {/* Sleep Schedule */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Moon className="h-5 w-5" />
-              Sleep Schedule
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <Label htmlFor="wakeup">Wake-up Time</Label>
-              <p className="text-sm text-muted-foreground mb-2">Start your day right</p>
-              <Input id="wakeup" type="time" value={settings.wakeupTime} onChange={e => handleWakeupTimeChange(e.target.value)} />
-            </div>
-            <div>
-              <Label htmlFor="bedtime">Bedtime</Label>
-              <p className="text-sm text-muted-foreground mb-2">We'll remind you to wind down</p>
-              <Input id="bedtime" type="time" value={settings.bedtime} onChange={e => handleBedtimeChange(e.target.value)} />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Email Reports */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Mail className="h-5 w-5" />
-              Email Reports
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <Label htmlFor="email">Your Email</Label>
-              <p className="text-sm text-muted-foreground mb-2">Receive weekly and monthly progress reports</p>
-              <Input id="email" type="email" placeholder="your@email.com" value={email} onChange={e => setEmail(e.target.value)} />
-            </div>
-            <div className="flex items-center justify-between">
-              <div><Label htmlFor="weekly-reports">Weekly Reports</Label><p className="text-sm text-muted-foreground">Get a summary every week</p></div>
-              <Switch id="weekly-reports" checked={weeklyReports} onCheckedChange={setWeeklyReports} />
-            </div>
-            <div className="flex items-center justify-between">
-              <div><Label htmlFor="monthly-reports">Monthly Reports</Label><p className="text-sm text-muted-foreground">Get a summary every month</p></div>
-              <Switch id="monthly-reports" checked={monthlyReports} onCheckedChange={setMonthlyReports} />
-            </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="height">Height</Label>
             <div className="flex gap-2">
-              <Button className="flex-1" onClick={handleSaveEmail} disabled={isSavingEmail}>{isSavingEmail ? "Saving..." : "Save Email Preferences"}</Button>
-              {emailSubscriptionId && <Button variant="destructive" onClick={handleUnsubscribe} disabled={isSavingEmail}>Unsubscribe</Button>}
+              <Input id="height" type="number" inputMode="decimal" placeholder={form.heightUnit === "ft" ? "Feet" : "cm"} value={form.height} onChange={(e) => set({ height: e.target.value })} className="min-w-0 flex-1" />
+              {form.heightUnit === "ft" && <Input type="number" inputMode="numeric" aria-label="Inches" placeholder="Inches" value={form.heightInches} onChange={(e) => set({ heightInches: e.target.value })} className="min-w-0 flex-1" />}
+              <Select value={form.heightUnit} onValueChange={(heightUnit: "cm" | "ft") => set({ heightUnit, height: "", heightInches: "" })}>
+                <SelectTrigger className="w-24" aria-label="Height unit"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="cm">cm</SelectItem><SelectItem value="ft">ft/in</SelectItem></SelectContent>
+              </Select>
             </div>
-            {emailSubscriptionId && <p className="text-sm text-muted-foreground text-center flex items-center justify-center gap-1"><CheckCircle2 className="h-4 w-4 text-success" /> Reports will be sent automatically based on your preferences</p>}
-            <Separator />
-            <div className="space-y-2">
-              <p className="text-sm font-medium">Send Report Now</p>
-              <div className="flex gap-2">
-                <Button variant="outline" className="flex-1" onClick={() => handleSendReport("weekly")} disabled={isSendingReport || !email}><Send className="mr-2 h-4 w-4" />Weekly</Button>
-                <Button variant="outline" className="flex-1" onClick={() => handleSendReport("monthly")} disabled={isSendingReport || !email}><Send className="mr-2 h-4 w-4" />Monthly</Button>
-              </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="goalWeight">Goal weight</Label>
+            <div className="flex gap-2">
+              <Input id="goalWeight" type="number" inputMode="decimal" step="0.1" value={form.goalWeight} onChange={(e) => set({ goalWeight: e.target.value })} className="min-w-0 flex-1" />
+              <Select value={form.weightUnit} onValueChange={(weightUnit: WeightUnit) => set({ weightUnit })}>
+                <SelectTrigger className="w-24" aria-label="Weight unit"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="kg">kg</SelectItem><SelectItem value="lbs">lbs</SelectItem></SelectContent>
+              </Select>
             </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+          </div>
+          <Button type="submit" className="w-full">Save</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+const FoodDialog = () => {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState(() => getRegistration() ?? getDefaultRegistration());
+
+  const change = (next: boolean) => {
+    if (next) setForm(getRegistration() ?? getDefaultRegistration());
+    setOpen(next);
+  };
+
+  const save = () => {
+    saveRegistration({ ...form, registrationCompleted: true });
+    window.dispatchEvent(new CustomEvent("profileUpdated"));
+    setOpen(false);
+    toast.success("Saved. Make a new plan in Meals to use it.");
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={change}>
+      <DialogTrigger asChild><Button variant="ghost" size="sm" className="text-primary"><Pencil /> Edit</Button></DialogTrigger>
+      <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Food and allergies</DialogTitle>
+          <DialogDescription>Your meal plan follows this. Meals with something you avoid are flagged.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="country">Country</Label>
+            <CountrySelect id="country" value={form.country} onChange={(country) => setForm({ ...form, country })} />
+          </div>
+          <AllergyPicker selected={form.allergies} custom={form.customAllergies} onChange={(allergies, customAllergies) => setForm({ ...form, allergies, customAllergies })} />
+          <Button className="w-full" onClick={save}>Save</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+const Fact = ({ label, value }: { label: string; value: string }) => (
+  <div className="flex justify-between gap-4 py-3 text-sm">
+    <span className="text-muted-foreground">{label}</span>
+    <span className="text-right font-semibold">{value || "Not set"}</span>
+  </div>
+);
+
+export default function Profile() {
+  const profile = useStored(getProfile);
+  const registration = useStored(getRegistration);
+  const goal = useStored(getGoalWeight);
+  const settings = useStored(getStoredData) ?? getDefaultData();
+  const photoInput = useRef<HTMLInputElement>(null);
+
+  const changePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      if (!saveProfile({ ...getProfile(), avatar: await compressImage(file, 256, 0.85) })) toast.error(STORAGE_FULL);
+    } catch {
+      toast.error("That file couldn't be opened as a photo");
+    }
+  };
+
+  const changeTime = (key: "wakeupTime" | "bedtime", value: string) => {
+    if (value) saveStoredData({ [key]: value });
+  };
+
+  const initials = profile.fullName.split(" ").filter(Boolean).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "?";
+  const avoids = [
+    ...(registration?.allergies ?? []).map((id) => COMMON_ALLERGIES.find((a) => a.id === id)?.label ?? id),
+    ...(registration?.customAllergies ?? []),
+  ];
+
+  return (
+    <>
+      <PageHeader
+        title={profile.fullName || "Your profile"}
+        subtitle={[profile.age && `${profile.age} years`, registration?.country].filter(Boolean).join(" · ") || "Add your details below"}
+        leading={
+          <button onClick={() => photoInput.current?.click()} aria-label="Change photo" className="relative h-16 w-16 shrink-0">
+            <span className="grid h-full w-full place-items-center overflow-hidden rounded-full border-2 border-white/40 bg-white/15 text-xl font-bold">
+              {profile.avatar ? <img src={profile.avatar} alt="" className="h-full w-full object-cover" /> : initials}
+            </span>
+            <span className="absolute -bottom-0.5 -right-0.5 grid h-6 w-6 place-items-center rounded-full bg-secondary text-secondary-foreground"><Camera className="h-3.5 w-3.5" /></span>
+          </button>
+        }
+        action={
+          <Link to="/settings" aria-label="Settings" className="grid h-10 w-10 place-items-center rounded-full bg-white/15 hover:bg-white/25 md:hidden">
+            <Settings className="h-5 w-5" />
+          </Link>
+        }
+      />
+      <input ref={photoInput} type="file" accept="image/*" className="hidden" onChange={changePhoto} aria-label="Profile photo" />
+
+      <PageBody className="grid items-start gap-6 space-y-0 lg:grid-cols-2">
+        <Section title="Your details" action={<DetailsDialog />}>
+          <Card className="divide-y px-4">
+            <Fact label="Age" value={profile.age} />
+            <Fact label="Gender" value={profile.gender} />
+            <Fact label="Height" value={formatHeight(profile)} />
+            <Fact label="Goal weight" value={goal.weight ? `${goal.weight} ${goal.unit}` : ""} />
+          </Card>
+        </Section>
+
+        <Section title="Food and allergies" action={<FoodDialog />}>
+          <Card className="divide-y px-4">
+            <Fact label="Country" value={registration?.country ?? ""} />
+            <Fact label="You avoid" value={avoids.join(", ") || "Nothing"} />
+          </Card>
+        </Section>
+
+        <Section title="Sleep">
+          <Card className="divide-y px-4 py-1">
+            <Row label="Wake up" htmlFor="wakeup">
+              <Input id="wakeup" type="time" className="w-32" value={settings.wakeupTime} onChange={(e) => changeTime("wakeupTime", e.target.value)} onBlur={() => syncPush()} />
+            </Row>
+            <Row label="Bedtime" hint="We'll remind you to wind down" htmlFor="bedtime">
+              <Input id="bedtime" type="time" className="w-32" value={settings.bedtime} onChange={(e) => changeTime("bedtime", e.target.value)} onBlur={() => syncPush()} />
+            </Row>
+          </Card>
+        </Section>
+
+        <Section title="Email reports"><EmailReports /></Section>
+      </PageBody>
+    </>
   );
 }

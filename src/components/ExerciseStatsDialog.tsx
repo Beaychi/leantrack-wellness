@@ -1,129 +1,44 @@
-import { useState, useEffect } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { BarChart3, Clock, Dumbbell } from "lucide-react";
+import { BarChart3, Dumbbell } from "lucide-react";
+import { exerciseIcon } from "@/components/exercise-icons";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useStored } from "@/hooks/use-stored";
 import { getExerciseStats } from "@/lib/storage";
 
-interface ExerciseStats {
-  totalExercises: number;
-  totalMinutes: number;
-  exerciseBreakdown: {
-    exerciseId: string;
-    exerciseName: string;
-    count: number;
-    totalMinutes: number;
-  }[];
-}
-
 export const ExerciseStatsDialog = () => {
-  const [stats, setStats] = useState<ExerciseStats>({ totalExercises: 0, totalMinutes: 0, exerciseBreakdown: [] });
-  const [open, setOpen] = useState(false);
-
-  // Load stats on mount and when dialog opens
-  useEffect(() => {
-    const loadStats = () => {
-      const newStats = getExerciseStats();
-      setStats(newStats);
-    };
-    
-    loadStats();
-    
-    // Also reload when dialog opens
-    if (open) {
-      loadStats();
-    }
-    
-    // Listen for real-time exercise completion events
-    const handleExerciseCompleted = () => {
-      loadStats();
-    };
-    
-    window.addEventListener('exerciseCompleted', handleExerciseCompleted);
-    
-    return () => {
-      window.removeEventListener('exerciseCompleted', handleExerciseCompleted);
-    };
-  }, [open]);
+  const { totalExercises, totalMinutes, exerciseBreakdown } = useStored(getExerciseStats);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Card className="cursor-pointer hover:shadow-md transition-shadow bg-gradient-to-br from-primary/10 to-accent/10">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center">
-                <BarChart3 className="h-6 w-6 text-primary" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{stats.totalExercises}</p>
-                <p className="text-sm text-muted-foreground">Exercises Completed</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+    <Dialog>
+      <DialogTrigger aria-label="Your exercise totals" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/15 hover:bg-white/25">
+        <BarChart3 className="h-5 w-5" />
       </DialogTrigger>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-h-[85dvh] max-w-md overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Dumbbell className="h-5 w-5" />
-            Exercise Statistics
-          </DialogTitle>
+          <DialogTitle>Your exercise so far</DialogTitle>
+          <DialogDescription>{totalExercises} {totalExercises === 1 ? "session" : "sessions"}, {totalMinutes} minutes in total</DialogDescription>
         </DialogHeader>
-        
-        <div className="space-y-4">
-          {/* Summary Cards */}
-          <div className="grid grid-cols-2 gap-3">
-            <Card>
-              <CardContent className="p-4 text-center">
-                <p className="text-3xl font-bold text-primary">{stats.totalExercises}</p>
-                <p className="text-sm text-muted-foreground">Total Sessions</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4 text-center">
-                <p className="text-3xl font-bold text-accent">{stats.totalMinutes}</p>
-                <p className="text-sm text-muted-foreground">Total Minutes</p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Exercise Breakdown */}
-          <div>
-            <h3 className="font-semibold mb-3">Exercise Breakdown</h3>
-            <ScrollArea className="h-[250px]">
-              {stats.exerciseBreakdown.length > 0 ? (
-                <div className="space-y-2">
-                  {stats.exerciseBreakdown.map((exercise) => (
-                    <Card key={exercise.exerciseId}>
-                      <CardContent className="p-3">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="font-medium">{exercise.exerciseName}</p>
-                            <p className="text-sm text-muted-foreground">
-                              {exercise.count} session{exercise.count > 1 ? 's' : ''}
-                            </p>
-                          </div>
-                          <div className="text-right flex items-center gap-1">
-                            <Clock className="h-4 w-4 text-muted-foreground" />
-                            <span className="font-semibold">{exercise.totalMinutes} min</span>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
+        {exerciseBreakdown.length > 0 ? (
+          <div className="divide-y rounded-lg border">
+            {[...exerciseBreakdown].sort((a, b) => b.totalMinutes - a.totalMinutes).map((e) => {
+              const Icon = exerciseIcon(e.exerciseId);
+              return (
+                <div key={e.exerciseId} className="flex items-center gap-3 p-3">
+                  <Icon className="h-5 w-5 shrink-0 text-accent" />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium">{e.exerciseName}</div>
+                    <div className="text-xs text-muted-foreground">{e.count} {e.count === 1 ? "session" : "sessions"}</div>
+                  </div>
+                  <span className="font-semibold tabular-nums">{e.totalMinutes} min</span>
                 </div>
-              ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Dumbbell className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                  <p>No exercises completed yet.</p>
-                  <p className="text-sm">Start a timer to track your progress!</p>
-                </div>
-              )}
-            </ScrollArea>
+              );
+            })}
           </div>
-        </div>
+        ) : (
+          <div className="py-8 text-center text-muted-foreground">
+            <Dumbbell className="mx-auto mb-3 h-10 w-10 opacity-60" />
+            <p>Nothing yet. Start any exercise and it's counted here.</p>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

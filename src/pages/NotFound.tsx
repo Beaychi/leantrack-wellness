@@ -12,7 +12,7 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-6 pb-24">
+    <div className="flex min-h-[70dvh] flex-col items-center justify-center bg-background px-6 pb-24">
       {/* Animated icon */}
       <div className="relative mb-8">
         <div className="absolute inset-0 rounded-full bg-primary/10 animate-ping" style={{ animationDuration: '2s' }} />

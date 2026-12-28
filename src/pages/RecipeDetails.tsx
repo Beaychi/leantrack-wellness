@@ -1,125 +1,78 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { PageBody, PageHeader } from "@/components/layout/PageHeader";
+import { Section } from "@/components/layout/Section";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Clock, Flame, Lightbulb } from "lucide-react";
-import { getMealPlan } from "@/lib/meal-plan";
+import { Card } from "@/components/ui/card";
+import { findBlocked } from "@/lib/local-plan";
+import { getAllergyKeywords, getMealPlan } from "@/lib/meal-plan";
 
 export default function RecipeDetails() {
   const { mealId } = useParams();
   const navigate = useNavigate();
+  const meal = getMealPlan()?.plan.flatMap((d) => d.meals).find((m) => m.id === mealId);
+  const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/meals", { replace: true }));
 
-  const mealPlan = getMealPlan();
-  const meal = mealPlan?.plan
-    .flatMap(day => day.meals)
-    .find(m => m.id === mealId);
+  const back = (
+    <button onClick={goBack} aria-label="Back" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/15 hover:bg-white/25">
+      <ArrowLeft className="h-5 w-5" />
+    </button>
+  );
 
   if (!meal) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-muted-foreground mb-4">Meal not found</p>
-          <Button onClick={() => navigate(-1)} variant="outline">Go Back</Button>
-        </div>
-      </div>
+      <>
+        <PageHeader tone="secondary" title="Recipe" leading={back} />
+        <PageBody>
+          <p className="text-muted-foreground">This meal isn't in your current plan any more.</p>
+          <Button onClick={() => navigate("/meals")}>Go to meals</Button>
+        </PageBody>
+      </>
     );
   }
 
+  const allergens = findBlocked(meal, getAllergyKeywords());
+  const n = meal.nutritionalInfo;
+
   return (
-    <div className="min-h-screen pb-20 md:pb-8">
-      <div className="bg-gradient-to-br from-secondary via-secondary to-primary text-white p-6 rounded-b-3xl mb-6">
-        <div className="max-w-4xl mx-auto">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate(-1)}
-            className="text-white hover:bg-white/20 mb-4"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back
-          </Button>
-          <h1 className="text-3xl font-bold mb-2">{meal.name}</h1>
-          <p className="text-white/90">{meal.description}</p>
-        </div>
-      </div>
-
-      <div className="max-w-4xl mx-auto px-4 space-y-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <Card>
-            <CardContent className="p-4 text-center">
-              <Flame className="h-6 w-6 mx-auto mb-2 text-primary" />
-              <p className="text-2xl font-bold">{meal.nutritionalInfo.calories}</p>
-              <p className="text-xs text-muted-foreground">Calories</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-primary">{meal.nutritionalInfo.protein}</p>
-              <p className="text-xs text-muted-foreground">Protein</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-accent">{meal.nutritionalInfo.carbs}</p>
-              <p className="text-xs text-muted-foreground">Carbs</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-secondary">{meal.nutritionalInfo.fats}</p>
-              <p className="text-xs text-muted-foreground">Fats</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        <Card>
-          <CardContent className="p-4 flex items-center gap-2">
-            <Clock className="h-5 w-5 text-primary" />
-            <span className="font-semibold">Recommended Time:</span>
-            <Badge variant="secondary">{meal.time}</Badge>
-          </CardContent>
+    <>
+      <PageHeader tone="secondary" title={<span className="whitespace-normal">{meal.name}</span>} subtitle={meal.description} leading={back} />
+      <PageBody>
+        {allergens.length > 0 && (
+          <p role="alert" className="flex gap-2 rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>May contain something you avoid: <strong>{allergens.join(", ")}</strong>.</span>
+          </p>
+        )}
+        <Card className="grid grid-cols-4 divide-x py-4 text-center">
+          {[["kcal", n.calories], ["Protein", n.protein], ["Carbs", n.carbs], ["Fats", n.fats]].map(([label, value]) => (
+            <div key={label}>
+              <div className="text-lg font-bold">{value}</div>
+              <div className="text-xs text-muted-foreground">{label}</div>
+            </div>
+          ))}
         </Card>
-
-        <Card>
-          <CardHeader><CardTitle>Ingredients</CardTitle></CardHeader>
-          <CardContent>
-            <ul className="space-y-2">
-              {meal.ingredients.map((ingredient, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
-                  <span>{ingredient}</span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader><CardTitle>Cooking Instructions</CardTitle></CardHeader>
-          <CardContent>
+        <div className="grid items-start gap-6 md:grid-cols-[2fr_3fr]">
+          <Section title="Ingredients">
+            <Card className="divide-y px-4">
+              {meal.ingredients.map((item, i) => <div key={i} className="py-2.5 text-sm">{item}</div>)}
+            </Card>
+          </Section>
+          <Section title="Steps">
             <ol className="space-y-3">
-              {meal.instructions.map((instruction, idx) => (
-                <li key={idx} className="flex items-start gap-3">
-                  <Badge variant="outline" className="flex-shrink-0">{idx + 1}</Badge>
-                  <span>{instruction}</span>
+              {meal.instructions.map((step, i) => (
+                <li key={i} className="flex gap-3 text-sm">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-secondary/10 font-bold text-secondary">{i + 1}</span>
+                  <span className="pt-1">{step}</span>
                 </li>
               ))}
             </ol>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-accent/10 border-accent/30">
-          <CardContent className="p-4">
-            <h3 className="font-semibold mb-2 flex items-center gap-2"><Lightbulb className="h-4 w-4 text-accent" /> Important Notes</h3>
-            <ul className="text-sm text-muted-foreground space-y-1">
-              <li>• Keep oil usage minimal</li>
-              <li>• Eat slowly to aid digestion</li>
-              <li>• Add extra vegetables when possible</li>
-              <li>• Drink water 30 minutes before eating</li>
-            </ul>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+            <p className="rounded-lg bg-muted p-4 text-sm text-muted-foreground">
+              Go easy on the oil, add extra vegetables where you can, and eat slowly.
+            </p>
+          </Section>
+        </div>
+      </PageBody>
+    </>
   );
 }

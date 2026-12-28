@@ -1,5 +1,8 @@
 import { getStoredData, getWeightLogs, WeightLog } from "./storage";
 import { format } from "date-fns";
+import { dateKey } from "./date";
+import { getFastingState, getProtocolName } from "./fasting";
+import { getJournal } from "./food-journal";
 
 export interface ExportData {
   weight: WeightLog[];
@@ -8,6 +11,7 @@ export interface ExportData {
   water: { date: string; glasses: number }[];
 }
 
+/** Also sent with an email report, so distance and heart rate are only in the CSV below. */
 export const gatherExportData = (): ExportData => {
   const data = getStoredData();
   if (!data) {
@@ -25,7 +29,7 @@ export const gatherExportData = (): ExportData => {
 
   // Exercise logs
   const exercises = (data.exerciseLogs || []).map((log) => ({
-    date: log.completedAt.split("T")[0],
+    date: dateKey(new Date(log.completedAt)),
     name: log.exerciseName,
     duration: log.durationMinutes,
   }));
@@ -37,6 +41,12 @@ export const gatherExportData = (): ExportData => {
   }));
 
   return { weight, meals, exercises, water };
+};
+
+/** Quote text cells, and stop a leading = + - @ from running as a spreadsheet formula. */
+const cell = (value: unknown): string => {
+  const text = String(value ?? "");
+  return `"${(/^[=+\-@]/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
 };
 
 export const exportToCSV = (): string => {
@@ -66,9 +76,9 @@ export const exportToCSV = (): string => {
 
   // Exercises section
   lines.push("=== EXERCISES ===");
-  lines.push("Date,Exercise,Duration (min)");
-  data.exercises.forEach((e) => {
-    lines.push(`${e.date},${e.name},${e.duration}`);
+  lines.push("Date,Exercise,Duration (min),Distance (km),Average heart rate");
+  (getStoredData()?.exerciseLogs ?? []).forEach((e) => {
+    lines.push(`${dateKey(new Date(e.completedAt))},${cell(e.exerciseName)},${e.durationMinutes},${e.distanceM ? (e.distanceM / 1000).toFixed(2) : ""},${e.avgHeart ?? ""}`);
   });
   lines.push("");
 
@@ -77,6 +87,28 @@ export const exportToCSV = (): string => {
   lines.push("Date,Glasses");
   data.water.forEach((w) => {
     lines.push(`${w.date},${w.glasses}`);
+  });
+
+  lines.push("");
+
+  lines.push("=== FASTING ===");
+  lines.push("Started,Protocol,Target (h),Completed");
+  getFastingState().completedSessions.forEach((f) => {
+    lines.push(`${dateKey(new Date(f.startTime))},${cell(getProtocolName(f.protocolId))},${f.targetDurationHours},${f.completed ? "yes" : "no"}`);
+  });
+  lines.push("");
+
+  lines.push("=== BODY MEASUREMENTS ===");
+  lines.push("Date,Part,Value,Unit");
+  Object.entries(getStoredData()?.bodyMeasurements ?? {}).forEach(([part, logs]) => {
+    (logs ?? []).forEach((m: { date: string; value: number; unit: string }) => lines.push(`${m.date},${part},${m.value},${m.unit}`));
+  });
+  lines.push("");
+
+  lines.push("=== FOOD JOURNAL ===");
+  lines.push("Date,Food,Portion,Calories,Protein (g),Carbs (g),Fats (g)");
+  getJournal().forEach((e) => {
+    lines.push(`${dateKey(new Date(e.createdAt))},${cell(e.foodName)},${cell(e.portion)},${e.calories},${e.protein},${e.carbs},${e.fats}`);
   });
 
   return lines.join("\n");
@@ -93,4 +125,5 @@ export const downloadCSV = () => {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 };

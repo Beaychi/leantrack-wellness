@@ -1,4 +1,6 @@
 // Local storage utilities for LeanTrack app
+import { dateKey, daysBetween, shiftKey, todayKey } from './date';
+import { resetsStreak } from './violations';
 
 export interface AlternativeMeal {
   mealId: string;
@@ -27,6 +29,13 @@ export interface ExerciseLog {
   exerciseName: string;
   durationMinutes: number;
   completedAt: string;
+  /** Metres, when GPS was used */
+  distanceM?: number;
+  /** Estimated */
+  calories?: number;
+  /** Beats per minute, when a watch was connected */
+  avgHeart?: number;
+  maxHeart?: number;
 }
 
 export interface WaterLog {
@@ -99,26 +108,38 @@ const STORAGE_KEY = 'leantrack_data';
 
 export const getStoredData = (): UserProgress | null => {
   try {
-    const data = localStorage.getItem(STORAGE_KEY);
-    return data ? JSON.parse(data) : null;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    // Fill in anything an older version of the app didn't save yet.
+    const defaults = getDefaultData();
+    const data = JSON.parse(raw);
+    return {
+      ...defaults,
+      ...data,
+      mealReminders: { ...defaults.mealReminders, ...data.mealReminders },
+      soundSettings: { ...defaults.soundSettings, ...data.soundSettings },
+    };
   } catch (error) {
     console.error('Error reading from localStorage:', error);
     return null;
   }
 };
 
-export const saveStoredData = (data: Partial<UserProgress>) => {
+export const saveStoredData = (data: Partial<UserProgress>): boolean => {
   try {
     const existing = getStoredData() || getDefaultData();
     const updated = { ...existing, ...data };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    window.dispatchEvent(new CustomEvent('dataUpdated'));
+    return true;
   } catch (error) {
     console.error('Error saving to localStorage:', error);
+    return false;
   }
 };
 
 export const getDefaultData = (): UserProgress => ({
-  startDate: new Date().toISOString().split('T')[0],
+  startDate: todayKey(),
   completedMeals: {},
   alternativeMeals: {},
   cheatLogs: [],
@@ -139,7 +160,7 @@ export const getDefaultData = (): UserProgress => ({
   movementInterval: 45,
   onboardingCompleted: false,
   streakDays: 0,
-  lastActiveDate: new Date().toISOString().split('T')[0],
+  lastActiveDate: todayKey(),
   soundSettings: {
     breakfast: 'chime',
     lunch: 'chime',
@@ -171,7 +192,7 @@ export const getGoalWeight = (): { weight: number | null; unit: 'kg' | 'lbs' } =
 // Weight tracking functions
 export const logWeight = (weight: number, unit: 'kg' | 'lbs' = 'kg') => {
   const data = getStoredData() || getDefaultData();
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayKey();
   
   if (!data.weightLogs) {
     data.weightLogs = [];
@@ -181,7 +202,7 @@ export const logWeight = (weight: number, unit: 'kg' | 'lbs' = 'kg') => {
   data.weightLogs = data.weightLogs.filter(log => log.date !== today);
   
   data.weightLogs.push({ weight, date: today, unit });
-  data.weightLogs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  data.weightLogs.sort((a, b) => a.date.localeCompare(b.date));
   
   saveStoredData(data);
   window.dispatchEvent(new CustomEvent('weightUpdated'));
@@ -196,13 +217,13 @@ export const getWeightLogs = (): WeightLog[] => {
 export const getWaterIntakeToday = (): number => {
   const data = getStoredData();
   if (!data || !data.waterLogs) return 0;
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayKey();
   return data.waterLogs[today] || 0;
 };
 
 export const logWaterIntake = (glasses: number) => {
   const data = getStoredData() || getDefaultData();
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayKey();
   
   if (!data.waterLogs) {
     data.waterLogs = {};
@@ -215,28 +236,29 @@ export const logWaterIntake = (glasses: number) => {
   window.dispatchEvent(new CustomEvent('waterUpdated'));
 };
 
-export const logExerciseCompletion = (exerciseId: string, exerciseName: string, durationMinutes: number) => {
+export const logExerciseCompletion = (
+  exerciseId: string,
+  exerciseName: string,
+  durationMinutes: number,
+  extra: Partial<Pick<ExerciseLog, 'completedAt' | 'distanceM' | 'calories' | 'avgHeart' | 'maxHeart'>> = {},
+) => {
   const data = getStoredData() || getDefaultData();
-  
-  // Ensure exerciseLogs array exists
-  if (!data.exerciseLogs) {
-    data.exerciseLogs = [];
-  }
-  
-  const exerciseLog: ExerciseLog = {
+  data.exerciseLogs.push({
     exerciseId,
     exerciseName,
     durationMinutes,
     completedAt: new Date().toISOString(),
-  };
-  
-  data.exerciseLogs.push(exerciseLog);
+    ...extra,
+  });
   saveStoredData(data);
-  console.log('Exercise logged:', exerciseLog);
-  
-  // Dispatch custom event for real-time updates
   window.dispatchEvent(new CustomEvent('exerciseCompleted'));
 };
+
+/** Exercise minutes on a given local day. */
+export const getActiveMinutes = (key: string = todayKey()): number =>
+  (getStoredData()?.exerciseLogs ?? [])
+    .filter((log) => dateKey(new Date(log.completedAt)) === key)
+    .reduce((sum, log) => sum + log.durationMinutes, 0);
 
 export const getExerciseStats = () => {
   const data = getStoredData();
@@ -265,41 +287,37 @@ export const getExerciseStats = () => {
   };
 };
 
+/** Position in the 7-day cycle, 1-7. */
 export const getCurrentDayNumber = (startDate: string): number => {
-  // Get dates in user's timezone (or Nigerian time by default)
-  const start = new Date(startDate + 'T00:00:00');
-  const today = new Date();
-  
-  // Reset both to midnight for accurate day calculation
-  start.setHours(0, 0, 0, 0);
-  today.setHours(0, 0, 0, 0);
-  
-  const diffTime = today.getTime() - start.getTime();
-  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-  return (diffDays % 7) + 1; // Returns 1-7
+  const days = daysBetween(startDate, todayKey());
+  return (((days % 7) + 7) % 7) + 1;
 };
 
+/** Go back to Day 1. Meal, exercise, water and weight history is kept. */
 export const resetCycle = () => {
-  const data = getStoredData() || getDefaultData();
-  const today = new Date().toISOString().split('T')[0];
-  
-  saveStoredData({
-    ...data,
-    startDate: today,
-    completedMeals: {},
-    alternativeMeals: {},
-    cheatLogs: [],
-    exerciseLogs: [],
-    waterLogs: {},
-    weightLogs: [],
-    streakDays: 0,
-    lastActiveDate: today,
-  });
+  saveStoredData({ startDate: todayKey(), streakDays: 0, lastActiveDate: todayKey() });
+  window.dispatchEvent(new CustomEvent('dataUpdated'));
+};
+
+/** The streak as of today: a missed day ends it, even before the next meal is logged. */
+export const getStreak = (data: UserProgress | null = getStoredData()): number => {
+  if (!data) return 0;
+  return daysBetween(data.lastActiveDate, todayKey()) <= 1 ? data.streakDays : 0;
+};
+
+export const unmarkMealComplete = (mealId: string) => {
+  const data = getStoredData();
+  if (!data) return;
+  const today = todayKey();
+  data.completedMeals[today] = (data.completedMeals[today] || []).filter((id) => id !== mealId);
+  data.alternativeMeals[today] = (data.alternativeMeals[today] || []).filter((m) => m.mealId !== mealId);
+  saveStoredData(data);
+  window.dispatchEvent(new CustomEvent('mealCompleted'));
 };
 
 export const markMealComplete = (mealId: string) => {
   const data = getStoredData() || getDefaultData();
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayKey();
   
   if (!data.completedMeals[today]) {
     data.completedMeals[today] = [];
@@ -309,19 +327,10 @@ export const markMealComplete = (mealId: string) => {
     data.completedMeals[today].push(mealId);
   }
   
-  // Update streak if this is a new day
-  if (data.lastActiveDate !== today) {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().split('T')[0];
-    
-    // Increment streak if yesterday was also active, otherwise reset
-    if (data.lastActiveDate === yesterdayStr) {
-      data.streakDays += 1;
-    } else {
-      data.streakDays = 1;
-    }
-    
+  // The first meal of a day extends the streak, or starts a new one at 1.
+  if (data.lastActiveDate !== today || data.streakDays === 0) {
+    const continues = data.lastActiveDate === shiftKey(today, -1);
+    data.streakDays = continues ? data.streakDays + 1 : 1;
     data.lastActiveDate = today;
   }
   
@@ -331,20 +340,16 @@ export const markMealComplete = (mealId: string) => {
   window.dispatchEvent(new CustomEvent('mealCompleted'));
   window.dispatchEvent(new CustomEvent('dataUpdated'));
   
-  // Check if all meals for today are complete
-  const completedCount = data.completedMeals[today]?.length || 0;
-  let totalMealsToday = 3; // fallback default
+  // Check if every meal planned for today is complete
   try {
-    const plan = localStorage.getItem('leantrack_meal_plan');
-    if (plan) {
-      const parsed = JSON.parse(plan);
-      const dayNumber = getCurrentDayNumber(data.startDate);
-      const dayPlan = parsed.plan?.find((d: any) => d.day === dayNumber);
-      if (dayPlan?.meals?.length) totalMealsToday = dayPlan.meals.length;
+    const plan = JSON.parse(localStorage.getItem('leantrack_meal_plan') || 'null');
+    const dayNumber = getCurrentDayNumber(data.startDate);
+    const meals: { id: string }[] = plan?.plan?.find((d: { day: number }) => d.day === dayNumber)?.meals ?? [];
+    if (meals.length > 0 && meals.every((m) => data.completedMeals[today].includes(m.id))) {
+      window.dispatchEvent(new CustomEvent('allMealsCompleted'));
     }
-  } catch {}
-  if (completedCount >= totalMealsToday) {
-    window.dispatchEvent(new CustomEvent('allMealsCompleted'));
+  } catch {
+    // No readable plan, so nothing to celebrate yet.
   }
 };
 
@@ -352,13 +357,13 @@ export const isMealComplete = (mealId: string): boolean => {
   const data = getStoredData();
   if (!data) return false;
   
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayKey();
   return data.completedMeals[today]?.includes(mealId) || false;
 };
 
 export const logAlternativeMeal = (meal: AlternativeMeal) => {
   const data = getStoredData() || getDefaultData();
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayKey();
   
   if (!data.alternativeMeals[today]) {
     data.alternativeMeals[today] = [];
@@ -378,29 +383,16 @@ export const getAlternativeMealForToday = (mealId: string): AlternativeMeal | nu
   const data = getStoredData();
   if (!data || !data.alternativeMeals) return null;
   
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayKey();
   const todayMeals = data.alternativeMeals[today];
   if (!todayMeals) return null;
   
   return todayMeals.find(m => m.mealId === mealId) || null;
 };
 
-const STREAK_RESET_VIOLATIONS = [
-  'sugary-drink',
-  'alcohol',
-  'bread',
-  'peanuts',
-  'pizza',
-  'pasta',
-  'fast-food',
-  'fried-food',
-  'junk-food',
-  'processed-meat',
-];
-
 export const logCheat = (cheat: Omit<CheatLog, 'resetStreak'>): boolean => {
   const data = getStoredData() || getDefaultData();
-  const shouldReset = STREAK_RESET_VIOLATIONS.includes(cheat.cheatType);
+  const shouldReset = resetsStreak(cheat.cheatType);
   
   const cheatLog: CheatLog = {
     ...cheat,
@@ -410,9 +402,9 @@ export const logCheat = (cheat: Omit<CheatLog, 'resetStreak'>): boolean => {
   data.cheatLogs.push(cheatLog);
 
   if (shouldReset) {
+    // Back to Day 1. Past meals stay in the history.
     data.streakDays = 0;
-    data.startDate = new Date().toISOString().split('T')[0];
-    data.completedMeals = {};
+    data.startDate = todayKey();
   }
 
   saveStoredData(data);

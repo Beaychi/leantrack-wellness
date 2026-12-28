@@ -37,67 +37,80 @@ registerRoute(
   })
 );
 
-// ===== PUSH NOTIFICATION HANDLERS =====
+// Google Fonts, so the app keeps its typeface offline
+registerRoute(
+  /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
+  new CacheFirst({
+    cacheName: 'google-fonts',
+    plugins: [new ExpirationPlugin({ maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 })],
+  })
+);
 
-// Handle incoming push notifications
+// ===== NOTIFICATIONS =====
+
+const openWindows = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+
+const openApp = async (url: string) => {
+  const target = new URL(url, self.location.origin);
+  const [client] = await openWindows();
+  if (!client) return self.clients.openWindow(target.href);
+  await client.focus();
+  // The app moves itself to the page: a full navigation would reload it mid-workout.
+  client.postMessage({ type: 'NAVIGATE', url: target.pathname });
+};
+
+// Reminders sent by the server while the app is closed
 self.addEventListener('push', (event) => {
-  console.log('[SW] Push notification received');
+  let payload: { title?: string; body?: string; tag?: string; data?: { url?: string } } = {};
+  try {
+    payload = event.data?.json() ?? {};
+  } catch {
+    payload = { body: event.data?.text() };
+  }
+  const tag = payload.tag || 'leantrack-notification';
+  event.waitUntil(
+    self.registration.getNotifications({ tag }).then((showing) =>
+      self.registration.showNotification(payload.title || 'LeanTrack', {
+        body: payload.body || 'You have a new notification',
+        icon: '/pwa-192x192.png',
+        badge: '/badge-96x96.png',
+        tag,
+        requireInteraction: true,
+        data: payload.data ?? { url: '/' },
+        // The open app may have shown this reminder already; replace it without a second buzz.
+        silent: showing.length > 0,
+      })
+    )
+  );
+});
 
-  let data = {
-    title: 'LeanTrack',
-    body: 'You have a new notification',
-    icon: '/pwa-192x192.png',
-    badge: '/pwa-192x192.png',
-    vibrate: [200, 100, 200],
-    requireInteraction: true,
-    tag: 'leantrack-notification',
-  };
+const LIVE_ACTIONS = ['pause', 'resume', 'finish'];
 
-  if (event.data) {
-    try {
-      const payload = event.data.json();
-      data = { ...data, ...payload };
-    } catch (e) {
-      console.error('[SW] Error parsing push data:', e);
-    }
+self.addEventListener('notificationclick', (event) => {
+  const { action, notification } = event;
+  const url = notification.data?.url || '/';
+
+  if (LIVE_ACTIONS.includes(action)) {
+    event.waitUntil(
+      openWindows().then((clients) => {
+        // The app was closed: open it, and it picks the workout up from storage.
+        if (clients.length === 0) return self.clients.openWindow(`${url}?action=${action}`);
+        // One window is enough; the others follow through shared storage.
+        clients[0].postMessage({ type: 'LIVE_ACTION', action });
+      })
+    );
+    return;
   }
 
-  const options: any = {
-    body: data.body,
-    icon: data.icon || '/pwa-192x192.png',
-    vibrate: data.vibrate || [200, 100, 200],
-    tag: data.tag,
-    requireInteraction: data.requireInteraction !== false,
-    data: (data as any).data || {},
-    actions: [
-      { action: 'open', title: 'Open App' },
-      { action: 'dismiss', title: 'Dismiss' },
-    ],
-  };
-
-  event.waitUntil(
-    self.registration.showNotification(data.title, options)
-  );
+  notification.close();
+  if (action !== 'dismiss') event.waitUntil(openApp(url));
 });
 
-// Handle notification clicks
-self.addEventListener('notificationclick', (event) => {
-  console.log('[SW] Notification clicked:', event.action);
-  event.notification.close();
-
-  if (event.action === 'dismiss') return;
-
+// Only fires when the user swipes a notification away
+self.addEventListener('notificationclose', (event) => {
+  const kind = event.notification.data?.kind;
+  if (!kind) return;
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if ('focus' in client) return client.focus();
-      }
-      if (self.clients.openWindow) return self.clients.openWindow('/');
-    })
+    openWindows().then((clients) => clients.forEach((c) => c.postMessage({ type: 'LIVE_DISMISSED', kind })))
   );
-});
-
-// Handle notification close
-self.addEventListener('notificationclose', () => {
-  console.log('[SW] Notification closed');
 });

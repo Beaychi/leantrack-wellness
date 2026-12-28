@@ -1,261 +1,145 @@
-// Browser Push Notifications Service with Alarm Sound
+/** Device notifications and the daily reminders (meals, bedtime, movement). */
+import { todayKey } from "./date";
+import { getMealPlan } from "./meal-plan";
+import { playSound } from "./sounds";
+import { getCurrentDayNumber, getStoredData } from "./storage";
+import { useTimerStore } from "@/store/timerStore";
 
-export interface NotificationSchedule {
-  breakfast: string;
-  lunch: string;
-  dinner: string;
-  bedtime: string;
-  wakeupTime: string;
-  movementInterval: number; // in minutes
+export interface AppNotification {
+  title: string;
+  body: string;
+  /** Same tag = replaces the previous one */
+  tag: string;
+  url?: string;
+  kind?: string;
+  /** true = update quietly, false = sound and vibration */
+  silent?: boolean;
+  /** Stay until dismissed */
+  sticky?: boolean;
+  icon?: string;
+  actions?: { action: string; title: string }[];
 }
 
-let notificationCheckInterval: number | null = null;
-let audioContext: AudioContext | null = null;
+/** iPhone browsers have no Notification API until the app is on the Home Screen. */
+export const notificationsSupported = () => "Notification" in window;
+export const canNotify = () => notificationsSupported() && Notification.permission === "granted";
 
-// Create alarm sound using Web Audio API
-const playAlarmSound = async () => {
+/** `serviceWorker.ready` never settles if registration failed, so don't wait forever. */
+export const getRegistration = async (): Promise<ServiceWorkerRegistration | null> => {
+  if (!("serviceWorker" in navigator)) return null;
+  return Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+  ]);
+};
+
+export const showAppNotification = async (n: AppNotification): Promise<boolean> => {
+  if (!canNotify()) return false;
+  const options = {
+    body: n.body,
+    tag: n.tag,
+    icon: n.icon || "/pwa-192x192.png",
+    badge: "/badge-96x96.png",
+    silent: !!n.silent,
+    renotify: !n.silent,
+    requireInteraction: !!n.sticky,
+    data: { url: n.url ?? "/", kind: n.kind },
+    actions: n.actions ?? [],
+    ...(n.silent ? {} : { vibrate: [200, 100, 200] }),
+  };
   try {
-    // Initialize AudioContext on first use
-    if (!audioContext) {
-      audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const reg = await getRegistration();
+    if (reg) {
+      // Android refuses `new Notification()`; it has to go through the service worker.
+      await reg.showNotification(n.title, options);
+      return true;
     }
-
-    // Resume context if suspended (required for mobile)
-    if (audioContext.state === 'suspended') {
-      await audioContext.resume();
-    }
-
-    const duration = 0.5;
-    const frequency = 800;
-    const volume = 0.5;
-
-    // Play a sequence of beeps for alarm effect
-    for (let i = 0; i < 3; i++) {
-      const oscillator = audioContext.createOscillator();
-      const gainNode = audioContext.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContext.destination);
-
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(frequency + (i * 100), audioContext.currentTime);
-
-      gainNode.gain.setValueAtTime(volume, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
-
-      const startTime = audioContext.currentTime + (i * 0.3);
-      oscillator.start(startTime);
-      oscillator.stop(startTime + duration);
-    }
+    new Notification(n.title, { body: n.body, tag: n.tag, icon: options.icon });
+    return true;
   } catch (error) {
-    console.log('Could not play alarm sound:', error);
+    console.error("Could not show notification:", error);
+    return false;
   }
+};
+
+export const closeNotification = async (tag: string) => {
+  const reg = await getRegistration();
+  (await reg?.getNotifications({ tag }))?.forEach((n) => n.close());
 };
 
 export const requestNotificationPermission = async (): Promise<boolean> => {
-  if (!("Notification" in window)) {
-    console.error("This browser does not support notifications");
-    return false;
-  }
-
-  if (Notification.permission === "granted") {
-    return true;
-  }
-
-  if (Notification.permission !== "denied") {
-    const permission = await Notification.requestPermission();
-    return permission === "granted";
-  }
-
-  return false;
+  if (!notificationsSupported()) return false;
+  if (Notification.permission === "default") await Notification.requestPermission();
+  return Notification.permission === "granted";
 };
 
-export const sendNotification = async (title: string, body: string, icon?: string, withSound: boolean = true) => {
-  if (Notification.permission === "granted") {
-    // Play alarm sound
-    if (withSound) {
-      await playAlarmSound();
-    }
+// ─── Daily reminders ─────────────────────────────────────────────────────────
 
-    new Notification(title, {
-      body,
-      icon: icon || "/pwa-192x192.png",
-      tag: "leantrack-notification",
-      requireInteraction: true,
+const minutesOf = (time: string) => {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+};
+
+/** A phone that was asleep at the exact minute still gets its reminder. */
+const LATE_BY_MINUTES = 10;
+
+const sentToday = (key: string) => localStorage.getItem(`notification_${key}`) === todayKey();
+const markSent = (key: string) => localStorage.setItem(`notification_${key}`, todayKey());
+
+const MESSAGES = {
+  wakeup: { title: "Good Morning!", body: "Time to wake up and start your day right. Remember to hydrate." },
+  breakfast: { title: "Breakfast Time!", body: "Time for your healthy breakfast." },
+  lunch: { title: "Lunch Time!", body: "Time to refuel with your healthy lunch." },
+  dinner: { title: "Dinner Time!", body: "Your evening meal is ready. Keep up the great work!" },
+  bedtime: { title: "Bedtime Reminder", body: "Time to wind down for a good night's rest." },
+} as const;
+
+let lastMovementAt = Date.now();
+
+export const checkReminders = (now = new Date()) => {
+  const data = getStoredData();
+  if (!data?.notificationsEnabled || !canNotify()) return;
+
+  const current = now.getHours() * 60 + now.getMinutes();
+  const todaysMeals = getMealPlan()?.plan.find((d) => d.day === getCurrentDayNumber(data.startDate))?.meals ?? [];
+  const done = data.completedMeals[todayKey()] ?? [];
+  const times = { wakeup: data.wakeupTime, ...data.mealReminders, bedtime: data.bedtime };
+
+  (Object.keys(MESSAGES) as (keyof typeof MESSAGES)[]).forEach((key) => {
+    const late = current - minutesOf(times[key]);
+    if (late < 0 || late > LATE_BY_MINUTES || sentToday(key)) return;
+    markSent(key);
+    const meal = todaysMeals.find((m) => m.type === key);
+    if (meal && done.includes(meal.id)) return; // already eaten
+    showAppNotification({
+      title: MESSAGES[key].title,
+      body: meal ? `${meal.name} · ${meal.nutritionalInfo.calories} kcal` : MESSAGES[key].body,
+      tag: `leantrack-${key}`,
+      url: meal ? "/meals" : "/",
+      sticky: true,
     });
-  }
-};
+    playSound(data.soundSettings[key]);
+  });
 
-const getTimeInMinutes = (timeString: string): number => {
-  const [hours, minutes] = timeString.split(":").map(Number);
-  return hours * 60 + minutes;
-};
-
-const getCurrentTimeInMinutes = (): number => {
-  const now = new Date();
-  return now.getHours() * 60 + now.getMinutes();
-};
-
-const hasNotificationBeenSentToday = (key: string): boolean => {
-  const today = new Date().toISOString().split("T")[0];
-  const lastSent = localStorage.getItem(`notification_${key}`);
-  return lastSent === today;
-};
-
-const markNotificationAsSent = (key: string) => {
-  const today = new Date().toISOString().split("T")[0];
-  localStorage.setItem(`notification_${key}`, today);
-};
-
-export const checkAndSendScheduledNotifications = (schedule: NotificationSchedule) => {
-  const currentTime = getCurrentTimeInMinutes();
-
-  // Wake-up notification
-  const wakeupTime = getTimeInMinutes(schedule.wakeupTime);
-  if (
-    Math.abs(currentTime - wakeupTime) <= 2 &&
-    !hasNotificationBeenSentToday("wakeup")
-  ) {
-    sendNotification(
-      "Good Morning!",
-      "Time to wake up and start your day right! Remember to hydrate.",
-    );
-    markNotificationAsSent("wakeup");
-  }
-
-  // Breakfast notification
-  const breakfastTime = getTimeInMinutes(schedule.breakfast);
-  if (
-    Math.abs(currentTime - breakfastTime) <= 2 &&
-    !hasNotificationBeenSentToday("breakfast")
-  ) {
-    sendNotification(
-      "Breakfast Time!",
-      "Time for your healthy breakfast. Check your meal plan in LeanTrack!",
-    );
-    markNotificationAsSent("breakfast");
-  }
-
-  // Lunch notification
-  const lunchTime = getTimeInMinutes(schedule.lunch);
-  if (
-    Math.abs(currentTime - lunchTime) <= 2 &&
-    !hasNotificationBeenSentToday("lunch")
-  ) {
-    sendNotification(
-      "Lunch Time!",
-      "Time to refuel with your healthy lunch. Stay on track!",
-    );
-    markNotificationAsSent("lunch");
-  }
-
-  // Dinner notification
-  const dinnerTime = getTimeInMinutes(schedule.dinner);
-  if (
-    Math.abs(currentTime - dinnerTime) <= 2 &&
-    !hasNotificationBeenSentToday("dinner")
-  ) {
-    sendNotification(
-      "Dinner Time!",
-      "Your evening meal is ready. Keep up the great work!",
-    );
-    markNotificationAsSent("dinner");
-  }
-
-  // Bedtime notification
-  const bedTime = getTimeInMinutes(schedule.bedtime);
-  if (
-    Math.abs(currentTime - bedTime) <= 2 &&
-    !hasNotificationBeenSentToday("bedtime")
-  ) {
-    sendNotification(
-      "Bedtime Reminder",
-      "Time to wind down for a good night's rest. Sleep is essential for weight loss!",
-    );
-    markNotificationAsSent("bedtime");
-  }
-};
-
-let lastMovementNotification = 0;
-
-export const checkMovementReminder = (intervalMinutes: number = 20) => {
-  const now = Date.now();
-  const intervalMs = intervalMinutes * 60 * 1000;
-
-  if (now - lastMovementNotification >= intervalMs) {
-    // Only send during work hours (9 AM - 6 PM)
-    const currentHour = new Date().getHours();
-    if (currentHour >= 9 && currentHour < 18) {
-      sendNotification(
-        "Move Your Body!",
-        "Time for a 2-minute movement break. Stand up, stretch, or walk around!",
-      );
-      lastMovementNotification = now;
-    }
-  }
-};
-
-export const startNotificationService = (schedule: NotificationSchedule, enableMovement: boolean = true) => {
-  // Clear any existing interval
-  if (notificationCheckInterval) {
-    window.clearInterval(notificationCheckInterval);
-  }
-
-  // Check every minute for scheduled notifications
-  notificationCheckInterval = window.setInterval(() => {
-    checkAndSendScheduledNotifications(schedule);
-    
-    if (enableMovement) {
-      checkMovementReminder(20); // Check every 20 minutes
-    }
-  }, 60000); // Check every 60 seconds
-
-  // Also check immediately
-  checkAndSendScheduledNotifications(schedule);
-};
-
-export const stopNotificationService = () => {
-  if (notificationCheckInterval) {
-    window.clearInterval(notificationCheckInterval);
-    notificationCheckInterval = null;
-  }
-};
-
-// Send a test notification with sound
-export const sendTestNotification = () => {
-  sendNotification(
-    "Notifications Enabled!",
-    "You'll receive reminders for meals, movement, and bedtime. Let's do this!",
-  );
-};
-
-// Initialize notification tracking on page load
-export const initializeNotificationTracking = () => {
-  // Reset notification tracking at midnight
-  const now = new Date();
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  tomorrow.setHours(0, 0, 0, 0);
-  
-  const msUntilMidnight = tomorrow.getTime() - now.getTime();
-  
-  setTimeout(() => {
-    // Clear all notification flags
-    const keys = Object.keys(localStorage);
-    keys.forEach(key => {
-      if (key.startsWith('notification_')) {
-        localStorage.removeItem(key);
-      }
+  if (!data.movementReminders || useTimerStore.getState().timer) return;
+  const hour = now.getHours();
+  if (hour >= 9 && hour < 18 && now.getTime() - lastMovementAt >= data.movementInterval * 60_000) {
+    lastMovementAt = now.getTime();
+    showAppNotification({
+      title: "Move Your Body!",
+      body: "Time for a 2-minute movement break. Stand up, stretch, or walk around!",
+      tag: "leantrack-movement",
+      url: "/exercises",
     });
-    
-    // Set up next midnight reset
-    initializeNotificationTracking();
-  }, msUntilMidnight);
+    playSound(data.soundSettings.movement);
+  }
 };
 
-// Initialize audio context on user interaction (required for mobile)
-export const initializeAudioContext = () => {
-  if (!audioContext) {
-    audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-  }
+let reminderInterval: number | null = null;
+
+/** Reads the saved settings on every check, so changes apply without a restart. */
+export const startNotificationService = () => {
+  if (reminderInterval !== null) return;
+  reminderInterval = window.setInterval(() => checkReminders(), 30_000);
+  checkReminders();
 };

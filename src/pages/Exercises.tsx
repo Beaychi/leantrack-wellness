@@ -1,108 +1,101 @@
 import { useState } from "react";
-
-import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Activity, Clock, Home, Phone, TrendingUp, User, type LucideIcon } from "lucide-react";
 import { ExerciseCard } from "@/components/ExerciseCard";
 import { ExerciseStatsDialog } from "@/components/ExerciseStatsDialog";
-import { exercises, officeMovementTips, exercisesToAvoid } from "@/lib/exercises";
-import { AlertTriangle, Dumbbell } from "lucide-react";
-import * as LucideIcons from "lucide-react";
+import { RecentWorkouts } from "@/components/RecentWorkouts";
+import { PageBody, PageHeader } from "@/components/layout/PageHeader";
+import { Section } from "@/components/layout/Section";
+import { StartWorkoutSheet } from "@/components/live/StartWorkoutSheet";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Card } from "@/components/ui/card";
+import { useStored } from "@/hooks/use-stored";
+import { exercises, exercisesToAvoid, officeMovementTips, type Exercise } from "@/lib/exercises";
+import { MOVEMENT_GOAL_MINUTES } from "@/lib/goals";
+import { getActiveMinutes } from "@/lib/storage";
+import { cn } from "@/lib/utils";
+
+const GROUPS: { id: Exercise["category"]; label: string }[] = [
+  { id: "cardio", label: "Cardio" },
+  { id: "strength", label: "Strength" },
+  { id: "office", label: "At your desk" },
+];
+
+const TIP_ICONS: Record<string, LucideIcon> = { Clock, Phone, User, Activity, TrendingUp, Home };
 
 export default function Exercises() {
-  const [selectedCategory, setSelectedCategory] = useState<"all" | "cardio" | "strength" | "office">("all");
-
-  const filteredExercises = selectedCategory === "all" 
-    ? exercises 
-    : exercises.filter(ex => ex.category === selectedCategory);
+  const [filter, setFilter] = useState<Exercise["category"] | "all">("all");
+  const [starting, setStarting] = useState<Exercise | null>(null);
+  const minutes = useStored(getActiveMinutes);
+  const left = MOVEMENT_GOAL_MINUTES - minutes;
 
   return (
-    <div className="min-h-screen pb-20 md:pb-8">
-      <div className="bg-accent text-accent-foreground p-6 rounded-b-3xl mb-6">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="text-3xl font-bold mb-2">Exercises</h1>
-          <p className="text-accent-foreground/90">Targeted workouts for thigh & butt fat reduction</p>
+    <>
+      <PageHeader tone="accent" title="Exercise" subtitle="Light workouts for lean legs and glutes" action={<ExerciseStatsDialog />}>
+        <div className="flex items-center justify-between text-sm font-medium">
+          <span>{minutes} of {MOVEMENT_GOAL_MINUTES} min today</span>
+          <span>{left > 0 ? `${left} min to go` : "Goal reached"}</span>
         </div>
-      </div>
+        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/25" aria-hidden="true">
+          <div className="h-full rounded-full bg-white" style={{ width: `${Math.min(100, (minutes / MOVEMENT_GOAL_MINUTES) * 100)}%` }} />
+        </div>
+      </PageHeader>
 
-      <div className="max-w-4xl mx-auto px-4 space-y-6">
-        {/* Exercise Stats Dashboard */}
-        <ExerciseStatsDialog />
+      <PageBody>
+        <div className="flex gap-2 overflow-x-auto" role="group" aria-label="Show">
+          {[{ id: "all" as const, label: "All" }, ...GROUPS].map(({ id, label }) => (
+            <button
+              key={id}
+              aria-pressed={filter === id}
+              onClick={() => setFilter(id)}
+              className={cn(
+                "shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors",
+                filter === id ? "border-accent bg-accent text-accent-foreground" : "bg-card hover:bg-muted",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
-        {/* Category Filter */}
-        <Tabs value={selectedCategory} onValueChange={(v) => setSelectedCategory(v as "all" | "cardio" | "strength" | "office")}>
-          <TabsList className="w-full grid grid-cols-4">
-            <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="cardio">Cardio</TabsTrigger>
-            <TabsTrigger value="strength">Strength</TabsTrigger>
-            <TabsTrigger value="office">Office</TabsTrigger>
-          </TabsList>
+        {GROUPS.filter((g) => filter === "all" || filter === g.id).map((group) => (
+          <Section key={group.id} title={group.label}>
+            <Card className="divide-y">
+              {exercises.filter((e) => e.category === group.id).map((e) => <ExerciseCard key={e.id} exercise={e} onStart={setStarting} />)}
+            </Card>
+          </Section>
+        ))}
 
-          <TabsContent value={selectedCategory} className="space-y-6 mt-6">
-            {/* Exercise Grid */}
-            <div className="grid md:grid-cols-2 gap-4">
-              {filteredExercises.map((exercise) => (
-                <ExerciseCard key={exercise.id} exercise={exercise} />
-              ))}
-            </div>
-          </TabsContent>
-        </Tabs>
+        <RecentWorkouts />
 
-        {/* Office Movement Tips */}
-        <div className="space-y-4">
-          <h2 className="text-xl font-bold">Office Movement Strategies</h2>
-          <div className="grid md:grid-cols-2 gap-3">
-            {officeMovementTips.map((tip) => {
-              const IconComponent = (LucideIcons as any)[tip.icon];
-              return (
-                <Card key={tip.id} className="hover:shadow-md transition-shadow">
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-3">
-                      {IconComponent && <IconComponent className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />}
-                      <div>
-                        <h3 className="font-semibold mb-1">{tip.title}</h3>
-                        <p className="text-sm text-muted-foreground">{tip.description}</p>
+        <Section title="Good to know">
+          <Card className="px-4">
+            <Accordion type="multiple">
+              <AccordionItem value="office">
+                <AccordionTrigger className="text-left font-semibold hover:no-underline">Ways to move at work</AccordionTrigger>
+                <AccordionContent className="space-y-3">
+                  {officeMovementTips.map((tip) => {
+                    const Icon = TIP_ICONS[tip.icon] ?? Activity;
+                    return (
+                      <div key={tip.id} className="flex gap-3">
+                        <Icon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                        <p><strong>{tip.title}.</strong> <span className="text-muted-foreground">{tip.description}</span></p>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Exercises to Avoid */}
-        <Card className="bg-destructive/10 border-destructive/30">
-          <CardContent className="p-4">
-            <h3 className="font-semibold mb-2 flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-destructive" />
-              Exercises to Avoid (for targeted fat loss)
-            </h3>
-            <p className="text-sm text-muted-foreground mb-3">
-              These exercises can build muscle mass. Focus on light, high-rep movements instead.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {exercisesToAvoid.map((exercise, idx) => (
-                <Badge key={idx} variant="outline" className="border-destructive/50 text-destructive">
-                  {exercise}
-                </Badge>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Motivation Card */}
-        <Card className="bg-success/10 border-success/30">
-          <CardContent className="p-6 text-center">
-            <Dumbbell className="h-10 w-10 mx-auto mb-3 text-success" />
-            <h3 className="font-bold text-lg mb-2">Consistency is Key!</h3>
-            <p className="text-sm text-muted-foreground">
-              Combine these exercises with your meal plan for best results. Aim for 30 minutes of activity daily.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+                    );
+                  })}
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="avoid" className="border-0">
+                <AccordionTrigger className="text-left font-semibold hover:no-underline">What to skip if you want to stay lean</AccordionTrigger>
+                <AccordionContent>
+                  <p className="mb-2 text-muted-foreground">These build muscle size. Choose light, high-rep movements instead.</p>
+                  <ul className="list-disc space-y-1 pl-5">{exercisesToAvoid.map((e) => <li key={e}>{e}</li>)}</ul>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          </Card>
+        </Section>
+      </PageBody>
+      <StartWorkoutSheet exercise={starting} onClose={() => setStarting(null)} />
+    </>
   );
 }

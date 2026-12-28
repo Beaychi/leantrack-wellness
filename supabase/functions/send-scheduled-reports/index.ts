@@ -14,7 +14,7 @@ interface ScheduledReportRequest {
   reportType: "weekly" | "monthly";
 }
 
-const generateReportHtml = (reportType: string, email: string) => {
+const generateReportHtml = (reportType: string, unsubscribeUrl: string) => {
   return `
     <!DOCTYPE html>
     <html>
@@ -41,7 +41,7 @@ const generateReportHtml = (reportType: string, email: string) => {
         </div>
         <div class="footer">
           <p>LeanTrack • Your Personal Health Companion</p>
-          <p>You're receiving this because you subscribed to ${reportType} reports.</p>
+          <p>You're receiving this because you subscribed to ${reportType} reports. <a href="${unsubscribeUrl}" style="color:#999;">Unsubscribe</a></p>
         </div>
       </div>
     </body>
@@ -56,7 +56,13 @@ const handler = async (req: Request): Promise<Response> => {
 
   try {
     const { reportType }: ScheduledReportRequest = await req.json();
-    
+    if (reportType !== "weekly" && reportType !== "monthly") {
+      return new Response(JSON.stringify({ error: "reportType must be weekly or monthly" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+
     console.log(`Processing scheduled ${reportType} reports`);
 
     if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
@@ -65,12 +71,17 @@ const handler = async (req: Request): Promise<Response> => {
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    // Get all subscribers for this report type
+    // Subscribers who are due. Marking them as sent in the same step means that calling
+    // this function twice, by mistake or on purpose, doesn't email anyone twice.
     const column = reportType === "weekly" ? "weekly_reports" : "monthly_reports";
+    const lastSent = reportType === "weekly" ? "last_weekly_at" : "last_monthly_at";
+    const days = reportType === "weekly" ? 6 : 27;
     const { data: subscribers, error: fetchError } = await supabase
       .from("email_subscriptions")
-      .select("email")
-      .eq(column, true);
+      .update({ [lastSent]: new Date().toISOString() })
+      .eq(column, true)
+      .lt(lastSent, new Date(Date.now() - days * 86_400_000).toISOString())
+      .select("id, email");
 
     if (fetchError) {
       console.error("Error fetching subscribers:", fetchError);
@@ -92,7 +103,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     for (const subscriber of subscribers) {
       try {
-        const html = generateReportHtml(reportType, subscriber.email);
+        const html = generateReportHtml(reportType, `${SUPABASE_URL}/functions/v1/unsubscribe-email?id=${subscriber.id}`);
 
         const res = await fetch("https://api.resend.com/emails", {
           method: "POST",
@@ -110,15 +121,14 @@ const handler = async (req: Request): Promise<Response> => {
 
         if (res.ok) {
           sentCount++;
-          console.log(`Email sent to ${subscriber.email}`);
         } else {
           const errorData = await res.json();
-          console.error(`Failed to send to ${subscriber.email}:`, errorData);
-          errors.push(`${subscriber.email}: ${errorData.message}`);
+          console.error(`Failed to send to ${subscriber.id}:`, errorData);
+          errors.push(errorData.message);
         }
       } catch (err: any) {
-        console.error(`Error sending to ${subscriber.email}:`, err);
-        errors.push(`${subscriber.email}: ${err.message}`);
+        console.error(`Error sending to ${subscriber.id}:`, err);
+        errors.push(err.message);
       }
     }
 

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Check, Clock, ChefHat, Utensils, Sun, Moon, UtensilsCrossed } from "lucide-react";
 import { Meal } from "@/lib/dietPlan";
 import { markMealComplete, isMealComplete, getAlternativeMealForToday } from "@/lib/storage";
-import { MealLogDialog } from "./MealLogDialog";
+import { FoodEntryDialog } from "./FoodEntryDialog";
 import { toast } from "sonner";
 import { useStorageSync } from "@/hooks/use-storage-sync";
 
@@ -140,7 +140,7 @@ export const MealCard = ({ meal }: MealCardProps) => {
                 <Check className="h-4 w-4 mr-2" />
                 Mark Complete
               </Button>
-              <MealLogDialog mealId={meal.id} onAlternativeLogged={refreshState} />
+              <FoodEntryDialog mealId={meal.id} trigger={<Button variant="outline" size="sm" className="w-full">I ate something else</Button>} />
             </>
           )}
         </div>

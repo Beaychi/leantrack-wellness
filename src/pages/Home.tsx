@@ -1,248 +1,152 @@
-import { useEffect, useState, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Calendar, Flame, TrendingUp, Dumbbell } from "lucide-react";
-import { NotificationPrompt } from "@/components/NotificationPrompt";
+import { useState } from "react";
+import { Check, Flame, Settings, UtensilsCrossed } from "lucide-react";
+import { Link } from "react-router-dom";
 import { CheatLogDialog } from "@/components/CheatLogDialog";
-import { WaterTracker } from "@/components/WaterTracker";
 import { DailyHistoryDialog } from "@/components/DailyHistoryDialog";
-import { InstallPrompt } from "@/components/InstallPrompt";
-import { AnimatedStat, AnimatedCard } from "@/components/AnimatedStat";
-import CalorieDashboard from "@/components/CalorieDashboard";
-import { FastingCard } from "@/components/fasting/FastingCard";
 import { DynamicMealCard } from "@/components/DynamicMealCard";
-import { getCurrentDayNumber, getStoredData } from "@/lib/storage";
-import { getMealPlan, getDynamicTodaysMeals, DynamicMeal } from "@/lib/meal-plan";
-import { useStorageSync } from "@/hooks/use-storage-sync";
-import confetti from "canvas-confetti";
-import { toast } from "sonner";
-import { pushEvents } from "@/lib/push-events";
+import { HomePrompt } from "@/components/HomePrompt";
+import { TargetsDialog, TodayCard } from "@/components/TodayCard";
+import { WaterTracker } from "@/components/WaterTracker";
+import { exerciseIcon } from "@/components/exercise-icons";
+import { FastingCard } from "@/components/fasting/FastingCard";
+import { FastingHistoryDialog } from "@/components/fasting/FastingHistoryDialog";
+import { PageBody, PageHeader } from "@/components/layout/PageHeader";
+import { Section } from "@/components/layout/Section";
+import { StartWorkoutSheet } from "@/components/live/StartWorkoutSheet";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { useStored } from "@/hooks/use-stored";
+import { shiftKey, todayKey } from "@/lib/date";
+import { exercises, type Exercise } from "@/lib/exercises";
+import { getMealPlan } from "@/lib/meal-plan";
+import { getProfile } from "@/lib/profile";
+import { getCurrentDayNumber, getDefaultData, getStoredData, getStreak } from "@/lib/storage";
+import { cn } from "@/lib/utils";
+
+const greeting = (hour: number) =>
+  hour < 5 ? "Rest well" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : hour < 21 ? "Good evening" : "Wind down";
+
+const QUICK_START: { id: string; label: string }[] = [
+  { id: "walking", label: "Walk" },
+  { id: "jogging", label: "Jog" },
+  { id: "skipping", label: "Skip" },
+  { id: "desk-stretch", label: "Stretch" },
+];
+
+/** The 7-day cycle: finished days are ticked, today is ringed. */
+const CycleStrip = ({ dayNumber, done }: { dayNumber: number; done: (day: number) => boolean }) => (
+  <ol className="grid grid-cols-7 gap-1.5" aria-label={`Day ${dayNumber} of 7`}>
+    {Array.from({ length: 7 }, (_, i) => i + 1).map((day) => (
+      <li key={day} aria-current={day === dayNumber ? "date" : undefined} className="flex flex-col items-center gap-1 text-xs font-medium">
+        <span
+          className={cn(
+            "grid h-9 w-9 place-items-center rounded-full text-sm font-bold",
+            done(day) ? "bg-white text-primary" : day === dayNumber ? "border-2 border-white" : "bg-white/15",
+          )}
+        >
+          {done(day) ? <Check className="h-4 w-4" strokeWidth={3} aria-label={`Day ${day} finished`} /> : day}
+        </span>
+      </li>
+    ))}
+  </ol>
+);
 
 export default function Home() {
-  const navigate = useNavigate();
-  const [dayNumber, setDayNumber] = useState(1);
-  const [todaysMeals, setTodaysMeals] = useState<DynamicMeal[]>([]);
-  const [streak, setStreak] = useState(0);
-  const [completedMealsCount, setCompletedMealsCount] = useState(0);
-  const [showNotificationPrompt, setShowNotificationPrompt] = useState(false);
-  const [celebratedAllMeals, setCelebratedAllMeals] = useState(false);
-  const [hasMealPlan, setHasMealPlan] = useState(false);
+  const [starting, setStarting] = useState<Exercise | null>(null);
+  const data = useStored(getStoredData) ?? getDefaultData();
+  const plan = useStored(getMealPlan);
+  const { fullName } = useStored(getProfile);
 
-  const triggerAllMealsCelebration = useCallback(() => {
-    confetti({
-      particleCount: 150,
-      spread: 100,
-      origin: { y: 0.6 },
-      colors: ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'],
-    });
-    if (navigator.vibrate) {
-      navigator.vibrate([200, 100, 200, 100, 300]);
-    }
-    toast.success("All meals completed!", {
-      description: "Amazing job! You've finished all your meals for today!",
-      duration: 5000,
-    });
-    pushEvents.allMealsCompleted();
-  }, []);
+  const dayNumber = getCurrentDayNumber(data.startDate);
+  const streak = getStreak(data);
+  const mealsOn = (day: number) => plan?.plan.find((d) => d.day === day)?.meals ?? [];
+  const meals = mealsOn(dayNumber);
+  const doneToday = data.completedMeals[todayKey()] ?? [];
 
-  const loadData = useCallback(() => {
-    const data = getStoredData();
-    if (data) {
-      const currentDay = getCurrentDayNumber(data.startDate);
-      setDayNumber(currentDay);
-      setStreak(data.streakDays || 0);
-      
-      const mealPlan = getMealPlan();
-      setHasMealPlan(!!mealPlan);
-      const meals = getDynamicTodaysMeals(currentDay);
-      setTodaysMeals(meals);
-      
-      const today = new Date().toISOString().split('T')[0];
-      const todayCompletedCount = data.completedMeals[today]?.length || 0;
-      setCompletedMealsCount(todayCompletedCount);
-      
-      if (data.onboardingCompleted && !data.notificationsEnabled) {
-        setShowNotificationPrompt(true);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  useEffect(() => {
-    const handleAllMealsCompleted = () => {
-      if (!celebratedAllMeals) {
-        setCelebratedAllMeals(true);
-        triggerAllMealsCelebration();
-      }
-    };
-    window.addEventListener('allMealsCompleted', handleAllMealsCompleted);
-    return () => window.removeEventListener('allMealsCompleted', handleAllMealsCompleted);
-  }, [celebratedAllMeals, triggerAllMealsCelebration]);
-
-  useEffect(() => {
-    const today = new Date().toISOString().split('T')[0];
-    let lastCheckedDate = today;
-    const checkDate = () => {
-      const current = new Date().toISOString().split('T')[0];
-      if (current !== lastCheckedDate) {
-        lastCheckedDate = current;
-        setCelebratedAllMeals(false);
-      }
-    };
-    const interval = setInterval(checkDate, 60000);
-    return () => clearInterval(interval);
-  }, []);
-
-  useStorageSync(['mealCompleted', 'dataUpdated', 'waterUpdated', 'exerciseCompleted', 'mealPlanUpdated'], loadData);
-
-  const getProfileName = (): string => {
-    try {
-      const data = localStorage.getItem("leantrack_profile");
-      if (data) {
-        const profile = JSON.parse(data);
-        return profile.fullName?.split(" ")[0] || "";
-      }
-    } catch {}
-    return "";
+  const isFinished = (day: number) => {
+    const planned = mealsOn(day);
+    const eaten = data.completedMeals[shiftKey(todayKey(), day - dayNumber)] ?? [];
+    return day <= dayNumber && planned.length > 0 && planned.every((m) => eaten.includes(m.id));
   };
 
-  const getGreeting = (): string => {
-    const hour = new Date().getHours();
-    const name = getProfileName();
-    const nameStr = name ? `, ${name}` : "";
-    if (hour < 6) return `Rest well${nameStr}! Getting enough sleep is key.`;
-    if (hour < 12) return `Good morning${nameStr}! Ready to crush your goals?`;
-    if (hour < 14) return `Hey${nameStr}! Don't forget your midday fuel.`;
-    if (hour < 17) return `Keep going${nameStr}! You're doing great today.`;
-    if (hour < 20) return `Good evening${nameStr}! How was your day?`;
-    return `Wind down${nameStr}. You earned some rest tonight.`;
-  };
+  const name = fullName.trim().split(" ")[0];
 
   return (
-    <div className="min-h-screen pb-20 md:pb-8">
-      {/* Hero Section */}
-      <div className="bg-primary text-primary-foreground p-6 rounded-b-3xl mb-6">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className="text-3xl font-bold mb-1">LeanTrack</h1>
-              <p className="text-primary-foreground/90 text-sm">Your wellness journey</p>
-            </div>
-            <div className="text-right">
-              <div className="text-2xl font-bold">Day {dayNumber}</div>
-              <div className="text-primary-foreground/90 text-sm">of 7</div>
-            </div>
+    <>
+      <PageHeader
+        title={`${greeting(new Date().getHours())}${name ? `, ${name}` : ""}`}
+        subtitle={new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}
+        action={
+          <>
+            <span className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-sm font-bold" title="Day streak">
+              <Flame className="h-4 w-4" />
+              {streak}
+              <span className="sr-only"> day streak</span>
+            </span>
+            <Link to="/settings" aria-label="Settings" className="grid h-10 w-10 place-items-center rounded-full bg-white/15 hover:bg-white/25 md:hidden">
+              <Settings className="h-5 w-5" />
+            </Link>
+          </>
+        }
+      >
+        <CycleStrip dayNumber={dayNumber} done={isFinished} />
+      </PageHeader>
+
+      <PageBody>
+        <HomePrompt />
+        <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+          <div className="space-y-6">
+            <Section title="Today" action={<TargetsDialog />}>
+              <TodayCard />
+            </Section>
+
+            <Section
+              title="Meals"
+              description={meals.length > 0 ? `${meals.filter((m) => doneToday.includes(m.id)).length} of ${meals.length} eaten` : undefined}
+              action={plan && <Button asChild variant="ghost" size="sm" className="text-primary"><Link to="/meals">All days</Link></Button>}
+            >
+              {meals.length > 0 ? (
+                <Card className="divide-y">{meals.map((meal) => <DynamicMealCard key={meal.id} meal={meal} />)}</Card>
+              ) : (
+                <Card className="flex items-center gap-4 border-dashed p-4">
+                  <UtensilsCrossed className="h-8 w-8 shrink-0 text-secondary" />
+                  <p className="flex-1 text-sm text-muted-foreground">No meal plan yet. It takes a minute to make one.</p>
+                  <Button asChild><Link to="/meals">Make a plan</Link></Button>
+                </Card>
+              )}
+            </Section>
           </div>
 
-          <div className="bg-primary-foreground/10 backdrop-blur-sm rounded-2xl p-4 mt-4">
-            <p className="text-center font-medium">{getGreeting()}</p>
+          <div className="space-y-6">
+            <Section title="Start moving" action={<Button asChild variant="ghost" size="sm" className="text-primary"><Link to="/exercises">All exercises</Link></Button>}>
+              <div className="grid grid-cols-4 gap-2">
+                {QUICK_START.map(({ id, label }) => {
+                  const Icon = exerciseIcon(id);
+                  return (
+                    <button
+                      key={id}
+                      onClick={() => setStarting(exercises.find((e) => e.id === id) ?? null)}
+                      className="flex flex-col items-center gap-2 rounded-lg border bg-card py-3.5 text-sm font-medium shadow-sm transition-colors hover:bg-muted"
+                    >
+                      <span className="grid h-10 w-10 place-items-center rounded-full bg-success/10 text-success"><Icon className="h-5 w-5" /></span>
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </Section>
+
+            <Section title="Water"><WaterTracker /></Section>
+            <Section title="Fasting" action={<FastingHistoryDialog />}><FastingCard /></Section>
+
+            <div className="flex gap-2">
+              <DailyHistoryDialog />
+              <CheatLogDialog />
+            </div>
           </div>
         </div>
-      </div>
-
-      <div className="max-w-4xl mx-auto px-4 space-y-6">
-        <InstallPrompt />
-
-        {showNotificationPrompt && (
-          <NotificationPrompt onDismiss={() => setShowNotificationPrompt(false)} />
-        )}
-
-        {/* Stats Cards */}
-        <div className="grid grid-cols-3 gap-3">
-          <AnimatedCard value={dayNumber}>
-            <Card>
-              <CardContent className="p-4 text-center">
-                <Calendar className="h-6 w-6 mx-auto mb-2 text-primary" />
-                <AnimatedStat value={dayNumber} className="text-2xl font-bold">
-                  {dayNumber}
-                </AnimatedStat>
-                <div className="text-xs text-muted-foreground">Current Day</div>
-              </CardContent>
-            </Card>
-          </AnimatedCard>
-
-          <AnimatedCard value={streak}>
-            <Card>
-              <CardContent className="p-4 text-center">
-                <Flame className="h-6 w-6 mx-auto mb-2 text-secondary" />
-                <AnimatedStat value={streak} className="text-2xl font-bold">
-                  {streak}
-                </AnimatedStat>
-                <div className="text-xs text-muted-foreground">Day Streak</div>
-              </CardContent>
-            </Card>
-          </AnimatedCard>
-
-          <AnimatedCard value={completedMealsCount}>
-            <Card>
-              <CardContent className="p-4 text-center">
-                <TrendingUp className="h-6 w-6 mx-auto mb-2 text-success" />
-                <AnimatedStat value={completedMealsCount} className="text-2xl font-bold">
-                  {completedMealsCount}/{todaysMeals.length || 3}
-                </AnimatedStat>
-                <div className="text-xs text-muted-foreground">Meals Done</div>
-              </CardContent>
-            </Card>
-          </AnimatedCard>
-        </div>
-
-        {/* Water Tracker & History */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <WaterTracker dailyGoal={8} />
-          <DailyHistoryDialog />
-        </div>
-
-        <CalorieDashboard />
-        <FastingCard />
-
-        {/* Today's Meals */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold">Today's Meals</h2>
-            <Button variant="link" size="sm" onClick={() => navigate('/meals')}>
-              {hasMealPlan ? 'View All Days' : 'Generate Plan'}
-            </Button>
-          </div>
-          {todaysMeals.length > 0 ? (
-            <div className="space-y-3">
-              {todaysMeals.map((meal) => (
-                <DynamicMealCard key={meal.id} meal={meal} />
-              ))}
-            </div>
-          ) : (
-            <Card className="border-dashed border-2 border-primary/20">
-              <CardContent className="p-6 text-center">
-                <p className="text-muted-foreground mb-3">No meal plan yet. Generate one to get started!</p>
-                <Button onClick={() => navigate('/meals')} variant="outline">
-                  Go to Meals
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-
-        {/* Quick Actions */}
-        <div className="grid grid-cols-2 gap-3">
-          <Button variant="outline" className="h-20" onClick={() => navigate('/exercises')}>
-            <div className="text-center">
-              <Dumbbell className="h-6 w-6 mx-auto mb-1 text-primary" />
-              <div className="text-sm font-medium">Exercises</div>
-            </div>
-          </Button>
-          <Button variant="outline" className="h-20" onClick={() => navigate('/progress')}>
-            <div className="text-center">
-              <TrendingUp className="h-6 w-6 mx-auto mb-1 text-primary" />
-              <div className="text-sm font-medium">Progress</div>
-            </div>
-          </Button>
-        </div>
-
-        <CheatLogDialog />
-      </div>
-    </div>
+      </PageBody>
+      <StartWorkoutSheet exercise={starting} onClose={() => setStarting(null)} />
+    </>
   );
 }

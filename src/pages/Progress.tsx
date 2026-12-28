@@ -1,259 +1,112 @@
-import { useEffect, useState, useRef, useCallback } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getStoredData, getCurrentDayNumber } from "@/lib/storage";
-import { getMealPlan } from "@/lib/meal-plan";
-import { CheckCircle2, Calendar, Flame, TrendingUp, Award, Trophy } from "lucide-react";
-import confetti from "canvas-confetti";
-import { toast } from "sonner";
+import { useEffect } from "react";
+import { Award, Check, Droplets, Dumbbell, Flame, TrendingUp, Trophy, Utensils, type LucideIcon } from "lucide-react";
+import { ActivityChart } from "@/components/ActivityChart";
+import BMICalculator from "@/components/BMICalculator";
+import { DailyHistoryDialog } from "@/components/DailyHistoryDialog";
+import MeasurementsTracker from "@/components/MeasurementsTracker";
 import WeightTracker from "@/components/WeightTracker";
+import { PageBody, PageHeader } from "@/components/layout/PageHeader";
+import { Section } from "@/components/layout/Section";
+import { Card } from "@/components/ui/card";
+import { useStored } from "@/hooks/use-stored";
+import { celebrate } from "@/lib/celebrate";
+import { lastDays, parseKey } from "@/lib/date";
+import { getActiveMinutes, getDefaultData, getStoredData, getStreak } from "@/lib/storage";
+import { cn } from "@/lib/utils";
 
-import { AnimatedStat, AnimatedCard } from "@/components/AnimatedStat";
-import { useStorageSync } from "@/hooks/use-storage-sync";
+const MILESTONES: { days: number; title: string; icon: LucideIcon }[] = [
+  { days: 7, title: "First week", icon: Award },
+  { days: 14, title: "Two weeks strong", icon: Flame },
+  { days: 21, title: "Habit formed", icon: TrendingUp },
+  { days: 30, title: "One month", icon: Trophy },
+];
+
+const CELEBRATED_KEY = "celebratedMilestones";
+
+const getCelebrated = (): number[] => {
+  try {
+    const list = JSON.parse(localStorage.getItem(CELEBRATED_KEY) || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+};
+
+const Tile = ({ icon: Icon, value, label, color }: { icon: LucideIcon; value: string | number; label: string; color: string }) => (
+  <Card className="p-4">
+    <Icon className={cn("h-5 w-5", color)} />
+    <div className="mt-2 text-2xl font-bold tabular-nums">{value}</div>
+    <div className="text-xs text-muted-foreground">{label}</div>
+  </Card>
+);
 
 export default function Progress() {
-  const [stats, setStats] = useState({
-    currentDay: 1,
-    streakDays: 0,
-    completedMealsToday: 0,
-    totalMealsToday: 2,
-    startDate: "",
-  });
-  const celebratedRef = useRef(false);
-
-  const milestoneIcons: Record<number, React.ReactNode> = {
-    7: <Award className="h-5 w-5" />,
-    14: <Flame className="h-5 w-5" />,
-    21: <TrendingUp className="h-5 w-5" />,
-    30: <Trophy className="h-5 w-5" />,
-  };
-
-  const milestones = [
-    { day: 7, title: "First Week" },
-    { day: 14, title: "Two Weeks Strong" },
-    { day: 21, title: "Habit Formed" },
-    { day: 30, title: "One Month!" },
-  ];
-
-  const triggerConfetti = () => {
-    confetti({
-      particleCount: 100,
-      spread: 70,
-      origin: { y: 0.6 },
-      colors: ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'],
-    });
-  };
-
-  const triggerVibration = () => {
-    if (navigator.vibrate) {
-      navigator.vibrate([200, 100, 200]);
-    }
-  };
-
-  const celebrateMilestone = (milestone: { day: number; title: string }) => {
-    triggerConfetti();
-    triggerVibration();
-    toast.success(milestone.title, {
-      description: `Congratulations! You've reached ${milestone.day} days!`,
-      duration: 5000,
-    });
-  };
-
-  const loadData = useCallback(() => {
-    const data = getStoredData();
-    if (data) {
-      const today = new Date().toISOString().split("T")[0];
-      const mealsToday = data.completedMeals[today]?.length || 0;
-      const streakDays = data.streakDays || 0;
-      
-      const currentDay = getCurrentDayNumber(data.startDate);
-      const mealPlan = getMealPlan();
-      const dayPlan = mealPlan?.plan.find(d => d.day === currentDay);
-      const totalMealsToday = dayPlan?.meals.length || 3;
-
-      setStats({
-        currentDay,
-        streakDays: streakDays,
-        completedMealsToday: mealsToday,
-        totalMealsToday,
-        startDate: data.startDate,
-      });
-
-      // Check for new milestones to celebrate
-      if (!celebratedRef.current) {
-        const celebratedMilestones = JSON.parse(localStorage.getItem('celebratedMilestones') || '[]');
-        
-        for (const milestone of milestones) {
-          if (streakDays >= milestone.day && !celebratedMilestones.includes(milestone.day)) {
-            setTimeout(() => celebrateMilestone(milestone), 500);
-            celebratedMilestones.push(milestone.day);
-            localStorage.setItem('celebratedMilestones', JSON.stringify(celebratedMilestones));
-            break; // Celebrate one at a time
-          }
-        }
-        celebratedRef.current = true;
-      }
-    }
-  }, []);
+  const data = useStored(getStoredData) ?? getDefaultData();
+  const streak = getStreak(data);
+  const week = lastDays(7);
+  const meals = week.reduce((sum, key) => sum + (data.completedMeals[key]?.length ?? 0), 0);
+  const water = week.reduce((sum, key) => sum + (data.waterLogs[key] ?? 0), 0);
+  const minutes = week.reduce((sum, key) => sum + getActiveMinutes(key), 0);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  // Listen for real-time updates
-  useStorageSync(['mealCompleted', 'dataUpdated', 'waterUpdated', 'exerciseCompleted', 'weightUpdated'], loadData);
-
-  const completionPercentage = Math.round((stats.completedMealsToday / stats.totalMealsToday) * 100);
-  
-  const milestonesWithStatus = milestones.map(m => ({
-    ...m,
-    achieved: stats.streakDays >= m.day,
-  }));
+    const celebrated = getCelebrated();
+    const reached = MILESTONES.filter((m) => streak >= m.days && !celebrated.includes(m.days)).at(-1);
+    if (!reached) return;
+    localStorage.setItem(CELEBRATED_KEY, JSON.stringify([...celebrated, ...MILESTONES.filter((m) => m.days <= reached.days).map((m) => m.days)]));
+    celebrate(`${reached.title}!`, `Congratulations, you've kept going for ${reached.days} days.`);
+  }, [streak]);
 
   return (
-    <div className="min-h-screen pb-20 md:pb-8">
-      <div className="bg-success text-success-foreground p-6 rounded-b-3xl mb-6">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="text-3xl font-bold mb-2">Progress</h1>
-          <p className="text-success-foreground/90">Track your wellness journey</p>
-        </div>
-      </div>
+    <>
+      <PageHeader
+        tone="success"
+        title="Progress"
+        subtitle={`This cycle started ${parseKey(data.startDate).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" })}`}
+      />
+      <PageBody>
+        <Section title="Last 7 days">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Tile icon={Flame} value={streak} label="Day streak" color="text-secondary" />
+            <Tile icon={Utensils} value={meals} label="Planned meals eaten" color="text-secondary" />
+            <Tile icon={Dumbbell} value={`${minutes} min`} label="Exercise" color="text-success" />
+            <Tile icon={Droplets} value={(water / 7).toFixed(1)} label="Glasses of water a day" color="text-accent" />
+          </div>
+        </Section>
 
-      <div className="max-w-4xl mx-auto px-4 space-y-6">
-        {/* Today's Progress */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-success" />
-              Today's Progress
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div>
-                <div className="flex justify-between mb-2">
-                  <span className="text-sm font-medium">Meals Completed</span>
-                  <span className="text-sm font-bold">{stats.completedMealsToday}/{stats.totalMealsToday}</span>
-                </div>
-              <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
-                  <div
-                    className="bg-success h-full transition-all duration-500"
-                    style={{ width: `${completionPercentage}%` }}
-                  />
-                </div>
-              </div>
-              
-              {completionPercentage === 100 && (
-                <div className="bg-success/10 border border-success/30 rounded-lg p-3 text-center">
-                  <p className="text-sm font-medium text-success flex items-center justify-center gap-1"><CheckCircle2 className="h-4 w-4" /> All meals completed today! Amazing work!</p>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Stats Grid */}
-        <div className="grid md:grid-cols-3 gap-4">
-          <AnimatedCard value={stats.currentDay}>
-            <Card>
-              <CardContent className="p-6 text-center">
-                <Calendar className="h-8 w-8 mx-auto mb-3 text-primary" />
-                <AnimatedStat value={stats.currentDay} className="text-3xl font-bold mb-1">
-                  Day {stats.currentDay}
-                </AnimatedStat>
-                <div className="text-sm text-muted-foreground">Current Day</div>
-              </CardContent>
-            </Card>
-          </AnimatedCard>
-
-          <AnimatedCard value={stats.streakDays}>
-            <Card>
-              <CardContent className="p-6 text-center">
-                <Flame className="h-8 w-8 mx-auto mb-3 text-secondary" />
-                <AnimatedStat value={stats.streakDays} className="text-3xl font-bold mb-1">
-                  {stats.streakDays}
-                </AnimatedStat>
-                <div className="text-sm text-muted-foreground">Day Streak</div>
-              </CardContent>
-            </Card>
-          </AnimatedCard>
-
-          <AnimatedCard value={completionPercentage}>
-            <Card>
-              <CardContent className="p-6 text-center">
-                <TrendingUp className="h-8 w-8 mx-auto mb-3 text-success" />
-                <AnimatedStat value={completionPercentage} className="text-3xl font-bold mb-1">
-                  {completionPercentage}%
-                </AnimatedStat>
-                <div className="text-sm text-muted-foreground">Today's Rate</div>
-              </CardContent>
-            </Card>
-          </AnimatedCard>
-        </div>
-
-        {/* Milestones */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-accent" />
-              Milestones
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid md:grid-cols-2 gap-4">
-              {milestonesWithStatus.map((milestone) => (
-                <div
-                  key={milestone.day}
-                  className={`p-4 rounded-lg border-2 transition-all ${
-                    milestone.achieved
-                      ? "border-success bg-success/10"
-                      : "border-muted bg-muted/30"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="text-primary">{milestoneIcons[milestone.day]}</div>
-                    <div className="flex-1">
-                      <h4 className="font-semibold">{milestone.title}</h4>
-                      <p className="text-sm text-muted-foreground">{milestone.day} days</p>
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="space-y-6">
+            <Section title="Exercise"><ActivityChart /></Section>
+            <Section title="Milestones">
+              <Card className="grid grid-cols-4 gap-1 p-4">
+                {MILESTONES.map(({ days, title, icon: Icon }) => {
+                  const reached = streak >= days;
+                  return (
+                    <div key={days} className="flex flex-col items-center gap-1.5 text-center">
+                      <span className={cn("relative grid h-12 w-12 place-items-center rounded-full", reached ? "bg-success text-success-foreground" : "bg-muted text-muted-foreground")}>
+                        <Icon className="h-5 w-5" />
+                        {reached && (
+                          <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full border-2 border-card bg-foreground text-background">
+                            <Check className="h-3 w-3" strokeWidth={4} aria-label="Reached" />
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-xs font-semibold leading-tight">{title}</span>
+                      <span className="text-xs text-muted-foreground">{days} days</span>
                     </div>
-                    {milestone.achieved && (
-                      <CheckCircle2 className="h-6 w-6 text-success" />
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+                  );
+                })}
+              </Card>
+            </Section>
+          </div>
+          <div className="space-y-6">
+            <Section title="Weight"><WeightTracker /></Section>
+            <Section title="BMI"><BMICalculator /></Section>
+          </div>
+        </div>
 
-        {/* Journey Started */}
-        <Card className="bg-muted/50">
-          <CardContent className="p-6 text-center">
-            <p className="text-sm text-muted-foreground mb-2">Journey started on</p>
-            <p className="text-xl font-bold">
-              {stats.startDate ? new Date(stats.startDate).toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-              }) : "Just now"}
-            </p>
-          </CardContent>
-        </Card>
-
-
-        {/* Weight Tracker */}
-        <WeightTracker />
-
-        {/* Motivation */}
-        <Card className="bg-primary/10 border-primary/30">
-          <CardContent className="p-6 text-center">
-            <Award className="h-10 w-10 mx-auto mb-3 text-primary" />
-            <h3 className="font-bold text-lg mb-2">Keep Going!</h3>
-            <p className="text-sm text-muted-foreground">
-              You're building healthy habits one day at a time. Every small step counts!
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+        <Section title="Body measurements"><MeasurementsTracker /></Section>
+        <DailyHistoryDialog />
+      </PageBody>
+    </>
   );
 }
