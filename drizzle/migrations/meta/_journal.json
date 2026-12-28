@@ -15,6 +15,20 @@
       "when": 1798426638380,
       "tag": "0001_secure_food_entry_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798426815478,
+      "tag": "0002_secure_public_subscription_writes",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798426856215,
+      "tag": "0003_correct_email_signup_validation",
+      "breakpoints": true
     }
   ]
 }

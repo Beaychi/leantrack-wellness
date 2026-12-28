@@ -1,18 +1,33 @@
 import { supabase } from "@/integrations/supabase/client";
 
+type SaveEmailSubscriptionRpc = (
+  name: "save_email_subscription",
+  args: {
+    p_email: string;
+    p_weekly_reports: boolean;
+    p_monthly_reports: boolean;
+  },
+) => Promise<{ data: unknown; error: { code?: string } | null }>;
+
+const saveEmailSubscriptionRpc = supabase.rpc as unknown as SaveEmailSubscriptionRpc;
+
 /**
- * The email table only accepts inserts from the app (reading and updating are
- * blocked), so an `upsert` is always refused. To change preferences, the old row
- * is removed through the unsubscribe function and a new one is inserted.
+ * Email preferences are saved through a validated server-side action; direct
+ * table inserts are blocked. Existing subscriptions are replaced only after
+ * the unsubscribe action succeeds.
  */
 export const saveEmailPreferences = async (email: string, weekly: boolean, monthly: boolean): Promise<boolean> => {
-  const insert = () =>
-    supabase.from("email_subscriptions").insert({ email, weekly_reports: weekly, monthly_reports: monthly });
+  const save = () =>
+    saveEmailSubscriptionRpc("save_email_subscription", {
+      p_email: email.trim(),
+      p_weekly_reports: weekly,
+      p_monthly_reports: monthly,
+    });
   try {
-    let { error } = await insert();
+    let { error } = await save();
     if (error?.code === "23505") {
       if (!(await unsubscribeEmail(email))) return false;
-      ({ error } = await insert());
+      ({ error } = await save());
     }
     return !error;
   } catch {
