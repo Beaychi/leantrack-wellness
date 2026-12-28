@@ -5,6 +5,15 @@
 
 ---
 
+> **Update, 28 December 2026.** These items described below have since been dealt with:
+> VAPID keys are read from secrets and the old hard-coded pair is no longer used; subscriber
+> emails and push devices can't be read by the public; `send-push-notification` accepts only the
+> service role; report and plan emails go only to subscribed addresses, with their text escaped;
+> food photos stay on the device and public uploads are closed. Still open: there is no sign-in,
+> and `analyze-food` and `generate-meal-plan` have no rate limit. Health data, routes and heart
+> rate are stored unencrypted in the browser and never sent to the server, except for the
+> summaries in an email report the user asks for.
+
 ## 1. Overview
 
 LeanTrack is a Progressive Web App (PWA) for wellness tracking — meals, exercises, fasting, water intake, and body measurements. It handles **sensitive personal health data** and **personally identifiable information (PII)** including email addresses, body measurements, weight logs, and food diaries.
@@ -212,7 +221,7 @@ if (!parsed.success) {
 
 ### 8.2 Edge Function Deployment
 
-- Edge functions are auto-deployed via Lovable Cloud
+- Pushing to GitHub does not deploy edge functions or run new migrations: ask Lovable in the project chat to do both
 - **Always redeploy** after changing any function code or templates
 - Validate that `verify_jwt` settings match the function's security requirements
 

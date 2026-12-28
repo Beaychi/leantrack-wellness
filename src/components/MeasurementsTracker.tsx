@@ -1,342 +1,81 @@
-import { useState, useEffect, useCallback } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState } from "react";
+import { toast } from "sonner";
+import { TrendChart } from "@/components/TrendChart";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Ruler, Plus, TrendingDown, TrendingUp, Minus, ChevronDown, ChevronUp } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { getStoredData, saveStoredData } from "@/lib/storage";
-import { toast } from "sonner";
-import { format, subDays } from "date-fns";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useStored } from "@/hooks/use-stored";
+import { todayKey } from "@/lib/date";
+import { getStoredData, saveStoredData, type BodyMeasurements, type MeasurementLog } from "@/lib/storage";
+import { cn } from "@/lib/utils";
 
-export interface MeasurementLog {
-  value: number;
-  date: string;
-  unit: "cm" | "in";
-}
+type Part = keyof BodyMeasurements;
+type Unit = MeasurementLog["unit"];
 
-export interface BodyMeasurements {
-  waist: MeasurementLog[];
-  hips: MeasurementLog[];
-  thighs: MeasurementLog[];
-  arms: MeasurementLog[];
-  chest: MeasurementLog[];
-}
+const PARTS: Record<Part, string> = { waist: "Waist", hips: "Hips", thighs: "Thighs", arms: "Arms", chest: "Chest" };
+const NONE: BodyMeasurements = { waist: [], hips: [], thighs: [], arms: [], chest: [] };
 
-type MeasurementType = keyof BodyMeasurements;
+const getMeasurements = (): BodyMeasurements => ({ ...NONE, ...getStoredData()?.bodyMeasurements });
 
-const MEASUREMENT_LABELS: Record<MeasurementType, string> = {
-  waist: "Waist",
-  hips: "Hips",
-  thighs: "Thighs",
-  arms: "Arms",
-  chest: "Chest",
-};
-
+const convert = (log: MeasurementLog, to: Unit) => (log.unit === to ? log.value : to === "cm" ? log.value * 2.54 : log.value / 2.54);
 
 export default function MeasurementsTracker() {
-  const [measurements, setMeasurements] = useState<BodyMeasurements>({
-    waist: [],
-    hips: [],
-    thighs: [],
-    arms: [],
-    chest: [],
-  });
-  const [activeTab, setActiveTab] = useState<MeasurementType>("waist");
+  const measurements = useStored(getMeasurements);
+  const [part, setPart] = useState<Part>("waist");
+  const [unit, setUnit] = useState<Unit>(measurements.waist.at(-1)?.unit ?? "cm");
   const [value, setValue] = useState("");
-  const [unit, setUnit] = useState<"cm" | "in">("cm");
-  const [isExpanded, setIsExpanded] = useState(false);
+  const points = measurements[part].map((log) => ({ date: log.date, value: convert(log, unit) }));
 
-  const loadMeasurements = useCallback(() => {
-    const data = getStoredData();
-    if (data?.bodyMeasurements) {
-      setMeasurements(data.bodyMeasurements);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadMeasurements();
-
-    const handleUpdate = () => loadMeasurements();
-    window.addEventListener("measurementsUpdated", handleUpdate);
-    return () => window.removeEventListener("measurementsUpdated", handleUpdate);
-  }, [loadMeasurements]);
-
-  const handleLogMeasurement = () => {
-    const numValue = parseFloat(value);
-    if (isNaN(numValue) || numValue <= 0) {
-      toast.error("Please enter a valid measurement");
+  const save = (e: React.FormEvent) => {
+    e.preventDefault();
+    const number = Number(value);
+    const cm = unit === "cm" ? number : number * 2.54;
+    if (!(cm >= 10 && cm <= 250)) {
+      toast.error("That measurement doesn't look right. Check the number and the unit.");
       return;
     }
-
-    const today = new Date().toISOString().split("T")[0];
-    const newLog: MeasurementLog = {
-      value: numValue,
-      date: today,
-      unit,
-    };
-
-    const data = getStoredData();
-    const currentMeasurements = data?.bodyMeasurements || {
-      waist: [],
-      hips: [],
-      thighs: [],
-      arms: [],
-      chest: [],
-    };
-
-    // Remove existing entry for today if exists
-    currentMeasurements[activeTab] = currentMeasurements[activeTab].filter(
-      (log) => log.date !== today
-    );
-    currentMeasurements[activeTab].push(newLog);
-    currentMeasurements[activeTab].sort(
-      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-    );
-
-    saveStoredData({ ...data, bodyMeasurements: currentMeasurements });
-    setMeasurements(currentMeasurements);
-    toast.success(`${MEASUREMENT_LABELS[activeTab]} logged: ${numValue} ${unit}`);
+    const logs = measurements[part].filter((l) => l.date !== todayKey());
+    saveStoredData({ bodyMeasurements: { ...measurements, [part]: [...logs, { value: number, date: todayKey(), unit }] } });
     setValue("");
-
-    window.dispatchEvent(new CustomEvent("measurementsUpdated"));
+    toast.success(`${PARTS[part]} saved`);
   };
-
-  const getLatestMeasurement = (type: MeasurementType): MeasurementLog | null => {
-    const logs = measurements[type];
-    return logs.length > 0 ? logs[logs.length - 1] : null;
-  };
-
-  const getChange = (type: MeasurementType): number | null => {
-    const logs = measurements[type];
-    if (logs.length < 2) return null;
-    return logs[logs.length - 1].value - logs[logs.length - 2].value;
-  };
-
-  const getTotalChange = (type: MeasurementType): number | null => {
-    const logs = measurements[type];
-    if (logs.length < 2) return null;
-    return logs[logs.length - 1].value - logs[0].value;
-  };
-
-  // Chart data for the active measurement
-  const chartData = measurements[activeTab]
-    .filter((log) => {
-      const logDate = new Date(log.date);
-      const thirtyDaysAgo = subDays(new Date(), 60);
-      return logDate >= thirtyDaysAgo;
-    })
-    .map((log) => ({
-      date: format(new Date(log.date), "MMM d"),
-      value: log.unit === unit ? log.value : unit === "cm" ? log.value * 2.54 : log.value / 2.54,
-      fullDate: log.date,
-    }));
-
-  const latestMeasurement = getLatestMeasurement(activeTab);
-  const change = getChange(activeTab);
-  const totalChange = getTotalChange(activeTab);
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <Ruler className="h-5 w-5" />
-            Body Measurements
-          </CardTitle>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setIsExpanded(!isExpanded)}
-          >
-            {isExpanded ? (
-              <ChevronUp className="h-4 w-4" />
-            ) : (
-              <ChevronDown className="h-4 w-4" />
-            )}
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Quick Stats Overview */}
-        <div className="grid grid-cols-5 gap-2">
-          {(Object.keys(MEASUREMENT_LABELS) as MeasurementType[]).map((type) => {
-            const latest = getLatestMeasurement(type);
-            const typeChange = getTotalChange(type);
-            return (
-              <button
-                key={type}
-                onClick={() => {
-                  setActiveTab(type);
-                  setIsExpanded(true);
-                }}
-                className={`p-2 rounded-lg text-center transition-colors ${
-                  activeTab === type && isExpanded
-                    ? "bg-primary/20 ring-2 ring-primary"
-                    : "bg-muted/50 hover:bg-muted"
-                }`}
-              >
-                <p className="text-xs font-medium truncate">{MEASUREMENT_LABELS[type]}</p>
-                {latest ? (
-                  <p className="text-sm font-bold">
-                    {latest.value}
-                    <span className="text-xs text-muted-foreground">{latest.unit}</span>
-                  </p>
-                ) : (
-                  <p className="text-xs text-muted-foreground">--</p>
-                )}
-                {typeChange !== null && (
-                  <p
-                    className={`text-xs ${
-                      typeChange < 0 ? "text-green-500" : typeChange > 0 ? "text-orange-500" : ""
-                    }`}
-                  >
-                    {typeChange > 0 ? "+" : ""}
-                    {typeChange.toFixed(1)}
-                  </p>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Expanded View */}
-        {isExpanded && (
-          <>
-            {/* Input Section */}
-            <div className="flex gap-2">
-              <div className="flex-1">
-                <Label htmlFor="measurement" className="sr-only">
-                  {MEASUREMENT_LABELS[activeTab]}
-                </Label>
-                <Input
-                  id="measurement"
-                  type="number"
-                  step="0.1"
-                  placeholder={`Enter ${MEASUREMENT_LABELS[activeTab].toLowerCase()}`}
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                  className="text-lg"
-                />
-              </div>
-              <Select value={unit} onValueChange={(v: "cm" | "in") => setUnit(v)}>
-                <SelectTrigger className="w-20">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="cm">cm</SelectItem>
-                  <SelectItem value="in">in</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button onClick={handleLogMeasurement} size="icon">
-                <Plus className="h-4 w-4" />
-              </Button>
-            </div>
-
-            {/* Stats */}
-            {latestMeasurement && (
-              <div className="grid grid-cols-3 gap-3">
-                <div className="bg-muted/50 rounded-lg p-3 text-center">
-                  <p className="text-xs text-muted-foreground">Current</p>
-                  <p className="text-xl font-bold">{latestMeasurement.value}</p>
-                  <p className="text-xs text-muted-foreground">{latestMeasurement.unit}</p>
-                </div>
-                <div className="bg-muted/50 rounded-lg p-3 text-center">
-                  <p className="text-xs text-muted-foreground">Last Change</p>
-                  <div className="flex items-center justify-center gap-1">
-                    {change !== null && change !== 0 && (
-                      change < 0 ? (
-                        <TrendingDown className="h-4 w-4 text-green-500" />
-                      ) : (
-                        <TrendingUp className="h-4 w-4 text-orange-500" />
-                      )
-                    )}
-                    {change !== null && change === 0 && (
-                      <Minus className="h-4 w-4 text-muted-foreground" />
-                    )}
-                    <p className="text-xl font-bold">
-                      {change !== null ? `${change > 0 ? "+" : ""}${change.toFixed(1)}` : "-"}
-                    </p>
-                  </div>
-                  <p className="text-xs text-muted-foreground">{latestMeasurement.unit}</p>
-                </div>
-                <div className="bg-muted/50 rounded-lg p-3 text-center">
-                  <p className="text-xs text-muted-foreground">Total</p>
-                  <div className="flex items-center justify-center gap-1">
-                    {totalChange !== null && totalChange !== 0 && (
-                      totalChange < 0 ? (
-                        <TrendingDown className="h-4 w-4 text-green-500" />
-                      ) : (
-                        <TrendingUp className="h-4 w-4 text-orange-500" />
-                      )
-                    )}
-                    <p className="text-xl font-bold">
-                      {totalChange !== null
-                        ? `${totalChange > 0 ? "+" : ""}${totalChange.toFixed(1)}`
-                        : "-"}
-                    </p>
-                  </div>
-                  <p className="text-xs text-muted-foreground">{latestMeasurement.unit}</p>
-                </div>
-              </div>
-            )}
-
-            {/* Chart */}
-            {chartData.length > 1 ? (
-              <div className="h-40">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                    <XAxis
-                      dataKey="date"
-                      tick={{ fontSize: 10 }}
-                      className="text-muted-foreground"
-                    />
-                    <YAxis
-                      domain={["dataMin - 1", "dataMax + 1"]}
-                      tick={{ fontSize: 10 }}
-                      className="text-muted-foreground"
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "hsl(var(--card))",
-                        border: "1px solid hsl(var(--border))",
-                        borderRadius: "8px",
-                      }}
-                      labelStyle={{ color: "hsl(var(--foreground))" }}
-                      formatter={(value: number) => [`${value} ${unit}`, MEASUREMENT_LABELS[activeTab]]}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="value"
-                      stroke="hsl(var(--primary))"
-                      strokeWidth={2}
-                      dot={{ fill: "hsl(var(--primary))", strokeWidth: 2 }}
-                      activeDot={{ r: 6, fill: "hsl(var(--primary))" }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <div className="h-24 flex items-center justify-center bg-muted/30 rounded-lg">
-                <p className="text-sm text-muted-foreground text-center">
-                  Log your {MEASUREMENT_LABELS[activeTab].toLowerCase()} for at least 2 days
-                  <br />
-                  to see your progress chart
-                </p>
-              </div>
-            )}
-          </>
-        )}
-      </CardContent>
+    <Card className="space-y-4 p-4">
+      <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Body part">
+        {(Object.keys(PARTS) as Part[]).map((p) => {
+          const logs = measurements[p];
+          const latest = logs.at(-1);
+          const change = logs.length > 1 ? convert(latest, unit) - convert(logs[0], unit) : null;
+          return (
+            <button
+              key={p}
+              aria-pressed={p === part}
+              onClick={() => setPart(p)}
+              className={cn("rounded-xl border px-1 py-2 text-center transition-colors", p === part ? "border-primary bg-primary/5" : "hover:bg-muted")}
+            >
+              <span className="block text-xs text-muted-foreground">{PARTS[p]}</span>
+              <span className="block font-bold tabular-nums">{latest ? convert(latest, unit).toFixed(1) : "–"}</span>
+              <span className="block h-4 text-xs tabular-nums text-muted-foreground">{change ? `${change > 0 ? "+" : ""}${change.toFixed(1)}` : ""}</span>
+            </button>
+          );
+        })}
+      </div>
+      {points.length > 1 && <TrendChart points={points} unit={unit} name={PARTS[part]} />}
+      <form onSubmit={save} className="flex gap-2">
+        <Label htmlFor="measurement" className="sr-only">{PARTS[part]}</Label>
+        <Input id="measurement" type="number" inputMode="decimal" step="0.1" placeholder={`${PARTS[part]} today`} value={value} onChange={(e) => setValue(e.target.value)} className="min-w-0 flex-1" />
+        <Select value={unit} onValueChange={(v: Unit) => setUnit(v)}>
+          <SelectTrigger className="w-20" aria-label="Unit"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="cm">cm</SelectItem>
+            <SelectItem value="in">in</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button type="submit">Save</Button>
+      </form>
     </Card>
   );
 }

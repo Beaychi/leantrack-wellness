@@ -1,8 +1,10 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import ExcelJS from "npm:exceljs@4.4.0";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -25,6 +27,26 @@ interface EmailReportRequest {
     water: WaterEntry[];
   };
 }
+
+/** Text from a request must not become markup in the page or email. */
+const escapeHtml = (text: unknown) =>
+  String(text ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Real numbers and short text. `encode` is escapeHtml for the email, which prints these as they are. */
+const cleanReportData = (
+  d: Partial<EmailReportRequest["reportData"]> = {},
+  encode: (text: string) => string = (text) => text,
+): EmailReportRequest["reportData"] => {
+  const list = <T>(rows: T[] | undefined) => (Array.isArray(rows) ? rows.slice(-1000) : []);
+  const num = (v: unknown) => Number(v) || 0;
+  const text = (v: unknown) => encode(String(v ?? "").slice(0, 80));
+  return {
+    weight: list(d.weight).map((w) => ({ date: text(w.date), weight: num(w.weight) })),
+    meals: list(d.meals).map((m) => ({ date: text(m.date), mealsCompleted: num(m.mealsCompleted) })),
+    exercises: list(d.exercises).map((e) => ({ date: text(e.date), name: text(e.name), duration: num(e.duration) })),
+    water: list(d.water).map((w) => ({ date: text(w.date), glasses: num(w.glasses) })),
+  };
+};
 
 const generateExcelReport = async (reportData: EmailReportRequest["reportData"], reportType: string): Promise<Uint8Array> => {
   const workbook = new ExcelJS.Workbook();
@@ -557,14 +579,39 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { email, reportType, reportData, subscriptionId }: EmailReportRequest = await req.json();
+    const body: EmailReportRequest = await req.json();
+    const { email } = body;
+    const reportType = ["weekly", "monthly", "final-export"].includes(body.reportType) ? body.reportType : "weekly";
+    const reportData = cleanReportData(body.reportData);
 
-    console.log(`Sending ${reportType} report to ${email}`);
+    // Only to someone who subscribed, and at most once every 10 minutes. Otherwise this
+    // would be an open mail relay in LeanTrack's name.
+    const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
+    const { data: subscriber, error: lookupError } = await supabase
+      .from("email_subscriptions")
+      .update({ last_on_demand_at: new Date().toISOString() })
+      .eq("email", String(email ?? ""))
+      .or(`last_on_demand_at.is.null,last_on_demand_at.lt.${new Date(Date.now() - 600_000).toISOString()}`)
+      .select("id")
+      .maybeSingle();
+    if (lookupError) throw lookupError;
+    if (!subscriber) {
+      return new Response(JSON.stringify({ error: "Not subscribed, or a report was just sent" }), {
+        status: 403,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+    const subscriptionId = subscriber.id;
 
     const excelBuffer = await generateExcelReport(reportData, reportType);
-    const excelBase64 = btoa(String.fromCharCode(...excelBuffer));
+    // In pieces: a long history has more bytes than one function call accepts.
+    let binary = "";
+    for (let i = 0; i < excelBuffer.length; i += 8192) {
+      binary += String.fromCharCode(...excelBuffer.subarray(i, i + 8192));
+    }
+    const excelBase64 = btoa(binary);
 
-    const html = generateReportHtml(reportData, reportType, email, subscriptionId);
+    const html = generateReportHtml(cleanReportData(reportData, escapeHtml), reportType, email, subscriptionId);
 
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",

@@ -1,83 +1,39 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Clock, Repeat } from "lucide-react";
-import { Exercise } from "@/lib/exercises";
-import { ExerciseTimer } from "./ExerciseTimer";
+import { useId, useState } from "react";
+import { ChevronDown, Play, Shield } from "lucide-react";
+import { exerciseIcon } from "@/components/exercise-icons";
+import { Button } from "@/components/ui/button";
+import type { Exercise } from "@/lib/exercises";
+import { cn } from "@/lib/utils";
 
-interface ExerciseCardProps {
-  exercise: Exercise;
-}
-
-export const ExerciseCard = ({ exercise }: ExerciseCardProps) => {
-  const getCategoryColor = (category: string) => {
-    switch (category) {
-      case 'cardio':
-        return 'bg-secondary/20 text-secondary-foreground';
-      case 'strength':
-        return 'bg-primary/20 text-primary-foreground';
-      case 'office':
-        return 'bg-accent/20 text-accent-foreground';
-      default:
-        return 'bg-muted text-muted-foreground';
-    }
-  };
+/** One line per exercise: what it is, how long, Start. Tap for the rest. */
+export const ExerciseCard = ({ exercise, onStart }: { exercise: Exercise; onStart: (exercise: Exercise) => void }) => {
+  const [open, setOpen] = useState(false);
+  const [noImage, setNoImage] = useState(false);
+  const detailsId = useId();
+  const Icon = exerciseIcon(exercise.id);
 
   return (
-    <Card className="overflow-hidden hover:shadow-md transition-shadow">
-      <div className="aspect-video bg-muted relative">
-        <img
-          src={exercise.imageUrl}
-          alt={exercise.name}
-          className="w-full h-full object-cover"
-        />
-        <Badge className={`absolute top-2 right-2 ${getCategoryColor(exercise.category)}`}>
-          {exercise.category}
-        </Badge>
+    <div>
+      <div className="flex items-center gap-3 p-3">
+        <button onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={detailsId} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+          <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-accent/10 text-accent">
+            {noImage ? <Icon className="h-6 w-6" /> : <img src={exercise.imageUrl} alt="" loading="lazy" onError={() => setNoImage(true)} className="h-full w-full object-cover" />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold leading-snug">{exercise.name}</span>
+            <span className="block text-xs text-muted-foreground">{[exercise.duration, exercise.reps].filter(Boolean).join(" · ")}</span>
+          </span>
+          <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+        </button>
+        <Button size="sm" onClick={() => onStart(exercise)} aria-label={`Start ${exercise.name}`}><Play /> Start</Button>
       </div>
-      
-      <CardContent className="p-4">
-        <h3 className="font-semibold text-lg mb-2">{exercise.name}</h3>
-        <p className="text-sm text-muted-foreground mb-3">{exercise.description}</p>
-
-        <div className="flex items-center gap-4 mb-3 text-sm">
-          <div className="flex items-center gap-1 text-primary">
-            <Clock className="h-4 w-4" />
-            <span>{exercise.duration}</span>
-          </div>
-          {exercise.reps && (
-            <div className="flex items-center gap-1 text-secondary">
-              <Repeat className="h-4 w-4" />
-              <span>{exercise.reps}</span>
-            </div>
-          )}
+      {open && (
+        <div id={detailsId} className="space-y-3 px-3 pb-4 pl-[5.25rem] text-sm">
+          <p>{exercise.description}</p>
+          <p className="text-muted-foreground">Good for: {exercise.benefits.join(", ").toLowerCase()}.</p>
+          <p className="flex gap-2 text-muted-foreground"><Shield className="mt-0.5 h-4 w-4 shrink-0" /> {exercise.safetyNotes}</p>
         </div>
-
-        <div className="space-y-2">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground mb-1">Benefits:</p>
-            <div className="flex flex-wrap gap-1">
-              {exercise.benefits.map((benefit, idx) => (
-                <Badge key={idx} variant="outline" className="text-xs">
-                  {benefit}
-                </Badge>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-muted/50 p-2 rounded-md">
-            <p className="text-xs font-medium text-foreground mb-0.5">Safety Note:</p>
-            <p className="text-xs text-muted-foreground">{exercise.safetyNotes}</p>
-          </div>
-        </div>
-
-        <div className="mt-4">
-          <ExerciseTimer 
-            exerciseId={exercise.id}
-            exerciseName={exercise.name} 
-            defaultDuration={exercise.durationMinutes} 
-          />
-        </div>
-      </CardContent>
-    </Card>
+      )}
+    </div>
   );
 };

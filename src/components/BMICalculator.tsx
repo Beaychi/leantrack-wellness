@@ -1,124 +1,56 @@
-import { useMemo } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Activity, Info } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Card } from "@/components/ui/card";
+import { useStored } from "@/hooks/use-stored";
+import { bmiPosition, calculateBmi } from "@/lib/bmi";
+import { formatHeight, getHeightCm, getProfile } from "@/lib/profile";
 import { getWeightLogs } from "@/lib/storage";
+import { convertWeight } from "@/lib/weight";
 
-interface BMICalculatorProps {
-  heightValue: string;
-  heightInches?: string;
-  heightUnit: "cm" | "ft";
-}
+const BANDS = [
+  { label: "Under", color: "bg-accent" },
+  { label: "Normal", color: "bg-success" },
+  { label: "Over", color: "bg-secondary" },
+  { label: "Obese", color: "bg-destructive" },
+];
 
-const getBMICategory = (bmi: number) => {
-  if (bmi < 18.5) return { label: "Underweight", color: "text-blue-500", position: (bmi / 40) * 100 };
-  if (bmi < 25) return { label: "Normal", color: "text-emerald-500", position: (bmi / 40) * 100 };
-  if (bmi < 30) return { label: "Overweight", color: "text-amber-500", position: (bmi / 40) * 100 };
-  return { label: "Obese", color: "text-red-500", position: Math.min((bmi / 40) * 100, 100) };
-};
+export default function BMICalculator() {
+  const profile = useStored(getProfile);
+  const latest = useStored(getWeightLogs).at(-1);
+  const height = getHeightCm(profile);
 
-export default function BMICalculator({ heightValue, heightInches, heightUnit }: BMICalculatorProps) {
-  const bmiData = useMemo(() => {
-    const weightLogs = getWeightLogs();
-    if (!heightValue || weightLogs.length === 0) return null;
-
-    const latestWeight = weightLogs[weightLogs.length - 1];
-    const weightKg = latestWeight.unit === "lbs" ? latestWeight.weight * 0.453592 : latestWeight.weight;
-
-    let heightCm: number;
-    if (heightUnit === "ft") {
-      const feet = parseFloat(heightValue) || 0;
-      const inches = parseFloat(heightInches || "0") || 0;
-      const totalInches = feet * 12 + inches;
-      heightCm = totalInches * 2.54;
-    } else {
-      heightCm = parseFloat(heightValue);
-    }
-
-    if (!heightCm || heightCm <= 0) return null;
-
-    const heightM = heightCm / 100;
-    const bmi = weightKg / (heightM * heightM);
-
-    return {
-      bmi: Math.round(bmi * 10) / 10,
-      weight: latestWeight.weight,
-      weightUnit: latestWeight.unit,
-      heightDisplay: heightUnit === "ft"
-        ? `${heightValue}'${heightInches || 0}"`
-        : `${heightValue} cm`,
-      category: getBMICategory(bmi),
-    };
-  }, [heightValue, heightInches, heightUnit]);
-
-  if (!bmiData) {
+  if (!latest || !height) {
     return (
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Activity className="h-5 w-5 text-primary" />
-            BMI Calculator
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground text-center py-4">
-            Add your height in profile and log your weight to see your BMI.
-          </p>
-        </CardContent>
+      <Card className="p-4 text-sm text-muted-foreground">
+        {height ? "Log your weight above to see your BMI." : <>Add your height in <Link to="/profile" className="font-medium text-primary underline-offset-4 hover:underline">Profile</Link> to see your BMI.</>}
       </Card>
     );
   }
 
+  const { bmi, band } = calculateBmi(convertWeight(latest.weight, latest.unit, "kg"), height);
+
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Activity className="h-5 w-5 text-primary" />
-          BMI Calculator
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="text-center">
-          <div className={`text-4xl font-bold ${bmiData.category.color}`}>
-            {bmiData.bmi}
+    <Card className="space-y-3 p-4">
+      <div className="flex items-baseline gap-2">
+        <span className="text-3xl font-bold tabular-nums">{bmi.toFixed(1)}</span>
+        <span className="font-semibold">{["Underweight", "Normal", "Overweight", "Obese"][band]}</span>
+        <span className="ml-auto text-xs text-muted-foreground">{formatHeight(profile)}, {latest.weight} {latest.unit}</span>
+      </div>
+      <div>
+        <div className="relative">
+          <div className="flex gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+            {BANDS.map((b) => <span key={b.label} className={`h-2.5 flex-1 ${b.color}`} />)}
           </div>
-          <div className={`text-sm font-medium ${bmiData.category.color}`}>
-            {bmiData.category.label}
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">
-            {bmiData.heightDisplay} · {bmiData.weight} {bmiData.weightUnit}
-          </p>
+          <span
+            className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-foreground bg-background"
+            style={{ left: `${Math.max(3, Math.min(97, bmiPosition(bmi) * 100))}%` }}
+            aria-hidden="true"
+          />
         </div>
-
-        {/* BMI Scale Bar */}
-        <div className="space-y-1">
-          <div className="relative h-3 rounded-full overflow-hidden flex">
-            <div className="flex-1 bg-blue-400" />
-            <div className="flex-1 bg-emerald-400" />
-            <div className="flex-1 bg-amber-400" />
-            <div className="flex-1 bg-red-400" />
-          </div>
-          <div className="relative h-2">
-            <div
-              className="absolute -top-3 w-3 h-3 rounded-full border-2 border-foreground bg-background shadow"
-              style={{ left: `calc(${Math.min(bmiData.category.position, 98)}% - 6px)` }}
-            />
-          </div>
-          <div className="flex justify-between text-[10px] text-muted-foreground mt-1">
-            <span>Under</span>
-            <span>Normal</span>
-            <span>Over</span>
-            <span>Obese</span>
-          </div>
+        <div className="mt-2.5 flex text-center text-xs text-muted-foreground">
+          {BANDS.map((b, i) => <span key={b.label} className={i === band ? "flex-1 font-semibold text-foreground" : "flex-1"}>{b.label}</span>)}
         </div>
-
-        {/* Disclaimer */}
-        <div className="flex gap-2 p-3 rounded-lg bg-muted/50">
-          <Info className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
-            BMI is a rough estimate and doesn't account for muscle mass, bone density, age, gender, or body composition. Athletes and muscular individuals often score higher despite being healthy.
-          </p>
-        </div>
-      </CardContent>
+      </div>
+      <p className="text-xs text-muted-foreground">A rough guide only: BMI can't tell muscle from fat, and doesn't account for age.</p>
     </Card>
   );
 }

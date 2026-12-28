@@ -123,13 +123,14 @@ export const startFastingSession = (protocolId: string, durationHours: number): 
   return session;
 };
 
-export const endFastingSession = (completed: boolean = true, notes?: string) => {
+/** `endedAt` lets a fast that finished while the app was closed be recorded at its real end time. */
+export const endFastingSession = (completed: boolean = true, notes?: string, endedAt: Date = new Date()) => {
   const state = getFastingState();
   
   if (state.currentSession) {
     const session = { ...state.currentSession };
     const startTime = new Date(session.startTime);
-    const endTime = new Date();
+    const endTime = endedAt;
     const actualHours = (endTime.getTime() - startTime.getTime()) / (1000 * 60 * 60);
     
     session.completed = completed && actualHours >= session.targetDurationHours * 0.9; // 90% counts as complete
@@ -170,6 +171,22 @@ export const getFastingProgress = (): { elapsed: number; remaining: number; perc
   const percentage = Math.min(100, (elapsed / totalDuration) * 100);
 
   return { elapsed, remaining, percentage };
+};
+
+export const getProtocolName = (protocolId?: string): string =>
+  FASTING_PROTOCOLS.find((p) => p.id === protocolId)?.name ?? 'Custom';
+
+const PHASES = [
+  { from: 0, name: 'Fed State', description: 'Body using glucose for energy' },
+  { from: 4, name: 'Early Fasting', description: 'Glucose depleting, fat burning starts' },
+  { from: 8, name: 'Fasting State', description: 'Fat burning increasing' },
+  { from: 12, name: 'Ketosis Zone', description: 'Body in full fat-burning mode' },
+  { from: 18, name: 'Deep Ketosis', description: 'Maximum fat burning & autophagy' },
+];
+
+export const getFastingPhase = (elapsedHours: number) => {
+  const index = PHASES.filter((p) => elapsedHours >= p.from).length - 1;
+  return { ...PHASES[Math.max(0, index)], next: PHASES[index + 1] ?? null };
 };
 
 export const formatDuration = (ms: number): { hours: number; minutes: number; seconds: number } => {

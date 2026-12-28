@@ -6,6 +6,10 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+/** Text from a request must not become markup in the page or email. */
+const escapeHtml = (text: unknown) =>
+  String(text ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 const handler = async (req: Request): Promise<Response> => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
@@ -34,8 +38,6 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    console.log(`Unsubscribe request for email: ${email}, id: ${subscriptionId}`);
-
     // Create Supabase client
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -60,9 +62,7 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    console.log(`Successfully unsubscribed: ${email}`);
-
-    return new Response(generateHtmlPage("Unsubscribed Successfully", `You have been unsubscribed from LeanTrack email reports. You will no longer receive weekly or monthly progress reports at ${email}.`, true), {
+    return new Response(generateHtmlPage("Unsubscribed Successfully", `You have been unsubscribed from LeanTrack email reports. You will no longer receive weekly or monthly progress reports${email ? ` at ${escapeHtml(email)}` : ""}.`, true), {
       status: 200,
       headers: { "Content-Type": "text/html", ...corsHeaders },
     });

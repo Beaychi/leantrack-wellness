@@ -201,7 +201,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      remove_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string }
+        Returns: undefined
+      }
+      save_push_subscription: {
+        Args: {
+          p_auth: string
+          p_endpoint: string
+          p_p256dh: string
+          p_settings: Json
+          p_user_agent: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

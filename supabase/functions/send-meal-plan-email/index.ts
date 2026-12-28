@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 
@@ -36,6 +37,20 @@ interface MealPlanEmailRequest {
   country: string;
   plan: DayPlan[];
 }
+
+/** Text from a request must not become markup in the page or email. */
+const escapeHtml = (text: unknown) =>
+  String(text ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Every piece of text in a request, ready to print inside the email. */
+const escapeAll = <T>(value: T): T => {
+  if (typeof value === "string") return escapeHtml(value) as T;
+  if (Array.isArray(value)) return value.map(escapeAll) as T;
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, escapeAll(v)])) as T;
+  }
+  return value;
+};
 
 const mealTypeIcon = (type: string) => {
   switch (type) {
@@ -181,7 +196,21 @@ serve(async (req) => {
       throw new Error("Missing required fields: email and plan");
     }
 
-    const html = generateMealPlanHtml(requestData);
+    if (!Array.isArray(plan) || plan.length > 7) {
+      throw new Error("A plan has at most 7 days");
+    }
+
+    // Only to someone who subscribed; otherwise anyone could send email in LeanTrack's name.
+    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: subscriber } = await supabase.from("email_subscriptions").select("id").eq("email", email).maybeSingle();
+    if (!subscriber) {
+      return new Response(JSON.stringify({ error: "Not subscribed" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const html = generateMealPlanHtml(escapeAll(requestData));
 
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -192,7 +221,7 @@ serve(async (req) => {
       body: JSON.stringify({
         from: "LeanTrack <onboarding@resend.dev>",
         to: [email],
-        subject: `🍽️ Your 7-Day ${country} Meal Plan is Ready!`,
+        subject: `🍽️ Your 7-Day ${String(country).slice(0, 60)} Meal Plan is Ready!`,
         html,
       }),
     });

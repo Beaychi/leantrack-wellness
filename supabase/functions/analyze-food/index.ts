@@ -22,6 +22,14 @@
        );
      }
  
+     // The app sends photos of about 300 KB; anything huge only burns AI credits.
+     if (typeof imageBase64 !== 'string' || imageBase64.length > 3_000_000) {
+       return new Response(
+         JSON.stringify({ error: 'The photo is too large' }),
+         { status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+       );
+     }
+ 
      const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
      if (!LOVABLE_API_KEY) {
        console.error('LOVABLE_API_KEY is not configured');

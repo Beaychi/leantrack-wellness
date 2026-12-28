@@ -1,128 +1,125 @@
 /**
- * Global timer store powered by Zustand with localStorage persistence.
+ * The running workout.
  *
- * Elapsed time is always derived from Date.now() so it stays accurate
- * even when the tab is backgrounded or requestAnimationFrame is throttled.
+ * Time is always derived from timestamps, never from counting ticks, so it stays
+ * right when the phone sleeps, the tab is throttled or the page is reloaded:
+ *   elapsed = elapsedBefore + (paused ? 0 : now - startedAt)
  *
- * Layout of time accounting:
- *   total elapsed = elapsedBefore + (Date.now() - startedAt) / 1000   [while running]
- *   total elapsed = elapsedBefore                                       [while paused]
+ * This store only holds state. src/lib/live-engine.ts reacts to it (notification,
+ * lock-screen card, GPS, saving the finished workout).
  */
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type { HeartSample } from "@/lib/heart-rate";
+import type { Route } from "@/lib/route";
 
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-
-export type TimerType = 'exercise' | 'fasting';
-
-export interface TimerData {
-  type: TimerType;
+export interface Workout {
+  id: string;
+  exerciseId: string;
   name: string;
+  /** Uses GPS for distance and pace */
+  tracksDistance: boolean;
   /** ms timestamp: when the current running segment began */
   startedAt: number;
-  /** Total duration in seconds */
+  /** Goal in seconds; 0 = no time limit */
   totalDuration: number;
-  /** Seconds already elapsed before the current running segment */
+  /** Seconds elapsed before the current running segment */
   elapsedBefore: number;
-  /** Whether the timer is currently paused */
   paused: boolean;
+  distanceM: number;
+  /** Empty unless the user keeps routes */
+  route: Route;
+  /** From a connected watch */
+  heart: HeartSample[];
+}
+
+export interface WorkoutSummary {
+  id: string;
+  exerciseId: string;
+  name: string;
+  seconds: number;
+  distanceM: number;
+  calories: number;
+  reachedGoal: boolean;
+  finishedAt: number;
+  /** Average beats per minute, when a watch was connected */
+  avgHeart: number | null;
 }
 
 interface TimerStore {
-  timer: TimerData | null;
-
-  /** Start (or restart) a timer. */
-  start: (data: Omit<TimerData, 'paused'>) => void;
-  /** Pause a running timer, capturing elapsed so far. */
+  timer: Workout | null;
+  /** The last finished workout, until the user dismisses it */
+  summary: WorkoutSummary | null;
+  start: (w: Pick<Workout, "exerciseId" | "name" | "tracksDistance" | "totalDuration">) => void;
   pause: () => void;
-  /** Resume a paused timer. */
   resume: () => void;
-  /** Completely clear the timer (stop / cancel). */
+  /** A step on the ground; `point` is left out when routes aren't kept */
+  addStep: (metres: number, starts: boolean, point?: [lat: number, lon: number]) => void;
+  addHeart: (bpm: number) => void;
+  setSummary: (summary: WorkoutSummary | null) => void;
   clear: () => void;
-
-  /** Compute current elapsed seconds (safe to call outside React). */
-  getElapsed: () => number;
-  /** Compute current remaining seconds (clamped ≥ 0). */
-  getRemaining: () => number;
-  /** Compute completion percentage 0-100. */
-  getPercentage: () => number;
 }
+
+export const getElapsed = (w: Workout, now = Date.now()): number => {
+  const elapsed = w.elapsedBefore + (w.paused ? 0 : Math.max(0, now - w.startedAt) / 1000);
+  return w.totalDuration > 0 ? Math.min(elapsed, w.totalDuration) : elapsed;
+};
+
+/** null when there is no time limit. */
+export const getRemaining = (w: Workout, now = Date.now()): number | null =>
+  w.totalDuration > 0 ? w.totalDuration - getElapsed(w, now) : null;
+
+export const TIMER_STORAGE_KEY = "leantrack_active_timer";
 
 export const useTimerStore = create<TimerStore>()(
   persist(
     (set, get) => ({
       timer: null,
+      summary: null,
 
-      start: (data) => {
-        const next: TimerData = { ...data, paused: false };
-        set({ timer: next });
-        window.dispatchEvent(new CustomEvent('activeTimerChanged'));
-      },
+      start: (w) =>
+        set({
+          timer: { ...w, id: `w_${Date.now()}`, startedAt: Date.now(), elapsedBefore: 0, paused: false, distanceM: 0, route: [], heart: [] },
+          summary: null,
+        }),
 
       pause: () => {
         const { timer } = get();
         if (!timer || timer.paused) return;
-        const now = Date.now();
-        const currentSegment = (now - timer.startedAt) / 1000;
-        const next: TimerData = {
-          ...timer,
-          elapsedBefore: timer.elapsedBefore + currentSegment,
-          paused: true,
-        };
-        set({ timer: next });
-        window.dispatchEvent(new CustomEvent('activeTimerChanged'));
+        set({ timer: { ...timer, elapsedBefore: getElapsed(timer), paused: true } });
       },
 
       resume: () => {
         const { timer } = get();
-        if (!timer || !timer.paused) return;
-        const next: TimerData = {
-          ...timer,
-          startedAt: Date.now(),
-          paused: false,
-        };
-        set({ timer: next });
-        window.dispatchEvent(new CustomEvent('activeTimerChanged'));
+        if (!timer?.paused) return;
+        set({ timer: { ...timer, startedAt: Date.now(), paused: false } });
       },
 
-      clear: () => {
-        set({ timer: null });
-        window.dispatchEvent(new CustomEvent('activeTimerChanged'));
-      },
-
-      getElapsed: () => {
+      addStep: (metres, starts, point) => {
         const { timer } = get();
-        if (!timer) return 0;
-        if (timer.paused) return timer.elapsedBefore;
-        return timer.elapsedBefore + (Date.now() - timer.startedAt) / 1000;
+        if (!timer || timer.paused) return;
+        let { route } = timer;
+        if (point) {
+          const at: Route[number][number] = [...point, Math.round(getElapsed(timer))];
+          route = starts || route.length === 0 ? [...route, [at]] : [...route.slice(0, -1), [...route.at(-1), at]];
+        }
+        set({ timer: { ...timer, distanceM: timer.distanceM + metres, route } });
       },
 
-      getRemaining: () => {
-        const { timer, getElapsed } = get();
-        if (!timer) return 0;
-        return Math.max(0, timer.totalDuration - getElapsed());
+      addHeart: (bpm) => {
+        const { timer } = get();
+        if (timer && !timer.paused) set({ timer: { ...timer, heart: [...timer.heart, [Math.round(getElapsed(timer)), bpm]] } });
       },
 
-      getPercentage: () => {
-        const { timer, getElapsed } = get();
-        if (!timer) return 0;
-        return Math.min(100, (getElapsed() / timer.totalDuration) * 100);
-      },
+      setSummary: (summary) => set({ summary }),
+      clear: () => set({ timer: null }),
     }),
     {
-      name: 'leantrack_active_timer',
-      // Only persist the timer data blob, not the action functions
-      partialize: (state) => ({ timer: state.timer }),
-      // On rehydrate: if timer was running, reset startedAt to now minus
-      // the elapsed that had accumulated — keeps time correct after a page reload.
-      onRehydrateStorage: () => (state) => {
-        if (!state?.timer) return;
-        const t = state.timer;
-        if (!t.paused) {
-          // Treat the gap since last save as additional elapsed time
-          // by bumping startedAt back so the math stays accurate.
-          // (startedAt is already in the past; nothing needed.)
-        }
-      },
-    }
-  )
+      name: TIMER_STORAGE_KEY,
+      version: 2,
+      // Version 1 stored a different shape that was never actually filled in.
+      migrate: () => ({ timer: null, summary: null }),
+      partialize: ({ timer, summary }) => ({ timer, summary }),
+    },
+  ),
 );

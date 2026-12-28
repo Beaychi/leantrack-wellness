@@ -32,17 +32,29 @@ serve(async (req: Request) => {
       vapidPrivateKey
     );
 
+    // Only our own server functions may send. Without this anyone could message every user.
+    if (req.headers.get('authorization') !== `Bearer ${supabaseServiceKey}`) {
+      return new Response(
+        JSON.stringify({ error: 'Not allowed' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
-    const { title, body, icon, tag, subscriptionId } = await req.json();
+    const { title, body, icon, tag, url, subscriptionId } = await req.json();
+    if (!subscriptionId) {
+      return new Response(
+        JSON.stringify({ error: 'subscriptionId is required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     console.log(`Sending push notification: ${title} - ${body}`);
 
-    let query = supabase.from('push_subscriptions').select('*');
-    if (subscriptionId) {
-      query = query.eq('id', subscriptionId);
-    }
-
-    const { data: subscriptions, error: fetchError } = await query;
+    const { data: subscriptions, error: fetchError } = await supabase
+      .from('push_subscriptions')
+      .select('*')
+      .eq('id', subscriptionId);
 
     if (fetchError) {
       throw new Error('Failed to fetch subscriptions: ' + fetchError.message);
@@ -57,18 +69,16 @@ serve(async (req: Request) => {
 
     console.log(`Found ${subscriptions.length} subscriptions`);
 
-    // Use unique tag with timestamp so multiple notifications stack instead of replacing each other
-    const uniqueTag = `${tag || 'leantrack'}-${Date.now()}`;
-
     const notificationPayload = JSON.stringify({
       title,
       body,
       icon: icon || '/pwa-192x192.png',
-      badge: '/pwa-192x192.png',
-      tag: uniqueTag,
+      badge: '/badge-96x96.png',
+      // Same tag as the app's own reminder, so the phone shows one, not two
+      tag: tag || 'leantrack',
       vibrate: [200, 100, 200],
       requireInteraction: true,
-      data: { url: '/' },
+      data: { url: url || '/' },
     });
 
     let sent = 0;
@@ -86,7 +96,7 @@ serve(async (req: Request) => {
         };
 
         await webpush.sendNotification(pushSubscription, notificationPayload, {
-          TTL: 86400,
+          TTL: 3600, // a lunch reminder is no use hours later
           urgency: 'high',
         });
 

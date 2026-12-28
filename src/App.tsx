@@ -1,103 +1,111 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { useState, useEffect } from "react";
 import { ThemeProvider } from "next-themes";
-import Home from "./pages/Home";
-import Meals from "./pages/Meals";
-import RecipeDetails from "./pages/RecipeDetails";
-import Exercises from "./pages/Exercises";
-import Progress from "./pages/Progress";
-import Profile from "./pages/Profile";
-import Settings from "./pages/Settings";
-import Install from "./pages/Install";
-import NotFound from "./pages/NotFound";
-import { Registration } from "./components/Registration";
-import { BottomNav } from "./components/BottomNav";
-import { getStoredData, getDefaultData, saveStoredData } from "./lib/storage";
+import { BrowserRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { AppShell } from "./components/layout/AppShell";
+import { celebrate } from "./lib/celebrate";
+import { startLiveEngine } from "./lib/live-engine";
+import { startNotificationService } from "./lib/notifications";
+import { pushEvents } from "./lib/push-events";
+import { syncPushDaily } from "./lib/push-notifications";
 import { getRegistration } from "./lib/registration";
-import { startNotificationService, initializeNotificationTracking } from "./lib/notifications";
-import { registerServiceWorker } from "./lib/push-notifications";
-import { stopExerciseTimerNotification, stopFastingTimerNotification } from "./lib/timer-notifications";
+import { getStoredData } from "./lib/storage";
+import { reconnectWatch } from "./lib/watch";
+import { useTimerStore } from "./store/timerStore";
+import Home from "./pages/Home";
+
+const Exercises = lazy(() => import("./pages/Exercises"));
+const Install = lazy(() => import("./pages/Install"));
+const Live = lazy(() => import("./pages/Live"));
+const Meals = lazy(() => import("./pages/Meals"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Progress = lazy(() => import("./pages/Progress"));
+const RecipeDetails = lazy(() => import("./pages/RecipeDetails"));
+const Registration = lazy(() => import("./components/Registration").then((m) => ({ default: m.Registration })));
+const Settings = lazy(() => import("./pages/Settings"));
+const Workout = lazy(() => import("./pages/Workout"));
 
 const queryClient = new QueryClient();
 
-const App = () => {
-  const [showRegistration, setShowRegistration] = useState(false);
+/** Things that can happen on any page: notification taps, celebrations, finished workouts. */
+const AppEvents = () => {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const summary = useTimerStore((s) => s.summary);
 
   useEffect(() => {
-    const data = getStoredData();
-    const registration = getRegistration();
-    if (!data) {
-      saveStoredData(getDefaultData());
-      setShowRegistration(true);
-    } else if (!data.onboardingCompleted || !registration?.registrationCompleted) {
-      setShowRegistration(true);
-    }
-
-    // Register service worker for push notifications
-    registerServiceWorker();
-
-    initializeNotificationTracking();
-
-    if (data?.notificationsEnabled) {
-      startNotificationService({
-        breakfast: data.mealReminders.breakfast,
-        lunch: data.mealReminders.lunch,
-        dinner: data.mealReminders.dinner,
-        bedtime: data.bedtime,
-        wakeupTime: data.wakeupTime || '06:00',
-        movementInterval: data.movementInterval || 45,
-      }, data.movementReminders);
-    }
-  }, []);
-
-  // Listen for service worker timer action messages (from notification buttons)
-  useEffect(() => {
-    const handler = (event: MessageEvent) => {
-      if (event.data?.type === 'TIMER_ACTION') {
-        const { action } = event.data;
-        // Forward to whichever timer is active (ExerciseTimer / FastingTimer listen for this)
-        window.dispatchEvent(new CustomEvent('timerNotificationAction', { detail: { action } }));
-        if (action === 'stop' || action === 'cancel') {
-          stopExerciseTimerNotification();
-          stopFastingTimerNotification();
-        }
-      }
+    const onMessage = ({ data }: MessageEvent) => data?.type === "NAVIGATE" && navigate(data.url);
+    const onMeals = () => {
+      celebrate("All meals completed!", "You've finished every meal planned for today.");
+      pushEvents.allMealsCompleted();
     };
-    navigator.serviceWorker?.addEventListener('message', handler);
-    return () => navigator.serviceWorker?.removeEventListener('message', handler);
-  }, []);
+    const onFast = () => celebrate("Fast complete!", "Amazing discipline. Time to refuel.");
+    navigator.serviceWorker?.addEventListener("message", onMessage);
+    window.addEventListener("allMealsCompleted", onMeals);
+    window.addEventListener("fastCompleted", onFast);
+    return () => {
+      navigator.serviceWorker?.removeEventListener("message", onMessage);
+      window.removeEventListener("allMealsCompleted", onMeals);
+      window.removeEventListener("fastCompleted", onFast);
+    };
+  }, [navigate]);
+
+  // The live screen shows the result itself. Everywhere else, say it was saved.
+  useEffect(() => {
+    if (!summary || pathname === "/live") return;
+    toast.success(summary.reachedGoal ? `${summary.name} complete!` : `${summary.name} saved`, {
+      action: { label: "View", onClick: () => navigate("/live") },
+    });
+  }, [summary]); // eslint-disable-line react-hooks/exhaustive-deps -- once per finished workout, not on every page change
+
+  return null;
+};
+
+const App = () => {
+  const [ready, setReady] = useState(() => !!getStoredData()?.onboardingCompleted && !!getRegistration()?.registrationCompleted);
+
+  useEffect(() => {
+    if (!ready) return;
+    startNotificationService();
+    syncPushDaily();
+    reconnectWatch();
+    return startLiveEngine();
+  }, [ready]);
 
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
-          <Toaster />
-          <Sonner />
+          <Toaster position="top-center" />
           <BrowserRouter>
-            {showRegistration && (
-              <Registration onComplete={() => {
-                setShowRegistration(false);
-                window.location.href = '/';
-              }} />
-            )}
-            <div className={showRegistration ? "hidden" : ""}>
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/meals" element={<Meals />} />
-                <Route path="/recipe/:mealId" element={<RecipeDetails />} />
-                <Route path="/exercises" element={<Exercises />} />
-                <Route path="/progress" element={<Progress />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/settings" element={<Settings />} />
-                <Route path="/install" element={<Install />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-              <BottomNav />
-            </div>
+            <Suspense fallback={null}>
+              {!ready ? (
+                <Registration onComplete={() => setReady(true)} />
+              ) : (
+                <>
+                  <AppEvents />
+                  <Routes>
+                    <Route path="/live" element={<Live />} />
+                    <Route element={<AppShell />}>
+                      <Route path="/" element={<Home />} />
+                      <Route path="/meals" element={<Meals />} />
+                      <Route path="/recipe/:mealId" element={<RecipeDetails />} />
+                      <Route path="/exercises" element={<Exercises />} />
+                      <Route path="/workout/:id" element={<Workout />} />
+                      <Route path="/progress" element={<Progress />} />
+                      <Route path="/profile" element={<Profile />} />
+                      <Route path="/settings" element={<Settings />} />
+                      <Route path="/install" element={<Install />} />
+                      <Route path="*" element={<NotFound />} />
+                    </Route>
+                  </Routes>
+                </>
+              )}
+            </Suspense>
           </BrowserRouter>
         </TooltipProvider>
       </QueryClientProvider>
