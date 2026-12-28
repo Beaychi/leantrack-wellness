@@ -8,6 +8,13 @@
       "when": 1798426467862,
       "tag": "0000_secure_food_entry_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798426638380,
+      "tag": "0001_secure_food_entry_writes",
+      "breakpoints": true
     }
   ]
 }
