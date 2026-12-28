@@ -16,7 +16,8 @@ DECLARE
 BEGIN
   IF p_endpoint IS NULL OR p_endpoint !~ '^https://' OR length(p_endpoint) > 1000
      OR coalesce(length(p_p256dh), 0) NOT BETWEEN 1 AND 200
-     OR coalesce(length(p_auth), 0) NOT BETWEEN 1 AND 100 THEN
+     OR coalesce(length(p_auth), 0) NOT BETWEEN 1 AND 100
+     OR jsonb_typeof(p_settings) IS DISTINCT FROM 'object' THEN
     RAISE EXCEPTION 'invalid subscription' USING ERRCODE = '22023';
   END IF;
   FOREACH k IN ARRAY ARRAY['breakfast_time', 'lunch_time', 'dinner_time', 'bedtime', 'wakeup_time'] LOOP

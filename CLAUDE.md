@@ -42,7 +42,7 @@ Routes are defined in [src/App.tsx](src/App.tsx):
 - `/profile`, `/settings`, `/install`
 
 ### Business Logic
-The `src/lib/` directory contains all non-UI logic: diet/exercise data (`dietPlan.ts`, `exercises.ts`), notification scheduling (`notifications.ts`, `push-notifications.ts`, `fasting-notifications.ts`), data export (`export-data.ts`), the built-in meal plan used when the AI planner is unavailable (`local-plan.ts`), and the "I cheated" rules (`violations.ts`, the only copy).
+The `src/lib/` directory contains all non-UI logic: diet/exercise data (`dietPlan.ts`, `exercises.ts`), notification scheduling (`notifications.ts`, `push-notifications.ts`, `fasting-notifications.ts`), data export (`export-data.ts`), making a meal plan in the background, whichever page is open (`plan-job.ts`), the built-in meal plan used when the AI planner is unavailable (`local-plan.ts`), and the "I cheated" rules (`violations.ts`, the only copy).
 
 ### Component Structure
 - `src/components/ui/` — shadcn-ui primitives (do not modify these manually; regenerate via shadcn CLI if needed)
@@ -56,12 +56,14 @@ The `src/lib/` directory contains all non-UI logic: diet/exercise data (`dietPla
 The service worker ([src/sw.ts](src/sw.ts)) handles offline capability and push notifications. `vite-plugin-pwa` injects it at build time. Notification logic is split across several files in `src/lib/` by feature domain.
 
 ### Live activities
-[src/lib/live-engine.ts](src/lib/live-engine.ts) is started once in `App.tsx` and runs workouts and fasts whichever page is open: tray notification (`timer-notifications.ts`), lock-screen card (`lock-screen.ts`), GPS (`geo-tracker.ts`), heart rate (`watch.ts`), and saving the result once. State is in [src/store/timerStore.ts](src/store/timerStore.ts); time is always worked out from timestamps, never by counting ticks.
+[src/lib/live-engine.ts](src/lib/live-engine.ts) is started once in `App.tsx` and runs workouts and fasts whichever page is open: tray notification and lock-screen text (`timer-notifications.ts`), lock-screen card (`lock-screen.ts`), GPS (`geo-tracker.ts`), heart rate (`watch.ts`), and saving the result once. State is in [src/store/timerStore.ts](src/store/timerStore.ts); time is always worked out from timestamps, never by counting ticks.
+
+iPhones ignore notification tags, so every "update" piles up as another alert. Never re-post a notification without checking `updatesInPlace()`; on iPhone the lock-screen card is the only live display. Text on that card must not contain a running time, because the phone runs that clock itself.
 
 Limits of the web platform, so nobody spends time on them: web apps can't create iPhone Live Activities or Android Live Updates (the lock-screen card uses the media player instead), can't scan for Bluetooth devices without a tap, have no Bluetooth at all on iPhone, and get no GPS while the screen is off.
 
 ### Backend
-Functions are in `supabase/functions/`, one self-contained `index.ts` each. Browsers save their push subscription only through the `save_push_subscription` / `remove_push_subscription` SQL functions. `send-push-notification` accepts only the service role. The scheduled functions can be called by anyone, so they must stay safe to call twice.
+Functions are in `supabase/functions/`, one self-contained `index.ts` each. The database gets migrations from both `supabase/migrations/` and Lovable's `drizzle/migrations/`; read both before changing a policy. Call `supabase.rpc(...)` directly: stored in a variable, it loses its client and always throws. Browsers save their push subscription only through the `save_push_subscription` / `remove_push_subscription` SQL functions. `send-push-notification` accepts only the service role. The scheduled functions can be called by anyone, so they must stay safe to call twice.
 
 ### Styling
 Tailwind CSS with HSL CSS variables for theming (dark mode via class strategy). Custom animation keyframes defined in [tailwind.config.ts](tailwind.config.ts). Path alias `@` maps to `./src`.

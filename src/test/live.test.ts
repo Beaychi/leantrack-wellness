@@ -4,7 +4,7 @@ import { endFastingSession, getFastingPhase, getFastingState, startFastingSessio
 import { createDistanceFilter } from "@/lib/geo-tracker";
 import { finishWorkout } from "@/lib/live-engine";
 import { getStoredData } from "@/lib/storage";
-import { describeWorkout } from "@/lib/timer-notifications";
+import { describeForLockScreen, describeWorkout } from "@/lib/timer-notifications";
 import { goalProgress } from "@/lib/weight";
 import { estimateCalories, formatClock, formatHours, formatPace } from "@/lib/workout-metrics";
 import { getElapsed, getRemaining, useTimerStore } from "@/store/timerStore";
@@ -76,16 +76,38 @@ describe("finishing", () => {
   });
 });
 
-it("notification text has the time, stats and end time", () => {
+it("live text has the stats and end time", () => {
   start();
   useTimerStore.getState().addStep(1000, false);
   after(600);
-  const text = describeWorkout(timer());
-  expect(text.title).toBe("Walking · 20:00 left");
-  expect(text.stats).toBe("1.00 km · 10:00 /km · ~50 kcal");
-  expect(text.ends).toMatch(/10:30/);
+  expect(describeWorkout(timer())).toMatchObject({ remaining: 1200, stats: "1.00 km · 10:00 /km · ~50 kcal", ends: expect.stringMatching(/10:30/) });
   useTimerStore.getState().pause();
-  expect(describeWorkout(timer())).toMatchObject({ title: "Walking paused · 20:00", ends: null });
+  expect(describeWorkout(timer()).ends).toBeNull();
+});
+
+describe("lock-screen text", () => {
+  const text = (seconds: number) => {
+    after(seconds);
+    const { title, subtitle, lap } = describeForLockScreen(timer());
+    return [title, subtitle, Math.round(lap * 100)];
+  };
+  it("shows distance, pace, calories and how far round the track", () => {
+    start();
+    expect(text(5)).toEqual(["Walking · 0 m", "0 kcal · 0% done", 0]);
+    useTimerStore.getState().addStep(1240, false);
+    expect(text(754)).toEqual(["Walking · 1.24 km", "10:08 /km · 63 kcal · 41% done", 42]);
+    useTimerStore.getState().pause();
+    expect(text(900)[0]).toBe("Walking paused · 1.24 km");
+  });
+  it("starts a new lap every ten minutes without a goal", () => {
+    start(0);
+    expect(text(300)).toEqual(["Walking · 0 m", "25 kcal", 50]);
+    expect(text(660)[2]).toBe(10);
+  });
+  it("leaves distance out when there is none", () => {
+    useTimerStore.getState().start({ exerciseId: "planks", name: "Planks", tracksDistance: false, totalDuration: 120 });
+    expect(text(60)).toEqual(["Planks", "3 kcal · 50% done", 50]);
+  });
 });
 
 describe("GPS", () => {

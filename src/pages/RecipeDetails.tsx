@@ -6,11 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { findBlocked } from "@/lib/local-plan";
 import { getAllergyKeywords, getMealPlan } from "@/lib/meal-plan";
+import { getCurrentDayNumber, getDefaultData, getStoredData } from "@/lib/storage";
 
 export default function RecipeDetails() {
   const { mealId } = useParams();
   const navigate = useNavigate();
-  const meal = getMealPlan()?.plan.flatMap((d) => d.meals).find((m) => m.id === mealId);
+  const day = getMealPlan()?.plan.find((d) => d.meals.some((m) => m.id === mealId));
+  const locked = !!day && day.day > getCurrentDayNumber((getStoredData() ?? getDefaultData()).startDate);
+  const meal = locked ? undefined : day?.meals.find((m) => m.id === mealId);
   const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/meals", { replace: true }));
 
   const back = (
@@ -24,7 +27,7 @@ export default function RecipeDetails() {
       <>
         <PageHeader tone="secondary" title="Recipe" leading={back} />
         <PageBody>
-          <p className="text-muted-foreground">This meal isn't in your current plan any more.</p>
+          <p className="text-muted-foreground">{locked ? `This meal opens on day ${day.day} of your plan.` : "This meal isn't in your current plan any more."}</p>
           <Button onClick={() => navigate("/meals")}>Go to meals</Button>
         </PageBody>
       </>

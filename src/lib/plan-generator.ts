@@ -12,18 +12,38 @@ export interface MealPreferences {
   prepTime: string;
 }
 
-export type PlanResult = "ai" | "builtin" | "none";
+/** Seconds on screen before giving up on the AI. */
+const AI_PATIENCE = 60;
 
-const AI_TIMEOUT_MS = 60_000;
+/**
+ * A phone freezes an app you leave, and its connection usually dies with it. Time
+ * away doesn't count as the AI being slow, but after a freeze there's little point
+ * in waiting long for an answer that was probably lost.
+ */
+const waitForAI = <T,>(answer: Promise<T>): Promise<T> => {
+  let timer: number;
+  const patience = new Promise<never>((_, reject) => {
+    let left = AI_PATIENCE;
+    let last = Date.now();
+    timer = window.setInterval(() => {
+      if (Date.now() - last > 5000) left = Math.min(left, 10);
+      last = Date.now();
+      if (document.visibilityState === "visible" && --left <= 0) reject(new Error("timeout"));
+    }, 1000);
+  });
+  return Promise.race([answer, patience]).finally(() => window.clearInterval(timer));
+};
 
-const askAI = async (country: string, allergies: string[], mealTypes: string[], preferences: MealPreferences): Promise<DynamicDayPlan[] | null> => {
+const planCountry = () => getRegistration()?.country || "Nigeria";
+
+/** null when the AI planner can't be used. */
+export const askAI = async (preferences: MealPreferences, mealTypes: string[]): Promise<DynamicDayPlan[] | null> => {
   try {
-    const { data, error } = await Promise.race([
+    const { data, error } = await waitForAI(
       supabase.functions.invoke("generate-meal-plan", {
-        body: { country, allergies, schedule: getRegistration()?.schedule, mealTypes, preferences },
+        body: { country: planCountry(), allergies: getAllergyKeywords(), schedule: getRegistration()?.schedule, mealTypes, preferences },
       }),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), AI_TIMEOUT_MS)),
-    ]);
+    );
     return error ? null : normalizePlan(data?.plan);
   } catch {
     return null;
@@ -40,27 +60,21 @@ const emailPlan = (plan: MealPlanData) => {
     .catch(() => undefined); // The plan is saved on the device either way.
 };
 
+export const saveAiPlan = (plan: DynamicDayPlan[]) => {
+  const saved: MealPlanData = { country: planCountry(), allergies: getAllergyKeywords(), plan, generatedAt: new Date().toISOString(), source: "ai" };
+  saveMealPlan(saved);
+  emailPlan(saved);
+};
+
 /**
- * Makes and saves a 7-day plan. Falls back to the app's own Nigerian recipes when
- * the AI planner can't be used. "none" means every built-in recipe clashes with the
+ * The app's own Nigerian recipes. False means every one of them clashes with the
  * user's allergies, and the old plan is left alone.
  */
-export const createMealPlan = async (preferences: MealPreferences, mealTypes: string[], useAI: boolean): Promise<PlanResult> => {
-  const country = getRegistration()?.country || "Nigeria";
+export const saveBuiltInPlan = (preferences: MealPreferences, mealTypes: string[]): boolean => {
   const allergies = getAllergyKeywords();
-  const generatedAt = new Date().toISOString();
-
-  const aiPlan = useAI ? await askAI(country, allergies, mealTypes, preferences) : null;
-  if (aiPlan) {
-    const saved: MealPlanData = { country, allergies, plan: aiPlan, generatedAt, source: "ai" };
-    saveMealPlan(saved);
-    emailPlan(saved);
-    return "ai";
-  }
-
   const times = (getStoredData() ?? getDefaultData()).mealReminders;
   const plan = buildLocalPlan({ mealTypes, avoid: allergies, dietPreference: preferences.dietPreference, times });
-  if (!plan) return "none";
-  saveMealPlan({ country: "Nigeria", allergies, plan, generatedAt, source: "builtin" });
-  return "builtin";
+  if (!plan) return false;
+  saveMealPlan({ country: "Nigeria", allergies, plan, generatedAt: new Date().toISOString(), source: "builtin" });
+  return true;
 };

@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { AlertTriangle, Check, ChevronDown, Moon, Sun, Sunrise, UtensilsCrossed } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Lock, Moon, Sun, Sunrise, UtensilsCrossed } from "lucide-react";
 import { Link } from "react-router-dom";
 import { FoodEntryDialog } from "@/components/FoodEntryDialog";
 import { Button } from "@/components/ui/button";
@@ -16,10 +16,12 @@ interface DynamicMealCardProps {
   meal: DynamicMeal;
   /** Only today's meals can be ticked off; other days are for reading */
   isToday?: boolean;
+  /** A day that hasn't come yet: shown, but can't be opened */
+  locked?: boolean;
 }
 
 /** One line per meal. Tap the circle to tick it off, tap the name for the rest. */
-export const DynamicMealCard = ({ meal, isToday = true }: DynamicMealCardProps) => {
+export const DynamicMealCard = ({ meal, isToday = true, locked = false }: DynamicMealCardProps) => {
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   const data = useStored(getStoredData);
@@ -28,6 +30,19 @@ export const DynamicMealCard = ({ meal, isToday = true }: DynamicMealCardProps) 
   const allergens = findBlocked(meal, getAllergyKeywords());
   const Icon = ICONS[meal.type] ?? UtensilsCrossed;
   const n = meal.nutritionalInfo;
+
+  if (locked) {
+    return (
+      <div className="flex items-center gap-3 p-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"><Icon className="h-5 w-5" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold leading-snug">{meal.name}</span>
+          <span className="block text-xs text-muted-foreground"><span className="capitalize">{meal.type}</span> · {meal.time} · {n.calories} kcal</span>
+        </span>
+        <Lock className="h-4 w-4 shrink-0 text-muted-foreground" aria-label="Locked until its day" />
+      </div>
+    );
+  }
 
   return (
     <div>

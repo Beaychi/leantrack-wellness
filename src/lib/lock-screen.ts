@@ -4,14 +4,19 @@
  * Web apps can't create iPhone Live Activities or Android "Live Updates"; those are
  * for native apps only. What both systems do show on the lock screen for a web app
  * is the media player card. So the workout plays an inaudible loop and publishes
- * its own title, picture, progress bar and pause button. The phone moves the
- * progress bar itself, and the running audio stops it from freezing the app.
+ * its own title, picture, progress bar and pause button. The phone runs the clock on
+ * that card by itself, so the text never contains a time: it would freeze between
+ * updates and contradict the real one. The audio also keeps the app from being frozen.
  */
 import { useLiveStatus } from "@/store/liveStore";
+import { figurePath } from "./figures";
 
 interface Card {
   title: string;
   subtitle: string;
+  exerciseId: string;
+  /** How far round the track, 0 to 1 */
+  lap: number;
   /** Seconds; 0 = no limit */
   duration: number;
   position: number;
@@ -26,8 +31,8 @@ interface Handlers {
 
 let audio: HTMLAudioElement | null = null;
 let handlers: Handlers | null = null;
-let artwork = "";
-let artworkKey = "";
+let shown = "";
+let clock: { duration: number; position: number; since: number; paused: boolean } | null = null;
 
 /**
  * 10 s of a 30 Hz tone at about -60 dB: far too quiet and low for a phone speaker,
@@ -56,34 +61,65 @@ const createQuietLoop = (): string => {
 
 const cssColor = (name: string) => `hsl(${getComputedStyle(document.documentElement).getPropertyValue(name).trim()})`;
 
-/** Progress ring in the app's own colours; also used as the tray notification's picture. */
-export const drawRing = (fraction: number, label: string, caption: string, size = 512): string => {
+/** Corner to corner once round, clockwise from the middle of the top. */
+const trackPath = (size: number, inset: number, radius: number) => {
+  const near = inset;
+  const far = size - inset;
+  const r = radius;
+  return `M${size / 2} ${near}H${far - r}A${r} ${r} 0 0 1 ${far} ${near + r}V${far - r}A${r} ${r} 0 0 1 ${far - r} ${far}H${near + r}A${r} ${r} 0 0 1 ${near} ${far - r}V${near + r}A${r} ${r} 0 0 1 ${near + r} ${near}Z`;
+};
+
+/**
+ * LeanTrack's own picture: the edge is a running track, the coral lane is how far round
+ * you are, and the dot is you. Used on the lock screen and in Android's notification.
+ */
+export const drawTrack = (exerciseId: string, lap: number, size = 512): string => {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const c = canvas.getContext("2d");
   if (!c) return "";
-  const mid = size / 2;
-  const width = size * 0.07;
-  c.fillStyle = cssColor("--primary");
-  c.fillRect(0, 0, size, size);
-  c.lineWidth = width;
-  c.lineCap = "round";
-  c.strokeStyle = "rgba(255,255,255,0.25)";
-  c.beginPath();
-  c.arc(mid, mid, size * 0.38, 0, Math.PI * 2);
-  c.stroke();
-  if (fraction > 0) {
-    c.strokeStyle = cssColor("--secondary");
-    c.beginPath();
-    c.arc(mid, mid, size * 0.38, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, fraction));
-    c.stroke();
-  }
+  c.scale(size / 512, size / 512);
+
+  const sky = c.createLinearGradient(0, 0, 512, 512);
+  sky.addColorStop(0, cssColor("--primary"));
+  sky.addColorStop(1, cssColor("--accent"));
+  c.fillStyle = sky;
+  c.fillRect(0, 0, 512, 512);
+
+  const d = trackPath(512, 62, 130);
+  const lane = new Path2D(d);
+  c.lineWidth = 60;
+  c.strokeStyle = "rgba(255,255,255,0.2)";
+  c.stroke(lane);
+  c.lineWidth = 4;
+  c.strokeStyle = "rgba(255,255,255,0.35)";
+  c.stroke(new Path2D(trackPath(512, 26, 166)));
+  c.stroke(new Path2D(trackPath(512, 98, 94)));
+
+  const ruler = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  ruler.setAttribute("d", d);
+  const length = ruler.getTotalLength();
+  const done = Math.min(1, Math.max(0, lap)) * length;
+  const you = ruler.getPointAtLength(done);
+  c.lineWidth = 60;
+  c.strokeStyle = cssColor("--secondary");
+  c.setLineDash([done, length]);
+  c.stroke(lane);
+  c.setLineDash([]);
   c.fillStyle = "#fff";
-  c.textAlign = "center";
-  c.font = `800 ${size * 0.25}px "Plus Jakarta Sans", system-ui, sans-serif`;
-  c.fillText(label, mid, mid + size * 0.06, size * 0.6);
-  c.font = `600 ${size * 0.085}px "Plus Jakarta Sans", system-ui, sans-serif`;
-  c.fillText(caption, mid, mid + size * 0.18, size * 0.5);
+  c.fillRect(251, 32, 10, 60); // the start line
+  c.beginPath();
+  c.arc(you.x, you.y, 42, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = cssColor("--secondary");
+  c.beginPath();
+  c.arc(you.x, you.y, 22, 0, Math.PI * 2);
+  c.fill();
+
+  c.fillStyle = "#fff";
+  c.translate(256 - 12 * 10, 256 - 12.5 * 10);
+  c.scale(10, 10);
+  c.fill(new Path2D(figurePath(exerciseId)));
   return canvas.toDataURL("image/png");
 };
 
@@ -100,6 +136,17 @@ const play = async () => {
   }
 };
 
+const showPosition = () => {
+  if (!clock) return;
+  const { duration, since, paused } = clock;
+  const position = Math.min(duration, clock.position + (paused ? 0 : (Date.now() - since) / 1000));
+  try {
+    navigator.mediaSession.setPositionState({ duration, position, playbackRate: 1 });
+  } catch {
+    // This browser has no lock-screen clock.
+  }
+};
+
 /** Call from a tap where possible: browsers only start audio after one. */
 export const startLockScreen = (h: Handlers) => {
   if (!("mediaSession" in navigator)) return;
@@ -107,6 +154,9 @@ export const startLockScreen = (h: Handlers) => {
   if (audio) return;
   audio = new Audio(createQuietLoop());
   audio.loop = true;
+  // Every time the loop starts over, the phone takes its clock back to zero.
+  audio.addEventListener("seeked", showPosition);
+  audio.addEventListener("playing", showPosition);
   const on = (action: MediaSessionAction, fn: (() => void) | null) => {
     try {
       navigator.mediaSession.setActionHandler(action, fn);
@@ -120,31 +170,27 @@ export const startLockScreen = (h: Handlers) => {
   play();
 };
 
-export const updateLockScreen = ({ title, subtitle, duration, position, paused }: Card) => {
+export const updateLockScreen = ({ title, subtitle, exerciseId, lap, duration, position, paused }: Card) => {
   if (!audio) return;
   if (paused && !audio.paused) audio.pause();
   if (!paused && audio.paused && useLiveStatus.getState().lockScreen === "on") play();
 
-  const minutes = Math.ceil((duration > 0 ? duration - position : position) / 60);
-  const key = `${minutes}|${paused}|${duration}`;
-  if (key !== artworkKey) {
-    artworkKey = key;
-    artwork = drawRing(duration > 0 ? position / duration : 0, String(minutes), paused ? "paused" : duration > 0 ? "min left" : "min");
+  // Setting it again makes the card flicker, so only when it says something new.
+  const text = `${title}|${subtitle}|${Math.round(lap * 50)}`;
+  if (text !== shown) {
+    shown = text;
+    const artwork = drawTrack(exerciseId, lap);
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title,
+      artist: subtitle,
+      album: "LeanTrack",
+      artwork: artwork ? [{ src: artwork, sizes: "512x512", type: "image/png" }] : [],
+    });
   }
-  navigator.mediaSession.metadata = new MediaMetadata({
-    title,
-    artist: subtitle,
-    album: "LeanTrack",
-    artwork: artwork ? [{ src: artwork, sizes: "512x512", type: "image/png" }] : [],
-  });
   navigator.mediaSession.playbackState = paused ? "paused" : "playing";
-  try {
-    navigator.mediaSession.setPositionState(
-      duration > 0 ? { duration, position: Math.min(position, duration), playbackRate: 1 } : { duration: Infinity, position, playbackRate: 1 },
-    );
-  } catch {
-    // Some browsers don't accept an endless duration; the title still shows the time.
-  }
+  // An endless duration makes iPhones show "Live" instead of a clock, so without a goal the bar fills once an hour.
+  clock = { duration: duration || (Math.floor(position / 3600) + 1) * 3600, position, since: Date.now(), paused };
+  showPosition();
 };
 
 export const stopLockScreen = () => {
@@ -153,7 +199,8 @@ export const stopLockScreen = () => {
   URL.revokeObjectURL(audio.src);
   audio.removeAttribute("src");
   audio = null;
-  artworkKey = "";
+  shown = "";
+  clock = null;
   navigator.mediaSession.metadata = null;
   navigator.mediaSession.playbackState = "none";
   useLiveStatus.setState({ lockScreen: "off" });

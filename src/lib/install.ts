@@ -12,6 +12,9 @@ export const isStandalone = () =>
 export const isIOS = () =>
   /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
+/** Safari on a Mac, and every browser on an iPhone or iPad. */
+export const isAppleBrowser = () => isIOS() || navigator.vendor === "Apple Computer, Inc.";
+
 export const useInstall = create<{ prompt: BeforeInstallPromptEvent | null; installed: boolean }>()(() => ({
   prompt: null,
   installed: false,

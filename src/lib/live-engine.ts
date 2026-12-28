@@ -12,14 +12,14 @@ import { checkFastingNotifications, notifyFastComplete } from "./fasting-notific
 import { startGeoTracking, stopGeoTracking, type Step } from "./geo-tracker";
 import { averageHeart } from "./heart-rate";
 import { startLockScreen, stopLockScreen, updateLockScreen } from "./lock-screen";
-import { canNotify, requestNotificationPermission } from "./notifications";
+import { canNotify, requestNotificationPermission, updatesInPlace } from "./notifications";
 import { computeSplits } from "./route";
 import { playSound, speak } from "./sounds";
 import { getStoredData, logExerciseCompletion } from "./storage";
 import {
   clearFastingNotification,
   clearWorkoutNotification,
-  describeWorkout,
+  describeForLockScreen,
   showFastingNotification,
   showWorkoutDone,
   showWorkoutNotification,
@@ -38,6 +38,8 @@ let fastingDismissed = "";
 let lastFastingUpdate = 0;
 let halfwayBuzzedFor = "";
 let lastHeartAt = 0;
+let lastLockScreenAt = 0;
+const LOCK_SCREEN_EVERY_MS = 4500;
 /** Every 5th tick. Just under 5 s, because ticks can come a few milliseconds early. */
 const HEART_EVERY_MS = 4500;
 
@@ -151,12 +153,11 @@ const syncDevice = (timer: Workout | null) => {
 };
 
 const refreshLockScreen = (timer: Workout) => {
-  const { title, stats, ends, elapsed } = describeWorkout(timer);
+  lastLockScreenAt = Date.now();
   updateLockScreen({
-    title,
-    subtitle: ends ? `${stats} · ends ${ends}` : stats,
+    ...describeForLockScreen(timer),
     duration: timer.totalDuration,
-    position: elapsed,
+    position: getElapsed(timer),
     paused: timer.paused,
   });
 };
@@ -176,8 +177,8 @@ const tickWorkout = () => {
     useTimerStore.getState().addHeart(bpm);
   }
   if (!workoutDismissed) showWorkoutNotification(timer);
-  // The phone moves the lock-screen progress bar itself; the text only needs a nudge.
-  if (Math.floor(getElapsed(timer)) % 5 === 0) refreshLockScreen(timer);
+  // The phone runs the lock-screen clock itself; the numbers beside it need a nudge.
+  if (Date.now() - lastLockScreenAt >= LOCK_SCREEN_EVERY_MS) refreshLockScreen(timer);
   if (remaining !== null && timer.totalDuration >= 240 && halfwayBuzzedFor !== timer.id && remaining <= timer.totalDuration / 2) {
     halfwayBuzzedFor = timer.id;
     buzz([120, 80, 120]);
@@ -261,6 +262,11 @@ export const startLiveEngine = (): (() => void) => {
   if (timer) {
     syncDevice(timer);
     refreshLockScreen(timer);
+  }
+  // Versions before 29 December 2026 left piles of these on iPhones.
+  if (!updatesInPlace()) {
+    clearWorkoutNotification();
+    clearFastingNotification();
   }
   tick();
 

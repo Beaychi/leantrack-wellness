@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Flame, Settings, UtensilsCrossed } from "lucide-react";
+import { Check, Flame, Loader2, Settings, UtensilsCrossed } from "lucide-react";
 import { Link } from "react-router-dom";
 import { CheatLogDialog } from "@/components/CheatLogDialog";
 import { DailyHistoryDialog } from "@/components/DailyHistoryDialog";
@@ -19,6 +19,7 @@ import { useStored } from "@/hooks/use-stored";
 import { shiftKey, todayKey } from "@/lib/date";
 import { exercises, type Exercise } from "@/lib/exercises";
 import { getMealPlan } from "@/lib/meal-plan";
+import { usePlanJob } from "@/lib/plan-job";
 import { getProfile } from "@/lib/profile";
 import { getCurrentDayNumber, getDefaultData, getStoredData, getStreak } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,7 @@ export default function Home() {
   const data = useStored(getStoredData) ?? getDefaultData();
   const plan = useStored(getMealPlan);
   const { fullName } = useStored(getProfile);
+  const makingPlan = usePlanJob((s) => !!s.job);
 
   const dayNumber = getCurrentDayNumber(data.startDate);
   const streak = getStreak(data);
@@ -107,6 +109,11 @@ export default function Home() {
             >
               {meals.length > 0 ? (
                 <Card className="divide-y">{meals.map((meal) => <DynamicMealCard key={meal.id} meal={meal} />)}</Card>
+              ) : makingPlan ? (
+                <Card className="flex items-center gap-4 border-dashed p-4" role="status">
+                  <Loader2 className="h-8 w-8 shrink-0 animate-spin text-secondary" />
+                  <p className="flex-1 text-sm text-muted-foreground">Making your meal plan. We'll tell you when it's ready.</p>
+                </Card>
               ) : (
                 <Card className="flex items-center gap-4 border-dashed p-4">
                   <UtensilsCrossed className="h-8 w-8 shrink-0 text-secondary" />

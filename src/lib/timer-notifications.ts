@@ -1,13 +1,14 @@
 /**
- * Live notifications in the notification tray.
+ * What a running activity looks like in words and numbers, and its live notification.
  *
  * One notification per activity, replaced in place. The text always includes the
  * end time, so it is still right if the phone pauses the app between updates.
+ * iPhones can't replace a notification, so there the lock-screen card does this job.
  */
 import { getFastingPhase, getFastingProgress, getFastingState, getProtocolName } from "./fasting";
 import { averageHeart, caloriesFromHeart } from "./heart-rate";
-import { closeNotification, showAppNotification } from "./notifications";
-import { drawRing } from "./lock-screen";
+import { closeNotification, showAppNotification, updatesInPlace } from "./notifications";
+import { drawTrack } from "./lock-screen";
 import { useWatch } from "./watch";
 import { estimateCalories, formatClock, formatDistance, formatHours, formatPace, formatTimeOfDay } from "./workout-metrics";
 import { getElapsed, getRemaining, type Workout, type WorkoutSummary } from "@/store/timerStore";
@@ -18,11 +19,11 @@ export const FASTING_TAG = "leantrack-fasting-timer";
 let icon = "";
 let iconKey = "";
 
-const ringIcon = (fraction: number, label: string, caption: string) => {
-  const key = `${Math.round(fraction * 50)}|${label}|${caption}`;
+const trackIcon = (exerciseId: string, lap: number) => {
+  const key = `${exerciseId}|${Math.round(lap * 50)}`;
   if (key !== iconKey) {
     iconKey = key;
-    icon = drawRing(fraction, label, caption, 192);
+    icon = drawTrack(exerciseId, lap, 192);
   }
   return icon;
 };
@@ -44,28 +45,46 @@ export const describeWorkout = (w: Workout, now = Date.now()) => {
     `~${workoutCalories(w, elapsed)} kcal`,
     bpm && !w.paused && `${bpm} bpm`,
   ].filter(Boolean).join(" · ");
-  const time = formatClock(remaining ?? elapsed);
+  return { elapsed, remaining, stats, ends: remaining === null || w.paused ? null : formatTimeOfDay(now + remaining * 1000) };
+};
+
+/** Without a goal, a lap takes ten minutes. */
+const LAP_SECONDS = 600;
+
+/** For a locked phone: never a running time (see lock-screen.ts). */
+export const describeForLockScreen = (w: Workout, now = Date.now()) => {
+  const elapsed = getElapsed(w, now);
+  const { bpm } = useWatch.getState();
+  const lap = w.totalDuration > 0 ? elapsed / w.totalDuration : (elapsed % LAP_SECONDS) / LAP_SECONDS;
   return {
-    elapsed,
-    remaining,
-    stats,
-    title: w.paused ? `${w.name} paused · ${time}` : `${w.name} · ${time}${remaining === null ? "" : " left"}`,
-    ends: remaining === null || w.paused ? null : formatTimeOfDay(now + remaining * 1000),
+    title: [w.paused ? `${w.name} paused` : w.name, w.tracksDistance && formatDistance(w.distanceM)].filter(Boolean).join(" · "),
+    subtitle: [
+      formatPace(w.exerciseId, w.distanceM, elapsed),
+      `${workoutCalories(w, elapsed)} kcal`,
+      bpm && !w.paused && `${bpm} bpm`,
+      w.totalDuration > 0 && `${Math.floor(lap * 100)}% done`,
+    ].filter(Boolean).join(" · "),
+    exerciseId: w.exerciseId,
+    lap,
   };
 };
 
-export const showWorkoutNotification = (w: Workout, silent = true) => {
-  const { title, stats, ends, elapsed, remaining } = describeWorkout(w);
-  const minutes = String(Math.ceil((remaining ?? elapsed) / 60));
+/** Like a stopwatch: 0:05 rather than 00:05 */
+const stopwatch = (seconds: number) => formatClock(seconds).replace(/^0(?=\d:\d\d$)/, "");
+
+export const showWorkoutNotification = async (w: Workout, silent = true) => {
+  if (!updatesInPlace()) return;
+  const { ends, elapsed, remaining } = describeWorkout(w);
+  const { title, subtitle, lap } = describeForLockScreen(w);
   return showAppNotification({
-    title,
-    body: ends ? `${stats}\nEnds at ${ends}` : stats,
+    title: `${stopwatch(elapsed)} · ${title}`,
+    body: ends ? `${subtitle}\n${stopwatch(remaining)} left, ends at ${ends}` : subtitle,
     tag: WORKOUT_TAG,
     kind: "workout",
     url: "/live",
     silent,
     sticky: true,
-    icon: ringIcon(w.totalDuration ? elapsed / w.totalDuration : 0, minutes, remaining === null ? "min" : "min left"),
+    icon: trackIcon(w.exerciseId, lap),
     // Android shows at most two buttons.
     actions: [
       w.paused ? { action: "resume", title: "Resume" } : { action: "pause", title: "Pause" },
@@ -74,8 +93,10 @@ export const showWorkoutNotification = (w: Workout, silent = true) => {
   });
 };
 
-export const showWorkoutDone = (s: WorkoutSummary) =>
-  showAppNotification({
+export const showWorkoutDone = async (s: WorkoutSummary) => {
+  // Nothing to replace there, and whoever pressed Finish already knows.
+  if (!updatesInPlace() && !s.reachedGoal) return;
+  return showAppNotification({
     title: s.reachedGoal ? `${s.name} complete! 💪` : `${s.name} saved`,
     body: [formatHours(s.seconds), s.distanceM > 0 && formatDistance(s.distanceM), `~${s.calories} kcal`].filter(Boolean).join(" · "),
     tag: WORKOUT_TAG,
@@ -83,8 +104,10 @@ export const showWorkoutDone = (s: WorkoutSummary) =>
     // Quiet when the user pressed Finish themselves
     silent: !s.reachedGoal,
   });
+};
 
-export const showFastingNotification = (silent = true) => {
+export const showFastingNotification = async (silent = true) => {
+  if (!updatesInPlace()) return;
   const { currentSession } = getFastingState();
   const progress = getFastingProgress();
   if (!currentSession || !progress) return;

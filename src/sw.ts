@@ -81,6 +81,8 @@ self.addEventListener('push', (event) => {
         silent: showing.length > 0,
       })
     )
+      .then(openWindows)
+      .then((clients) => clients.forEach((c) => c.postMessage({ type: 'PUSH_SHOWN', tag })))
   );
 });
 

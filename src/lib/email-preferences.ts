@@ -1,16 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
 
-type SaveEmailSubscriptionRpc = (
-  name: "save_email_subscription",
-  args: {
-    p_email: string;
-    p_weekly_reports: boolean;
-    p_monthly_reports: boolean;
-  },
-) => Promise<{ data: unknown; error: { code?: string } | null }>;
-
-const saveEmailSubscriptionRpc = supabase.rpc as unknown as SaveEmailSubscriptionRpc;
-
 /**
  * Email preferences are saved through a validated server-side action; direct
  * table inserts are blocked. Existing subscriptions are replaced only after
@@ -18,7 +7,7 @@ const saveEmailSubscriptionRpc = supabase.rpc as unknown as SaveEmailSubscriptio
  */
 export const saveEmailPreferences = async (email: string, weekly: boolean, monthly: boolean): Promise<boolean> => {
   const save = () =>
-    saveEmailSubscriptionRpc("save_email_subscription", {
+    supabase.rpc("save_email_subscription", {
       p_email: email.trim(),
       p_weekly_reports: weekly,
       p_monthly_reports: monthly,
@@ -26,7 +15,7 @@ export const saveEmailPreferences = async (email: string, weekly: boolean, month
   try {
     let { error } = await save();
     if (error?.code === "23505") {
-      if (!(await unsubscribeEmail(email))) return false;
+      if (!(await unsubscribeEmail(email.trim()))) return false;
       ({ error } = await save());
     }
     return !error;

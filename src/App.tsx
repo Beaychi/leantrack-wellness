@@ -9,6 +9,7 @@ import { AppShell } from "./components/layout/AppShell";
 import { celebrate } from "./lib/celebrate";
 import { startLiveEngine } from "./lib/live-engine";
 import { startNotificationService } from "./lib/notifications";
+import { resumePlanJob, usePlanJob } from "./lib/plan-job";
 import { pushEvents } from "./lib/push-events";
 import { syncPushDaily } from "./lib/push-notifications";
 import { getRegistration } from "./lib/registration";
@@ -36,6 +37,7 @@ const AppEvents = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const summary = useTimerStore((s) => s.summary);
+  const planResult = usePlanJob((s) => s.result);
 
   useEffect(() => {
     const onMessage = ({ data }: MessageEvent) => data?.type === "NAVIGATE" && navigate(data.url);
@@ -62,6 +64,16 @@ const AppEvents = () => {
     });
   }, [summary]); // eslint-disable-line react-hooks/exhaustive-deps -- once per finished workout, not on every page change
 
+  useEffect(() => {
+    if (!planResult) return;
+    const show = planResult.ok ? toast.success : toast.error;
+    show(planResult.text, {
+      duration: 8000,
+      action: pathname === "/meals" ? undefined : { label: "View", onClick: () => navigate("/meals") },
+    });
+    usePlanJob.setState({ result: null });
+  }, [planResult]); // eslint-disable-line react-hooks/exhaustive-deps -- once per plan, not on every page change
+
   return null;
 };
 
@@ -73,6 +85,7 @@ const App = () => {
     startNotificationService();
     syncPushDaily();
     reconnectWatch();
+    resumePlanJob();
     return startLiveEngine();
   }, [ready]);
 

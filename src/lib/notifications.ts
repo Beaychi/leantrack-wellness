@@ -1,5 +1,6 @@
 /** Device notifications and the daily reminders (meals, bedtime, movement). */
 import { todayKey } from "./date";
+import { isAppleBrowser } from "./install";
 import { getMealPlan } from "./meal-plan";
 import { playSound } from "./sounds";
 import { getCurrentDayNumber, getStoredData } from "./storage";
@@ -23,6 +24,13 @@ export interface AppNotification {
 /** iPhone browsers have no Notification API until the app is on the Home Screen. */
 export const notificationsSupported = () => "Notification" in window;
 export const canNotify = () => notificationsSupported() && Notification.permission === "granted";
+
+/**
+ * Whether a new notification replaces the one with the same tag. iPhones ignore tags
+ * (webkit.org/b/258922): every update piles up as one more alert. So never send
+ * anything there that repeats or changes over time.
+ */
+export const updatesInPlace = () => !isAppleBrowser();
 
 /** `serviceWorker.ready` never settles if registration failed, so don't wait forever. */
 export const getRegistration = async (): Promise<ServiceWorkerRegistration | null> => {
@@ -86,6 +94,16 @@ const LATE_BY_MINUTES = 10;
 const sentToday = (key: string) => localStorage.getItem(`notification_${key}`) === todayKey();
 const markSent = (key: string) => localStorage.setItem(`notification_${key}`, todayKey());
 
+/** Holds the day the server last confirmed this device. Missing = no reminders while closed. */
+export const PUSH_SYNCED_KEY = "leantrack_push_synced";
+export const isPushActive = () => localStorage.getItem(PUSH_SYNCED_KEY) !== null;
+
+/**
+ * Where a second copy can't replace the first, the server goes first and the app only
+ * fills in if nothing came. The server checks every 5 minutes.
+ */
+const minutesForServer = () => (!updatesInPlace() && isPushActive() ? 6 : 0);
+
 const MESSAGES = {
   wakeup: { title: "Good Morning!", body: "Time to wake up and start your day right. Remember to hydrate." },
   breakfast: { title: "Breakfast Time!", body: "Time for your healthy breakfast." },
@@ -100,6 +118,7 @@ export const checkReminders = (now = new Date()) => {
   const data = getStoredData();
   if (!data?.notificationsEnabled || !canNotify()) return;
 
+  const wait = minutesForServer();
   const current = now.getHours() * 60 + now.getMinutes();
   const todaysMeals = getMealPlan()?.plan.find((d) => d.day === getCurrentDayNumber(data.startDate))?.meals ?? [];
   const done = data.completedMeals[todayKey()] ?? [];
@@ -107,7 +126,7 @@ export const checkReminders = (now = new Date()) => {
 
   (Object.keys(MESSAGES) as (keyof typeof MESSAGES)[]).forEach((key) => {
     const late = current - minutesOf(times[key]);
-    if (late < 0 || late > LATE_BY_MINUTES || sentToday(key)) return;
+    if (late < wait || late > LATE_BY_MINUTES || sentToday(key)) return;
     markSent(key);
     const meal = todaysMeals.find((m) => m.type === key);
     if (meal && done.includes(meal.id)) return; // already eaten
@@ -123,7 +142,7 @@ export const checkReminders = (now = new Date()) => {
 
   if (!data.movementReminders || useTimerStore.getState().timer) return;
   const hour = now.getHours();
-  if (hour >= 9 && hour < 18 && now.getTime() - lastMovementAt >= data.movementInterval * 60_000) {
+  if (hour >= 9 && hour < 18 && now.getTime() - lastMovementAt >= (data.movementInterval + wait) * 60_000) {
     lastMovementAt = now.getTime();
     showAppNotification({
       title: "Move Your Body!",
@@ -135,11 +154,20 @@ export const checkReminders = (now = new Date()) => {
   }
 };
 
+/** The server got there first, so the app shouldn't say it again. */
+const onPushShown = ({ data }: MessageEvent) => {
+  if (data?.type !== "PUSH_SHOWN") return;
+  const key = String(data.tag).replace("leantrack-", "");
+  if (key in MESSAGES) markSent(key);
+  if (key === "movement") lastMovementAt = Date.now();
+};
+
 let reminderInterval: number | null = null;
 
 /** Reads the saved settings on every check, so changes apply without a restart. */
 export const startNotificationService = () => {
   if (reminderInterval !== null) return;
+  navigator.serviceWorker?.addEventListener("message", onPushShown);
   reminderInterval = window.setInterval(() => checkReminders(), 30_000);
   checkReminders();
 };
